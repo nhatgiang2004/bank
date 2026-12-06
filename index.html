@@ -10,9 +10,9 @@
 /* VOICE: nghiêm túc, gọn gàng như sổ giao dịch tại quầy; làm việc nhanh, ít chữ thừa
    IDEA: cuốn sổ tiết kiệm: bìa xanh đậm, trang giấy trắng, dấu mộc vàng cho con số chính
    PICTURE: chính các bảng, biểu mẫu và biểu đồ thu/chi là hình ảnh của trang
-   COLOUR/TYPE: xanh mực #0f2c4c dẫn dắt, trắng, vàng dấu #ffcc29 cho điểm nhấn; Be Vietnam Pro
+   COLOUR/TYPE: bố cục màu chọn được (mặc định vàng cam LPB, xanh mực, xanh lá, đỏ mận); Be Vietnam Pro
    LAYOUT: thanh menu trái theo nhóm (như app cũ), vùng làm việc phải; trên điện thoại menu thành ngăn kéo */
-:root{color-scheme:light;--bg:#f4f6f9;--card:#fff;--ink:#14202e;--mute:#5b6878;--line:#dfe5ec;--brand:#0f2c4c;--brand2:#1d4a7a;--acc:#ffcc29;--thu:#257de0;--chi:#f47230;--ok:#0a7d32;--bad:#c62828;--hl:#fff6d6;--th:#f7f9fb;--trk:#eef2f7;--t-thu:#257de029;--t-chi:#f472302e;--t-ok:#0a7d3226;--t-no:#c6282824}
+:root{color-scheme:light;--nav:#e8a000;--navInk:#2b1803;--navMute:#5e3c0c;--navHi:#00000014;--navOn:#ffffff66;--navBar:#5a2e00;--onBrandMute:#ffe2b0;--bg:#f4f6f9;--card:#fff;--ink:#14202e;--mute:#5b6878;--line:#dfe5ec;--brand:#9a5200;--brand2:#8a4a00;--acc:#ffd45c;--thu:#257de0;--chi:#f47230;--ok:#0a7d32;--bad:#c62828;--hl:#fff6d6;--th:#f7f9fb;--trk:#eef2f7;--t-thu:#257de029;--t-chi:#f472302e;--t-ok:#0a7d3226;--t-no:#c6282824}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1220;--card:#121b2c;--ink:#e8edf4;--mute:#9aa8ba;--line:#24324a;--brand2:#3a6fa8;--thu:#338ced;--chi:#e76624;--ok:#3cc56b;--bad:#ff7a7a;--hl:#2a2510;--th:#162236;--trk:#1b2840;--t-thu:#338ced33;--t-chi:#e7662433;--t-ok:#3cc56b2e;--t-no:#ff7a7a2e}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0b1220;--card:#121b2c;--ink:#e8edf4;--mute:#9aa8ba;--line:#24324a;--brand2:#3a6fa8;--thu:#338ced;--chi:#e76624;--ok:#3cc56b;--bad:#ff7a7a;--hl:#2a2510;--th:#162236;--trk:#1b2840;--t-thu:#338ced33;--t-chi:#e7662433;--t-ok:#3cc56b2e;--t-no:#ff7a7a2e}
 *{box-sizing:border-box;min-width:0}
@@ -25,15 +25,15 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line
 button.danger{background:var(--bad);color:#fff}button.sm{min-height:34px;padding:5px 10px;font-size:13px}
 button:disabled{opacity:.5;cursor:wait}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-nav{background:var(--brand);color:#dfe8f3;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
-nav .logo{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff;font-weight:700;line-height:1.2}
+nav{background:var(--nav);color:var(--navInk);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav .logo{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:var(--navInk);font-weight:700;line-height:1.2}
 .logo-img{object-fit:contain;background:#fff;border-radius:9px;flex:none}.logo-ic{display:grid;place-items:center;border-radius:9px;background:var(--acc);color:var(--brand);font-style:normal;flex:none}.logo-ic svg{width:60%;height:60%}
-.l-login{width:52px;height:52px}.l-nav{width:40px;height:40px}.ver{font-size:12px;color:#8fa6c2;padding:10px;display:block;text-decoration:none}.ver:hover{color:#fff}
+.l-login{width:52px;height:52px}.l-nav{width:40px;height:40px}.ver{font-size:12px;color:var(--navMute);padding:10px;display:block;text-decoration:none}.ver:hover{color:var(--navInk)}
 nav .logo i{width:38px;height:38px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:var(--brand);font-style:normal;font-size:18px;flex:none}
-nav .logo small{display:block;font-weight:400;color:#a9bdd4;font-size:12px}
-nav h6{margin:14px 8px 4px;font-size:12px;font-weight:600;color:#8fa6c2}
+nav .logo small{display:block;font-weight:400;color:var(--navMute);font-size:12px}
+nav h6{margin:14px 8px 4px;font-size:12px;font-weight:600;color:var(--navMute)}
 nav a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;color:inherit;text-decoration:none;font-size:14px}
-nav a:hover{background:#ffffff14}nav a.on{background:#ffffff22;color:#fff;box-shadow:inset 3px 0 0 var(--acc)}
+nav a:hover{background:var(--navHi)}nav a.on{background:var(--navOn);color:var(--navInk);font-weight:600;box-shadow:inset 3px 0 0 var(--navBar)}
 nav svg{width:18px;height:18px;flex:none;opacity:.85}
 header{display:flex;align-items:center;gap:12px;padding:12px max(3vw,16px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 header h1{font-size:19px;margin:0;flex:1}
@@ -47,7 +47,7 @@ main{padding:20px max(3vw,16px) 60px;max-width:1300px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .kpi b{display:block;font-size:clamp(20px,2.4vw,26px);line-height:1.15;white-space:nowrap}
-.kpi span{font-size:13px;color:var(--mute)}.kpi.main{background:var(--brand);color:#fff;border-color:var(--brand)}.kpi.main span{color:#c4d4e8}
+.kpi span{font-size:13px;color:var(--mute)}.kpi.main{background:var(--brand);color:#fff;border-color:var(--brand)}.kpi.main span{color:var(--onBrandMute)}
 .kpi.main b{color:var(--acc)}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -87,7 +87,7 @@ dialog h3{margin:0 0 4px;font-size:18px}
 .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--brand);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:60;max-width:90vw}
 #toast.err{background:var(--bad)}
-.login{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--brand)}
+.login{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--nav)}
 .login .card{width:min(400px,100%);padding:28px;display:grid;gap:12px}
 .login h1{margin:0;font-size:22px}.demo{background:var(--hl);border-radius:8px;padding:8px 12px;font-size:13px}
 .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -102,6 +102,10 @@ dialog h3{margin:0 0 4px;font-size:18px}
 .paper .sig{display:flex;justify-content:flex-end;text-align:center;margin-top:20px}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;inset:0}.paper{border:0}}
 #printArea{display:none}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.theme{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px}
+.theme:has(input:checked){border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}.theme input{width:18px;height:18px;min-height:0;flex:none;accent-color:var(--brand)}
+.sw{display:flex;flex:none}.sw i{width:16px;height:28px}.sw i:first-child{border-radius:5px 0 0 5px}.sw i:last-child{border-radius:0 5px 5px 0}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:10px max(3vw,16px) 0;border-bottom:1px solid var(--line);background:var(--card)}
 .tabs a{flex:none;padding:10px 14px;border-radius:8px 8px 0 0;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent}
 .tabs a:hover{color:var(--ink)}.tabs a.on{color:var(--brand2);border-bottom-color:var(--acc);background:var(--hl)}
@@ -133,8 +137,9 @@ dialog h3{margin:0 0 4px;font-size:18px}
 <script>
 {
 /* ================= HẠ TẦNG ================= */
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const CHANGELOG = [
+  ['1.4.0', '06/12/2026', 'Chọn bố cục màu trong Cấu hình chung, mặc định vàng cam LPB'],
   ['1.3.1', '06/12/2026', 'Sửa đăng nhập: bỏ khoảng trắng thừa, chấp nhận mật khẩu số bị mất số 0, báo lỗi rõ hơn'],
   ['1.3.0', '06/12/2026', 'Logo đơn vị (đăng nhập, menu, phiếu nhận quà), cấu hình chung, hiển thị phiên bản'],
   ['1.2.0', '06/12/2026', 'Bảng lãi suất mới, nhập từ ảnh; menu Hệ thống dạng tab; mẫu phiếu nhận quà sửa được'],
@@ -174,7 +179,16 @@ const appName = () => INFO.tenApp || 'Dịch vụ Tiết kiệm', unitName = () 
 function logoSrc(u) { u = String(u || '').trim(); const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/); return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400` : u; }
 function logoHtml(cls, src) { src = src ?? INFO.logo; return src ? `<img class="logo-img ${cls}" alt="Logo" src="${esc(logoSrc(src))}">` : `<i class="logo-ic ${cls}">${svg('coin')}</i>`; }
 document.addEventListener('error', e => { const t = e.target; if (t && t.classList && t.classList.contains('logo-img')) { const i = document.createElement('i'); i.className = 'logo-ic ' + t.className.replace('logo-img', ''); i.innerHTML = svg('coin'); t.replaceWith(i); } }, true);
-function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); document.title = appName(); }
+const THEMES = {
+  lpb:   { name: 'Vàng cam LPB', rec: 1, nav: '#e8a000', navInk: '#2b1803', navMute: '#5e3c0c', navHi: '#00000014', navOn: '#ffffff66', navBar: '#5a2e00', brand: '#9a5200', brand2: '#8a4a00', acc: '#ffd45c', onBrandMute: '#ffe2b0' },
+  navy:  { name: 'Xanh mực', nav: '#0f2c4c', navInk: '#dfe8f3', navMute: '#8fa6c2', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#ffcc29', brand: '#0f2c4c', brand2: '#1d4a7a', acc: '#ffcc29', onBrandMute: '#c4d4e8' },
+  green: { name: 'Xanh lá', nav: '#0d4a3a', navInk: '#e2f1ea', navMute: '#93b8a9', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#f2c94c', brand: '#0d5c47', brand2: '#11795d', acc: '#f2c94c', onBrandMute: '#bfe0d3' },
+  red:   { name: 'Đỏ mận', nav: '#6e1423', navInk: '#f8e4e7', navMute: '#c79aa2', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#ffc53d', brand: '#8c1a2b', brand2: '#a3233a', acc: '#ffc53d', onBrandMute: '#f0c4cb' },
+};
+function applyTheme(id) { const t = THEMES[id] || THEMES.lpb, st = document.documentElement.style;
+  Object.entries(t).forEach(([k, v]) => { if (k !== 'name' && k !== 'rec') st.setProperty('--' + k, v); }); }
+function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); document.title = appName(); applyTheme(i.theme); }
+applyTheme(INFO.theme);
 
 function api(fn, ...args) {
   const withTok = fn === 'login' || fn === 'publicInfo' ? args : [S.token, ...args];
@@ -274,6 +288,7 @@ function link(id) { const u = S.ref && S.ref.appUrl; return u ? `href="${esc(u)}
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-v]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); location.hash = a.dataset.v; });
 window.addEventListener('hashchange', () => { if (!S.ref) return; route(); if (LIVE) { try { google.script.history.replace(null, { v: location.hash.slice(1) }); } catch (e) {} } });
 function route() {
+  applyTheme(INFO.theme);
   const id = location.hash.slice(1) || 'trang-chu';
   const v = VIEWS.find(x => x.id === id && (!x.mod || can(x.mod))) || VIEWS[0];
   const sys = v.group === SYS;
@@ -321,7 +336,7 @@ R['trang-chu'] = () => {
   const allowed = all.filter(v => v.group !== SYS).concat(sf ? [{ ...sf, name: 'Hệ thống', icon: 'list', sysTile: 1 }] : []); let g = null, h = '';
   allowed.forEach(v => { if (v.group !== g) { if (g !== null) h += '</div>'; g = v.group; h += `<h2>${esc(g)}</h2><div class="tiles">`; }
     h += `<a class="tile" ${link(v.id)}><i>${svg(v.icon)}</i><span>${esc(v.name)}<small>${esc(v.sysTile ? 'Nhân viên, danh mục, lãi suất, mẫu phiếu' : DESC[v.id] || '')}</small></span></a>`; });
-  $('#main').innerHTML = `<div class="card" style="background:var(--brand);color:#fff;border:0"><div style="font-size:13px;color:#c4d4e8">Xin chào</div><div style="font-size:22px;font-weight:700">${esc(S.user.Hoten)}</div><div style="font-size:13px;color:#c4d4e8">${esc(S.user.Phong || '')} · hôm nay ${dmy(today())}</div></div>${h}</div>`;
+  $('#main').innerHTML = `<div class="card" style="background:var(--brand);color:#fff;border:0"><div style="font-size:13px;color:var(--onBrandMute)">Xin chào</div><div style="font-size:22px;font-weight:700">${esc(S.user.Hoten)}</div><div style="font-size:13px;color:var(--onBrandMute)">${esc(S.user.Phong || '')} · hôm nay ${dmy(today())}</div></div>${h}</div>`;
 };
 
 /* ---- Phát sinh TKBĐ ---- */
@@ -604,6 +619,9 @@ R['cau-hinh'] = v => {
     ${ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn-file"><span class="b" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Hoặc tải ảnh logo lên</span><input type="file" id="c_file" accept="image/*" hidden></label><button type="button" class="ghost" id="c_clear">Bỏ logo</button><span class="hint" id="c_src">${/^data:/.test(logo) ? 'Đang dùng ảnh tải lên' : ''}</span></div>` : ''}
     <label class="hint">Tên ứng dụng<input id="c_ten" placeholder="Dịch vụ Tiết kiệm" value="${esc(INFO.tenApp || '')}"${ed ? '' : ' readonly'}></label>
     <label class="hint">Tên đơn vị<input id="c_dv" placeholder="Bưu điện huyện Thiệu Hoá" value="${esc(INFO.donVi || '')}"${ed ? '' : ' readonly'}></label>
+    <div class="grp" style="margin:4px 0 0">Bố cục màu</div>
+    <div class="themes" role="radiogroup" aria-label="Bố cục màu">${Object.entries(THEMES).map(([id, t]) => `<label class="theme"><input type="radio" name="c_theme" value="${id}"${(INFO.theme || 'lpb') === id ? ' checked' : ''}${ed ? '' : ' disabled'}>
+      <span class="sw"><i style="background:${t.nav}"></i><i style="background:${t.brand}"></i><i style="background:${t.acc}"></i></span><span>${esc(t.name)}${t.rec ? ' <span class="tag t-ok">Khuyến nghị</span>' : ''}</span></label>`).join('')}</div>
     ${ed ? '<div class="btns"><button type="button" id="c_save">Lưu cấu hình</button></div>' : ''}</div>
     <div style="display:grid;gap:14px"><div><div class="hint" style="margin-bottom:6px">Xem trước: màn hình đăng nhập và menu</div>
       <div id="c_prev" style="display:grid;gap:10px"></div></div>
@@ -611,12 +629,14 @@ R['cau-hinh'] = v => {
       <ul style="margin:8px 0 0;padding-left:18px;font-size:14px">${CHANGELOG.map(([n, d, t]) => `<li><b>${n}</b> <span class="hint">(${d})</span> ${esc(t)}</li>`).join('')}</ul></div></div></div>`;
   const prev = () => { const lg = $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tn = $('#c_ten').value.trim() || 'Dịch vụ Tiết kiệm', dv = $('#c_dv').value.trim() || 'Bưu điện huyện Thiệu Hoá';
     $('#c_prev').innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center">${logoHtml('l-login', lg)}<div><b style="font-size:20px">${esc(tn)}</b><div class="hint">${esc(dv)}</div></div></div>
-      <div style="background:var(--brand);color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;font-weight:700">${logoHtml('l-nav', lg)}<div>${esc(tn)}<small style="display:block;font-weight:400;color:#a9bdd4;font-size:12px">${esc(dv)}</small></div></div>`; };
+      <div style="background:var(--nav);color:var(--navInk);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;font-weight:700">${logoHtml('l-nav', lg)}<div>${esc(tn)}<small style="display:block;font-weight:400;color:var(--navMute);font-size:12px">${esc(dv)}</small></div></div>`; };
   ['#c_logo','#c_ten','#c_dv'].forEach(x => $(x).addEventListener('input', prev)); prev();
+  const themeSel = () => (document.querySelector('input[name=c_theme]:checked') || {}).value || 'lpb';
+  document.querySelectorAll('input[name=c_theme]').forEach(r => r.onchange = () => applyTheme(themeSel()));
   if (!ed) return;
   $('#c_file').onchange = async e => { const f = e.target.files[0]; if (!f) return; logo = await shrinkLogo(f); $('#c_logo').value = ''; $('#c_src').textContent = 'Đang dùng ảnh tải lên'; prev(); };
   $('#c_clear').onclick = () => { logo = ''; $('#c_logo').value = ''; $('#c_src').textContent = ''; prev(); };
-  $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim() };
+  $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim(), theme: themeSel() };
     $('#c_save').disabled = true; try { setInfo(await api('saveAppInfo', info)); toast('Đã lưu cấu hình'); boot(); } catch (er) { fail(er); $('#c_save').disabled = false; } };
 };
 /* Logo tải lên: thu nhỏ còn tối đa 256px, PNG giữ nền trong suốt */
@@ -734,7 +754,7 @@ const Demo = LIVE ? null : (() => {
     (k === 'camco' ? T.DM_VAYCAMCO : T.DM_VAYHUUTRI).rows.slice(0, 3 + i * 2).forEach(d => LD[k].push({ ID: id(), IDT: hid, 'Tên dịch vụ': d['Loại hồ sơ'], 'Nhóm dịch vụ': d.Nhóm, 'Hình ảnh': 'demo' })); });
   const demoImg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#e6ecf3"/><rect x="18" y="22" width="124" height="76" rx="6" fill="#fff" stroke="#9fb2c8"/><circle cx="48" cy="58" r="14" fill="#c6d3e2"/><path d="M72 48h54M72 60h46M72 72h34" stroke="#9fb2c8" stroke-width="5"/></svg>');
   const user = r => { const admin = r.QuyenAppsheet === 'Admin'; const sp = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).filter(m => m !== 'DANH SÁCH NHÂN VIÊN'); return { MNV: r.MNV, Hoten: r.Hoten, Chucvu: r.Chucvu, Phong: r.Phong, admin, role: admin ? 'Admin' : 'Nhân viên', xem: admin ? ALL : sp(r.Quyenxem), them: admin ? ALL : sp(r.Quyenthem), sua: admin ? ALL : sp(r.Quyensua), xoa: admin ? ALL : sp(r.Quyenxoa) }; };
-  let me = null, RATES = null, PHIEU = null, DINFO = { logo: '', tenApp: '', donVi: '' };
+  let me = null, RATES = null, PHIEU = null, DINFO = { logo: '', tenApp: '', donVi: '', theme: 'lpb' };
   const filt = (rows, f, dk) => rows.filter(r => (!f.from || r[dk] >= f.from) && (!f.to || r[dk] <= f.to));
   const pg = (rows, f) => rows.slice((f.page - 1) * f.size, f.page * f.size);
   return {

@@ -70,7 +70,7 @@ Khi sửa mã sau này: **Triển khai → Quản lý các lần triển khai �
 | Danh mục quà tặng | TKBD_QUA_TANG | Danh sách quà dùng trong form và báo cáo |
 | Danh mục vay cầm cố / hưu trí | DM_VAYCAMCO, DM_VAYHUUTRI | Các loại giấy tờ và nhóm |
 | Bảng lãi suất | LAI_SUAT_TKBD | Bảng giống bản in của bưu điện (4 mức lãi, ô tô vàng, ngày áp dụng); nhập từ ảnh, sửa trực tiếp hoặc dán từ Excel rồi ghi đè |
-| Cấu hình chung | CAU_HINH | Logo (link hoặc tải ảnh), tên ứng dụng, tên đơn vị; xem phiên bản và lịch sử thay đổi |
+| Cấu hình chung | CAU_HINH | Logo (link hoặc tải ảnh), tên ứng dụng, tên đơn vị, bố cục màu (mặc định vàng cam LPB); xem phiên bản và lịch sử thay đổi |
 | Mẫu phiếu nhận quà | CAU_HINH | Sửa đơn vị, quốc hiệu, tiêu đề, nội dung, chữ ký, cỡ chữ của phiếu; xem trước trực tiếp |
 
 Các sheet trung gian của AppSheet (XL_TIETKIEM, TIETKIEMBC, DATA_LOC, XL_BC_QUA_TANG_TKBD, CT_SỬ_DỤNG_QUÀ, TH SỬ DỤNG QUÀ TKBĐ, IN PHIẾU, CHON_NGAY_TKBD) không bị web app ghi vào; báo cáo được tính trực tiếp từ dữ liệu gốc. AppSheet cũ vẫn chạy song song bình thường.
@@ -108,7 +108,9 @@ Chưa có khoá thì vẫn cập nhật được bằng **Sửa bảng** hoặc 
 
 Vào **Hệ thống → Mẫu phiếu nhận quà**. Các trường dữ liệu: `{TEN_KH}`, `{SO_SO}`, `{NGAY_GUI}`, `{SO_TIEN}`, `{SO_TIEN_CHU}`, `{KY_HAN}`, `{CHUONG_TRINH}`, `{QUA_TANG}`, `{THANG_NAM}`, `{NGAY_IN}`, `{NHAN_VIEN}` (tự in đậm). Viết `**chữ**` để in đậm. Mẫu lưu ở sheet **CAU_HINH** (app tự tạo), áp dụng ngay cho mọi lần in phiếu.
 
-## Logo và phiên bản
+## Logo, bố cục màu và phiên bản
+
+- **Bố cục màu**: chọn trong Cấu hình chung, gồm Vàng cam LPB (khuyến nghị, mặc định), Xanh mực, Xanh lá, Đỏ mận. Bấm chọn để xem thử ngay; bấm *Lưu cấu hình* để áp dụng cho mọi người, kể cả màn hình đăng nhập.
 
 - **Hệ thống → Cấu hình chung**: dán link logo (ảnh `https://` hoặc link chia sẻ Google Drive để chế độ “Bất kỳ ai có đường liên kết”), hoặc bấm *Tải ảnh logo lên* (ảnh được thu nhỏ còn 256px và lưu trong sheet CAU_HINH). Có thể đổi tên ứng dụng và tên đơn vị.
 - Logo hiện ở màn hình đăng nhập, đầu menu và góc trên trái phiếu nhận quà (bỏ tick *In logo* trong Mẫu phiếu nếu không muốn in).
