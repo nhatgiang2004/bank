@@ -135,10 +135,30 @@ dialog h3{margin:0 0 4px;font-size:18px}
 <div id="tip"></div><div id="toast"></div><div id="printArea"></div>
 <dialog id="dlg"></dialog>
 <script>
+/* Chốt an toàn: nếu sau 25 giây vẫn còn "Đang tải…" (trình duyệt không chạy được mã, hoặc máy chủ không trả lời) thì hiện hướng dẫn thay vì đứng yên */
+window.__lpbStuck = function (why) {
+  var r = document.getElementById('root'); if (!r) return;
+  r.innerHTML = '<div class="login"><div class="card" style="max-width:520px"><h1 style="font-size:20px">Ứng dụng chưa tải xong</h1>'
+    + '<p style="color:#555;line-height:1.5">' + (why || 'Máy chủ không phản hồi.') + '</p>'
+    + '<ol style="color:#555;line-height:1.6;padding-left:18px;margin:8px 0 14px">'
+    + '<li>Bấm <b>Tải lại</b>. Nếu vẫn lỗi, bấm <b>Xoá phiên và tải lại</b>.</li>'
+    + '<li>Nếu trình duyệt đang đăng nhập nhiều tài khoản Google, mở link trong cửa sổ ẩn danh hoặc đăng xuất bớt tài khoản.</li>'
+    + '<li>Dùng Chrome hoặc Edge bản mới.</li>'
+    + '<li>Người quản trị: kiểm tra Code.gs và Index.html cùng phiên bản, rồi Triển khai &gt; Quản lý bản triển khai &gt; Phiên bản mới.</li></ol>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="location.reload()">Tải lại</button>'
+    + '<button class="btn ghost" onclick="try{localStorage.removeItem(\'lpb_s\')}catch(e){};location.reload()">Xoá phiên và tải lại</button></div></div></div>';
+};
+window.__lpbWatch = setTimeout(function () {
+  var h = document.querySelector('#root h1');
+  if (h && /Đang tải/.test(h.textContent)) window.__lpbStuck('Đã chờ quá lâu mà ứng dụng chưa khởi động được.');
+}, 25000);
+</script>
+<script>
 {
 /* ================= HẠ TẦNG ================= */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const CHANGELOG = [
+  ['1.4.1', '06/12/2026', 'Hết cảnh đứng ở "Đang tải…": giới hạn thời gian chờ máy chủ, báo lỗi rõ ràng kèm nút Tải lại/Xoá phiên'],
   ['1.4.0', '06/12/2026', 'Chọn bố cục màu trong Cấu hình chung, mặc định vàng cam LPB'],
   ['1.3.1', '06/12/2026', 'Sửa đăng nhập: bỏ khoảng trắng thừa, chấp nhận mật khẩu số bị mất số 0, báo lỗi rõ hơn'],
   ['1.3.0', '06/12/2026', 'Logo đơn vị (đăng nhập, menu, phiếu nhận quà), cấu hình chung, hiển thị phiên bản'],
@@ -190,9 +210,20 @@ function applyTheme(id) { const t = THEMES[id] || THEMES.lpb, st = document.docu
 function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); document.title = appName(); applyTheme(i.theme); }
 applyTheme(INFO.theme);
 
+const API_TIMEOUT = { readRatesImage: 150000, saveLoan: 120000, bootstrap: 60000 };
 function api(fn, ...args) {
-  const withTok = fn === 'login' || fn === 'publicInfo' ? args : [S.token, ...args];
-  if (LIVE) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e))[fn](...withTok));
+  const withTok = fn === 'login' || fn === 'publicInfo' || fn === 'ping' ? args : [S.token, ...args];
+  if (LIVE) return new Promise((res, rej) => {
+    let done = false;
+    const ms = API_TIMEOUT[fn] || 45000;
+    const t = setTimeout(() => { if (done) return; done = true; rej(new Error(`Máy chủ không phản hồi sau ${ms / 1000} giây (${fn}). Hãy tải lại trang; nếu vẫn lỗi, mở bằng cửa sổ ẩn danh hoặc báo quản trị kiểm tra bản triển khai.`)); }, ms);
+    const ok = r => { if (done) return; done = true; clearTimeout(t); res(r); };
+    const ko = e => { if (done) return; done = true; clearTimeout(t); rej(e instanceof Error ? e : new Error((e && e.message) || String(e))); };
+    let runner;
+    try { runner = google.script.run.withSuccessHandler(ok).withFailureHandler(ko); } catch (e) { return ko(e); }
+    if (typeof runner[fn] !== 'function') return ko(new Error(`Máy chủ chưa có hàm "${fn}". Code.gs đang là bản cũ: hãy dán Code.gs bản ${APP_VERSION} rồi triển khai lại (Phiên bản mới).`));
+    try { runner[fn](...withTok); } catch (e) { ko(e); }
+  });
   return new Promise((res, rej) => setTimeout(() => { try { res(JSON.parse(JSON.stringify(Demo[fn](...withTok)))); } catch (e) { rej(e); } }, 120));
 }
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2500); }
@@ -265,7 +296,23 @@ function bindPw(root) { root.querySelectorAll('.pwt').forEach(b => b.onclick = (
 function logout() { if (S.token) api('logout').catch(() => {}); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); }
 
 async function boot() {
-  try { S.ref = await api('bootstrap'); } catch (e) { fail(e); return logout(); }
+  try { await boot_(); }
+  catch (e) {
+    const m = (e && e.message) || String(e);
+    if (/hết hạn|đăng nhập lại|không hợp lệ|chưa đăng nhập/i.test(m)) { toast(m, 1); return logout(); }
+    showFatal(m);
+  }
+}
+function showFatal(m) {
+  clearTimeout(window.__lpbWatch);
+  window.__lpbStuck(`Lỗi: <b>${esc(m)}</b><br><small>Phiên bản giao diện ${APP_VERSION}</small>`);
+}
+async function boot_() {
+  $('#root').innerHTML = '<div class="login"><div class="card"><h1>Đang tải…</h1><p style="color:#666">Đang lấy dữ liệu từ Google Sheet</p></div></div>';
+  S.ref = await api('bootstrap');
+  if (!S.ref || typeof S.ref !== 'object') throw new Error('Máy chủ trả về dữ liệu rỗng khi khởi động. Có thể Code.gs đang là bản cũ hoặc dữ liệu có ô không đọc được. Người quản trị chạy hàm kiemTra trong trình soạn Apps Script để xem chi tiết.');
+  if (S.ref.info && S.ref.info.version && S.ref.info.version !== APP_VERSION) toast(`Code.gs bản ${S.ref.info.version} khác giao diện bản ${APP_VERSION}. Nên cập nhật cả hai file cho khớp.`, 1);
+  clearTimeout(window.__lpbWatch);
   if (S.ref.me) { S.user = S.ref.me; save(); }
   setInfo(S.ref.info);
   const allowed = VIEWS.filter(v => !v.mod || can(v.mod));
@@ -280,7 +327,11 @@ async function boot() {
   $('#acc').onclick = e => { e.preventDefault(); account(); };
   $('#ver').onclick = e => { e.preventDefault(); versionDlg(); };
   $('#menuBtn').onclick = () => $('#nav').classList.toggle('open');
-  if (LIVE) google.script.url.getLocation(loc => { const want = loc.parameter && loc.parameter.v; if (want && want !== location.hash.slice(1)) location.hash = want; else route(); });
+  if (LIVE) {
+    let routed = false; const go = () => { if (!routed) { routed = true; route(); } };
+    setTimeout(go, 3000);
+    try { google.script.url.getLocation(loc => { if (routed) return; const want = loc.parameter && loc.parameter.v; if (want && want !== location.hash.slice(1)) { routed = true; location.hash = want; } else go(); }); } catch (e) { go(); }
+  }
   else route();
 }
 /* Link menu: bấm thường thì chuyển màn hình tại chỗ; Ctrl/chuột giữa/chuột phải "Mở trong tab mới" thì mở đúng URL web app */
@@ -295,8 +346,9 @@ function route() {
   document.querySelectorAll('nav a[data-v]').forEach(a => a.classList.toggle('on', sys ? a.hasAttribute('data-sys') : a.dataset.v === v.id));
   $('#tabs').innerHTML = sys ? `<div class="tabs" role="tablist">${VIEWS.filter(x => x.group === SYS && can(x.mod)).map(x => `<a role="tab" aria-selected="${x.id === v.id}" class="${x.id === v.id ? 'on' : ''}" ${link(x.id)}>${esc(x.name)}</a>`).join('')}</div>` : '';
   $('#nav').classList.remove('open'); $('#ttl').textContent = sys ? 'Hệ thống' : v.name; $('#main').innerHTML = '<div class="empty">Đang tải…</div>';
-  (R[v.id] || R['trang-chu'])(v);
+  try { const p = (R[v.id] || R['trang-chu'])(v); if (p && p.catch) p.catch(viewErr); } catch (e) { viewErr(e); }
 }
+function viewErr(e) { const m = (e && e.message) || String(e); const el = $('#main'); if (el) el.innerHTML = `<div class="empty">Không tải được màn hình này: ${esc(m)}<br><br><button class="btn" onclick="location.reload()">Tải lại</button></div>`; toast(m, 1); }
 
 /* ================= HỘP THOẠI ================= */
 function openForm({ title, fields, data = {}, onSave, onDelete, extra = '', wide }) {
@@ -797,6 +849,8 @@ const Demo = LIVE ? null : (() => {
 
 /* ================= KHỞI ĐỘNG ================= */
 document.title = appName();
+window.addEventListener('unhandledrejection', ev => { const m = (ev.reason && ev.reason.message) || String(ev.reason); if (!S.ref) showFatal(m); else toast(m, 1); });
+window.addEventListener('error', ev => { if (!S.ref && ev.message) showFatal(ev.message); });
 if (S.token && S.user) boot(); else { renderLogin(); api('publicInfo').then(i => { const changed = JSON.stringify(i) !== JSON.stringify(INFO); setInfo(i); if (changed && !S.token) renderLogin(); }).catch(() => {}); }
 }
 </script>

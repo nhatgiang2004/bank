@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.4.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.4.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -243,11 +243,44 @@ function changePassword(token, oldPass, newPass) {
   return true;
 }
 
+// ===== KIỂM TRA NHANH =====
+function ping() { return { ok: true, version: APP_VERSION, time: new Date().toISOString() }; }
+
+/**
+ * Chạy hàm này trong trình soạn Apps Script (chọn kiemTra > Chạy) khi app đứng ở "Đang tải…".
+ * Kết quả xem ở Nhật ký thực thi: tên file Sheet, các sheet đọc được, số dòng, lỗi nếu có.
+ */
+function kiemTra() {
+  const out = ['Phiên bản Code.gs: ' + APP_VERSION];
+  let ss;
+  try { ss = ss_(); out.push('Google Sheet: ' + ss.getName() + ' (' + ss.getSheets().length + ' sheet)'); }
+  catch (e) { out.push('KHÔNG mở được Google Sheet: ' + e.message + ' → đặt Script Property SPREADSHEET_ID'); Logger.log(out.join('\n')); return out.join('\n'); }
+  const need = { Home: 'Module', DSNV: 'MNV', TKBD_QUA_TANG: 'Tên quà tặng', CHUONG_TRINH: 'Tên chương trình', Thang_gui: 'Kỳ hạn' };
+  Object.keys(need).forEach(function (n) {
+    try { out.push('  ' + n + ': ' + readTable_(n, need[n]).rows.length + ' dòng'); }
+    catch (e) { out.push('  ' + n + ': LỖI ' + e.message); }
+  });
+  try { out.push('URL web app: ' + (ScriptApp.getService().getUrl() || '(chưa triển khai)')); } catch (e) { out.push('URL web app: LỖI ' + e.message); }
+  try {
+    const nv = readTable_('DSNV', 'MNV').rows.find(function (r) { return active_(r); });
+    if (nv) {
+      const t = makeToken_(nv.MNV, 60000);
+      const b = bootstrap(t);
+      const json = JSON.stringify(b);
+      out.push('Khởi động thử với ' + nv.MNV + ': OK, ' + Math.round(json.length / 1024) + ' KB');
+      if (/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/.test(json)) out.push('  CẢNH BÁO: dữ liệu khởi động có kiểu Ngày chưa đổi sang chữ');
+    }
+  } catch (e) { out.push('Khởi động thử: LỖI ' + e.message); }
+  Logger.log(out.join('\n'));
+  return out.join('\n');
+}
+
 // ===== DỮ LIỆU DÙNG CHUNG =====
 function bootstrap(token) {
   const me = auth_(token);
   const home = readTable_('Home', 'Module').rows.map(r => ({ group: r.Group, module: r.Module, desc: r.Mota }));
-  return {
+  // JSON hoá để chắc chắn không còn kiểu Date (google.script.run sẽ trả về null nếu có Date)
+  return safe_({
     home,
     gifts: readTable_('TKBD_QUA_TANG', 'Tên quà tặng').rows.map(r => r['Tên quà tặng']),
     programs: readTable_('CHUONG_TRINH', 'Tên chương trình').rows.map(r => ({ name: r['Tên chương trình'], active: r.Set === 'Có hiệu lực' })),
@@ -258,8 +291,9 @@ function bootstrap(token) {
     info: publicInfo(),
     me,
     appUrl: ScriptApp.getService().getUrl(),
-  };
+  });
 }
+function safe_(o) { return JSON.parse(JSON.stringify(o)); }
 
 // ===== BẢNG DANH MỤC (CRUD chung) =====
 function listTable(token, name) {

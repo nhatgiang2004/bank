@@ -115,3 +115,12 @@ Vào **Hệ thống → Mẫu phiếu nhận quà**. Các trường dữ liệu:
 - **Hệ thống → Cấu hình chung**: dán link logo (ảnh `https://` hoặc link chia sẻ Google Drive để chế độ “Bất kỳ ai có đường liên kết”), hoặc bấm *Tải ảnh logo lên* (ảnh được thu nhỏ còn 256px và lưu trong sheet CAU_HINH). Có thể đổi tên ứng dụng và tên đơn vị.
 - Logo hiện ở màn hình đăng nhập, đầu menu và góc trên trái phiếu nhận quà (bỏ tick *In logo* trong Mẫu phiếu nếu không muốn in).
 - **Phiên bản** hiện ở màn hình đăng nhập, cuối menu (bấm vào để xem lịch sử thay đổi) và trong Tài khoản của tôi. Số phiên bản nằm ở hằng `APP_VERSION` trong cả `Code.gs` và `Index.html`; nếu hai file lệch nhau, tab Cấu hình chung sẽ cảnh báo.
+
+## Xử lý khi app đứng ở "Đang tải…"
+
+Từ bản 1.4.1, app không còn đứng yên: quá 45–60 giây không có phản hồi sẽ hiện khung lỗi với nút **Tải lại** và **Xoá phiên và tải lại**. Nếu vẫn gặp:
+
+1. Kiểm tra **Code.gs** và **Index.html** trong dự án Apps Script đều là bản mới nhất (dòng `APP_VERSION` ở hai file phải giống nhau).
+2. Sau khi dán code, vào **Triển khai > Quản lý bản triển khai > (bút chì) > Phiên bản: Phiên bản mới > Triển khai**. Nếu không làm bước này, link `/exec` vẫn chạy code cũ.
+3. Trong trình soạn Apps Script chọn hàm **kiemTra** rồi bấm **Chạy**. Nhật ký thực thi cho biết có mở được Google Sheet không, mỗi sheet có bao nhiêu dòng và khởi động thử có lỗi gì.
+4. Nếu trình duyệt đăng nhập nhiều tài khoản Google cùng lúc, `google.script.run` có thể không trả lời: mở link trong cửa sổ ẩn danh.
