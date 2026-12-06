@@ -133,8 +133,9 @@ dialog h3{margin:0 0 4px;font-size:18px}
 <script>
 {
 /* ================= HẠ TẦNG ================= */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const CHANGELOG = [
+  ['1.3.1', '06/12/2026', 'Sửa đăng nhập: bỏ khoảng trắng thừa, chấp nhận mật khẩu số bị mất số 0, báo lỗi rõ hơn'],
   ['1.3.0', '06/12/2026', 'Logo đơn vị (đăng nhập, menu, phiếu nhận quà), cấu hình chung, hiển thị phiên bản'],
   ['1.2.0', '06/12/2026', 'Bảng lãi suất mới, nhập từ ảnh; menu Hệ thống dạng tab; mẫu phiếu nhận quà sửa được'],
   ['1.1.0', '06/12/2026', 'Mở menu ở tab mới, hiện/ẩn mật khẩu, ghi nhớ đăng nhập, phân quyền Admin/Nhân viên'],
@@ -234,7 +235,7 @@ function renderLogin() {
     <label class="chk"><input type="checkbox" id="lr">Ghi nhớ đăng nhập (30 ngày)</label>
     <button id="lb">Đăng nhập</button>
     <div class="hint" style="text-align:center;font-size:12px">Phiên bản ${APP_VERSION}</div>
-    ${LIVE ? '' : '<div class="demo">Bản xem thử, dữ liệu mẫu. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b></div>'}
+    ${LIVE ? '' : '<div class="demo"><b>Bản xem thử, dữ liệu mẫu</b>: tài khoản thật chỉ đăng nhập trên link web app Apps Script. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b></div>'}
   </form></div>`;
   bindPw($('#lf'));
   const last = store.get('lpb_u'); if (last) { $('#lu').value = last; $('#lr').checked = true; }
@@ -737,7 +738,7 @@ const Demo = LIVE ? null : (() => {
   const filt = (rows, f, dk) => rows.filter(r => (!f.from || r[dk] >= f.from) && (!f.to || r[dk] <= f.to));
   const pg = (rows, f) => rows.slice((f.page - 1) * f.size, f.page * f.size);
   return {
-    login(u, p) { const r = T.DSNV.rows.find(x => x.MNV.toLowerCase() === String(u).trim().toLowerCase() && x.MK === p); if (!r) throw new Error('Sai mã nhân viên hoặc mật khẩu'); me = user(r); return { token: 'demo:' + r.MNV, user: me }; },
+    login(u, p) { const r = T.DSNV.rows.find(x => x.MNV.toLowerCase() === String(u).trim().toLowerCase() && x.MK === p); if (!r) throw new Error('Đây là BẢN XEM THỬ, chỉ đăng nhập được tài khoản mẫu NV0001 hoặc NV0003, mật khẩu demo. Tài khoản thật chỉ dùng được trên link web app Google Apps Script.'); me = user(r); return { token: 'demo:' + r.MNV, user: me }; },
     changePassword(tok, o, n) { const r = T.DSNV.rows.find(x => 'demo:' + x.MNV === tok); if (!r || r.MK !== o) throw new Error('Mật khẩu hiện tại không đúng'); if (String(n).length < 4) throw new Error('Mật khẩu mới cần ít nhất 4 ký tự'); r.MK = n; return true; },
     logout() { return true; },
     bootstrap(tok) { const r = T.DSNV.rows.find(x => 'demo:' + x.MNV === tok); if (!r) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'); me = user(r); return { me, appUrl: '', phieu: PHIEU, info: { ...DINFO, version: APP_VERSION }, gifts, programs: T.CHUONG_TRINH.rows.map(r => ({ name: r['Tên chương trình'], active: r.Set === 'Có hiệu lực' })), terms: ['1 tháng','3 tháng','6 tháng','9 tháng','12 tháng','13 tháng','18 tháng','24 tháng','36 tháng','Không kỳ hạn'], staff: [] }; },

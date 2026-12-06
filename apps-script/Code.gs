@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.3.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.3.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -191,10 +191,17 @@ function makeToken_(mnv, ms) {
 
 function login(user, pass, remember) {
   const { rows } = readTable_('DSNV', 'MNV');
-  const u = String(user || '').trim().toLowerCase();
-  const nv = rows.find(r => (String(r.MNV).toLowerCase() === u || (r.Email && String(r.Email).toLowerCase() === u)) && String(r.MK) === String(pass));
-  if (!nv) throw new Error('Sai mã nhân viên/email hoặc mật khẩu');
-  if (!active_(nv)) throw new Error('Tài khoản đã ngừng hoạt động');
+  const u = String(user || '').trim().toLowerCase(), pw = String(pass || '').trim();
+  if (!u || !pw) throw new Error('Nhập mã nhân viên (hoặc email) và mật khẩu');
+  // Chuẩn hoá: bỏ khoảng trắng; mật khẩu dạng số trong Sheet có thể mất số 0 ở đầu
+  const samePw = mk => { const a = String(mk === null || mk === undefined ? '' : mk).trim();
+    return a === pw || (/^\d+$/.test(pw) && /^\d+(\.0+)?$/.test(a) && Number(a) === Number(pw)); };
+  const cands = rows.filter(r => String(r.MNV).trim().toLowerCase() === u || (r.Email && String(r.Email).trim().toLowerCase() === u));
+  if (!cands.length) throw new Error('Không tìm thấy mã nhân viên/email "' + String(user).trim() + '" trong sheet DSNV');
+  const ok = cands.filter(r => samePw(r.MK));
+  if (!ok.length) throw new Error('Sai mật khẩu');
+  const nv = ok.find(r => /Đang làm/.test(String(r.Trangthai))) || ok.find(active_) || ok[0];
+  if (!active_(nv)) throw new Error('Tài khoản đã ngừng hoạt động (cột Trangthai)');
   const ms = remember ? REMEMBER_DAYS * 864e5 : SESSION_HOURS * 3600e3;
   return { token: makeToken_(nv.MNV, ms), user: profile_(nv) };
 }
