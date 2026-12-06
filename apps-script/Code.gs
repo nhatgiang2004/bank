@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.5.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.5.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -647,9 +647,12 @@ function getConfig_(key) {
 }
 function setConfig_(key, val, who) {
   const sh = configSheet_(); const v = sh.getDataRange().getValues();
-  const row = [key, JSON.stringify(val), new Date(), who];
-  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); return; }
-  sh.appendRow(row);
+  const json = JSON.stringify(val);
+  if (json.length > 49000) throw new Error('Dữ liệu cấu hình quá lớn để lưu vào một ô Google Sheet (thường do ảnh logo). Hãy dùng ảnh nhỏ hơn hoặc dán link ảnh.');
+  const row = [key, json, new Date(), who];
+  sh.getRange(1, 2, sh.getMaxRows(), 1).setNumberFormat('@');   // giữ nguyên chữ JSON, không để Sheet tự đổi định dạng
+  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); SpreadsheetApp.flush(); return; }
+  sh.appendRow(row); SpreadsheetApp.flush();
 }
 /** Mẫu phiếu nhận quà: {donvi, quochieu, tieude, noidung, kyten} — nội dung dùng các trường {TEN_KH}, {SO_SO}... */
 function saveReceiptTemplate(token, tpl) {
