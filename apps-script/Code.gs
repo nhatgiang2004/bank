@@ -7,6 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
+const APP_VERSION = '1.3.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -31,7 +32,7 @@ const LOANS = {
 };
 const ALL_MODULES = ['PHÁT SINH TKBD', 'QUÀ TẶNG TKBD', 'BÁO CÁO QUÀ TẶNG', 'VAY CẦM CỐ', 'VAY HƯU TRÍ',
   'DASHBOARD', 'DANH SÁCH NHÂN VIÊN', 'CHƯƠNG TRÌNH QUÀ TẶNG', 'DANH MỤC QUÀ TẶNG',
-  'DANH MỤC VAY CẦM CỐ', 'DANH MỤC VAY HƯU TRÍ', 'BẢNG LÃI SUẤT', 'MẪU PHIẾU NHẬN QUÀ'];
+  'DANH MỤC VAY CẦM CỐ', 'DANH MỤC VAY HƯU TRÍ', 'BẢNG LÃI SUẤT', 'MẪU PHIẾU NHẬN QUÀ', 'CẤU HÌNH CHUNG'];
 
 // ===== WEB =====
 function doGet() {
@@ -247,6 +248,7 @@ function bootstrap(token) {
     staff: readTable_('DSNV', 'MNV').rows.map(r => ({ MNV: r.MNV, Hoten: String(r.Hoten).trim(), Phong: r.Phong })),
     modules: ALL_MODULES,
     phieu: getConfig_('MAU_PHIEU_QUA'),
+    info: publicInfo(),
     me,
     appUrl: ScriptApp.getService().getUrl(),
   };
@@ -612,7 +614,21 @@ function setConfig_(key, val, who) {
 function saveReceiptTemplate(token, tpl) {
   const p = auth_(token, 'MẪU PHIẾU NHẬN QUÀ', 'sua');
   const clean = {};
-  ['donvi', 'quochieu', 'tieude', 'noidung', 'kyten_trai', 'kyten_phai', 'coChu'].forEach(k => { clean[k] = String(tpl[k] || '').slice(0, 5000); });
+  ['donvi', 'quochieu', 'tieude', 'noidung', 'kyten_trai', 'kyten_phai', 'coChu', 'logo'].forEach(k => { clean[k] = String(tpl[k] || '').slice(0, 5000); });
   setConfig_('MAU_PHIEU_QUA', clean, p.MNV + ' - ' + p.Hoten);
   return true;
+}
+
+/** Thông tin hiển thị cả trước khi đăng nhập (logo, tên app, đơn vị, phiên bản). Không chứa dữ liệu nhạy cảm. */
+function publicInfo() {
+  const c = getConfig_('THONG_TIN_APP') || {};
+  return { logo: c.logo || '', tenApp: c.tenApp || '', donVi: c.donVi || '', version: APP_VERSION };
+}
+function saveAppInfo(token, info) {
+  const p = auth_(token, 'CẤU HÌNH CHUNG', 'sua');
+  const logo = String(info.logo || '').trim();
+  if (logo && !/^https:\/\//i.test(logo) && !/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/i.test(logo)) throw new Error('Logo phải là link https:// hoặc ảnh tải lên');
+  if (logo.length > 45000) throw new Error('Ảnh logo quá lớn, hãy dùng ảnh nhỏ hơn hoặc dán link');
+  setConfig_('THONG_TIN_APP', { logo, tenApp: String(info.tenApp || '').slice(0, 80), donVi: String(info.donVi || '').slice(0, 120) }, p.MNV + ' - ' + p.Hoten);
+  return publicInfo();
 }

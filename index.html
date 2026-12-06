@@ -27,6 +27,8 @@ button:disabled{opacity:.5;cursor:wait}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
 nav{background:var(--brand);color:#dfe8f3;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
 nav .logo{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;color:#fff;font-weight:700;line-height:1.2}
+.logo-img{object-fit:contain;background:#fff;border-radius:9px;flex:none}.logo-ic{display:grid;place-items:center;border-radius:9px;background:var(--acc);color:var(--brand);font-style:normal;flex:none}.logo-ic svg{width:60%;height:60%}
+.l-login{width:52px;height:52px}.l-nav{width:40px;height:40px}.ver{font-size:12px;color:#8fa6c2;padding:10px;display:block;text-decoration:none}.ver:hover{color:#fff}
 nav .logo i{width:38px;height:38px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:var(--brand);font-style:normal;font-size:18px;flex:none}
 nav .logo small{display:block;font-weight:400;color:#a9bdd4;font-size:12px}
 nav h6{margin:14px 8px 4px;font-size:12px;font-weight:600;color:#8fa6c2}
@@ -131,6 +133,13 @@ dialog h3{margin:0 0 4px;font-size:18px}
 <script>
 {
 /* ================= HẠ TẦNG ================= */
+const APP_VERSION = '1.3.0';
+const CHANGELOG = [
+  ['1.3.0', '06/12/2026', 'Logo đơn vị (đăng nhập, menu, phiếu nhận quà), cấu hình chung, hiển thị phiên bản'],
+  ['1.2.0', '06/12/2026', 'Bảng lãi suất mới, nhập từ ảnh; menu Hệ thống dạng tab; mẫu phiếu nhận quà sửa được'],
+  ['1.1.0', '06/12/2026', 'Mở menu ở tab mới, hiện/ẩn mật khẩu, ghi nhớ đăng nhập, phân quyền Admin/Nhân viên'],
+  ['1.0.0', '06/12/2026', 'Phiên bản đầu: thay AppSheet, đọc/ghi trực tiếp Google Sheet'],
+];
 const LIVE = typeof google !== 'undefined' && google.script && google.script.run;
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -158,9 +167,16 @@ function docSo(n) {
 let S = { token: null, user: null, ref: null };
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 { const saved = store.get('lpb_s'); if (saved) S = { ...S, ...saved }; }
+let INFO = store.get('lpb_info') || {};
+const appName = () => INFO.tenApp || 'Dịch vụ Tiết kiệm', unitName = () => INFO.donVi || 'Bưu điện huyện Thiệu Hoá';
+/* Link Google Drive -> link ảnh hiển thị được */
+function logoSrc(u) { u = String(u || '').trim(); const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/); return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400` : u; }
+function logoHtml(cls, src) { src = src ?? INFO.logo; return src ? `<img class="logo-img ${cls}" alt="Logo" src="${esc(logoSrc(src))}">` : `<i class="logo-ic ${cls}">${svg('coin')}</i>`; }
+document.addEventListener('error', e => { const t = e.target; if (t && t.classList && t.classList.contains('logo-img')) { const i = document.createElement('i'); i.className = 'logo-ic ' + t.className.replace('logo-img', ''); i.innerHTML = svg('coin'); t.replaceWith(i); } }, true);
+function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); document.title = appName(); }
 
 function api(fn, ...args) {
-  const withTok = fn === 'login' ? args : [S.token, ...args];
+  const withTok = fn === 'login' || fn === 'publicInfo' ? args : [S.token, ...args];
   if (LIVE) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e))[fn](...withTok));
   return new Promise((res, rej) => setTimeout(() => { try { res(JSON.parse(JSON.stringify(Demo[fn](...withTok)))); } catch (e) { rej(e); } }, 120));
 }
@@ -204,18 +220,20 @@ const VIEWS = [
   { id:'dm-huutri', mod:'DANH MỤC VAY HƯU TRÍ', name:'Danh mục vay hưu trí', icon:'list', group:'4. Hệ thống' },
   { id:'lai-suat', mod:'BẢNG LÃI SUẤT', name:'Bảng lãi suất', icon:'rate', group:'4. Hệ thống' },
   { id:'mau-phieu', mod:'MẪU PHIẾU NHẬN QUÀ', name:'Mẫu phiếu nhận quà', icon:'report', group:'4. Hệ thống' },
+  { id:'cau-hinh', mod:'CẤU HÌNH CHUNG', name:'Cấu hình chung', icon:'list', group:'4. Hệ thống' },
 ];
 const DESC = {'phat-sinh':'Nhập thu/chi tiết kiệm bưu điện','qua-tang':'Khách nhận quà, in phiếu','bao-cao':'Danh sách & tổng hợp quà','vay-cam-co':'Hồ sơ ảnh giấy tờ','vay-huu-tri':'Hồ sơ ảnh giấy tờ','dashboard':'Số liệu tổng quan'};
 
 /* ================= ĐĂNG NHẬP ================= */
 function renderLogin() {
   $('#root').innerHTML = `<div class="login"><form class="card" id="lf">
-    <div style="display:flex;gap:10px;align-items:center"><i style="width:44px;height:44px;border-radius:10px;background:var(--acc);display:grid;place-items:center;color:var(--brand)">${svg('coin')}</i>
-    <div><h1>Dịch vụ Tiết kiệm</h1><div class="hint">Bưu điện huyện Thiệu Hoá</div></div></div>
+    <div style="display:flex;gap:12px;align-items:center">${logoHtml('l-login')}
+    <div><h1>${esc(appName())}</h1><div class="hint">${esc(unitName())}</div></div></div>
     <label class="hint">Mã nhân viên hoặc email<input id="lu" autocomplete="username" required></label>
     <label class="hint">Mật khẩu${pwField('lp', 'current-password')}</label>
     <label class="chk"><input type="checkbox" id="lr">Ghi nhớ đăng nhập (30 ngày)</label>
     <button id="lb">Đăng nhập</button>
+    <div class="hint" style="text-align:center;font-size:12px">Phiên bản ${APP_VERSION}</div>
     ${LIVE ? '' : '<div class="demo">Bản xem thử, dữ liệu mẫu. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b></div>'}
   </form></div>`;
   bindPw($('#lf'));
@@ -234,16 +252,18 @@ function logout() { if (S.token) api('logout').catch(() => {}); S = { token: nul
 async function boot() {
   try { S.ref = await api('bootstrap'); } catch (e) { fail(e); return logout(); }
   if (S.ref.me) { S.user = S.ref.me; save(); }
+  setInfo(S.ref.info);
   const allowed = VIEWS.filter(v => !v.mod || can(v.mod));
   let navH = '', g = null;
   const sysFirst = allowed.find(v => v.group === SYS);
   allowed.filter(v => v.group !== SYS).forEach(v => { if (v.group !== g) { g = v.group; if (g) navH += `<h6>${esc(g)}</h6>`; } navH += `<a ${link(v.id)}>${svg(v.icon)}<span>${esc(v.name)}</span></a>`; });
   if (sysFirst) navH += `<h6>${esc(SYS)}</h6><a ${link(sysFirst.id)} data-sys>${svg('list')}<span>Hệ thống</span></a>`;
-  $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo"><i>${svg('coin')}</i><div>Dịch vụ Tiết kiệm<small>BĐ Thiệu Hoá</small></div></div>${navH}
-    <a href="#" id="acc" style="margin-top:16px">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('home')}<span>Đăng xuất</span></a></nav>
+  $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>${navH}
+    <a href="#" id="acc" style="margin-top:16px">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('home')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></nav>
     <div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${LIVE ? '' : ' · bản xem thử'}</div></header><div id="tabs"></div><main id="main"></main></div></div>`;
   $('#out').onclick = e => { e.preventDefault(); logout(); };
   $('#acc').onclick = e => { e.preventDefault(); account(); };
+  $('#ver').onclick = e => { e.preventDefault(); versionDlg(); };
   $('#menuBtn').onclick = () => $('#nav').classList.toggle('open');
   if (LIVE) google.script.url.getLocation(loc => { const want = loc.parameter && loc.parameter.v; if (want && want !== location.hash.slice(1)) location.hash = want; else route(); });
   else route();
@@ -363,7 +383,7 @@ R['qua-tang'] = v => {
 };
 
 const PHIEU_DEFAULT = {
-  donvi: '', quochieu: 'CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc Lập – Tự Do – Hạnh Phúc', tieude: 'PHIẾU NHẬN QUÀ KHUYẾN MẠI', coChu: '15',
+  logo: '1', donvi: '', quochieu: 'CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc Lập – Tự Do – Hạnh Phúc', tieude: 'PHIẾU NHẬN QUÀ KHUYẾN MẠI', coChu: '15',
   noidung: 'Tôi là: {TEN_KH}\nLà chủ sổ tiết kiệm số: {SO_SO}    Phát hành ngày: {NGAY_GUI}\nTại Bưu điện Thiệu Hoá\nSố tiền gửi: {SO_TIEN} đồng – Kỳ hạn: {KY_HAN}\nTôi đồng ý tham gia chương trình khuyến mại {CHUONG_TRINH} của Bưu điện tỉnh Thanh Hoá và nhận quà khuyến mại là: {QUA_TANG}, ngày nhận: ....../{THANG_NAM}.\nTôi cam kết sẽ không tất toán trước hạn. Nếu tất toán trước thời gian cam kết, tôi xin hoàn lại giá trị quà tặng đã nhận theo quy định của chương trình khuyến mại.',
   kyten_trai: '', kyten_phai: 'Xác nhận của khách hàng\n(Ký và ghi rõ họ tên)\n\n\n..........................................',
 };
@@ -376,7 +396,7 @@ function fillVals(x) { const d = new Date(String(x['Ngày gửi'] || '').slice(0
 function tplText(t, vals) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\{([A-Z_]+)\}/g, (m, k) => k in vals ? `<b>${esc(vals[k] ?? '')}</b>` : m).replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length)).replace(/\n/g, '<br>'); }
 function sigBlock(t, vals) { if (!t.trim()) return '<div></div>'; const [first, ...rest] = t.split('\n'); return `<div style="text-align:center"><b>${tplText(first, vals)}</b>${rest.length ? '<br>' + tplText(rest.join('\n'), vals).replace(/^\((.*?)\)/, '<i>($1)</i>') : ''}</div>`; }
 function renderPhieu(t, x) { const v = fillVals(x);
-  return `<div class="paper" style="font-size:${+t.coChu || 15}px"><div style="display:flex;justify-content:space-between;gap:12px"><div class="c" style="font-weight:700">${tplText(t.donvi, v)}</div><div>${esc(v.NGAY_IN)}</div></div>
+  return `<div class="paper" style="font-size:${+t.coChu || 15}px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div style="display:flex;gap:10px;align-items:center">${t.logo && INFO.logo ? `<img class="logo-img" alt="Logo" src="${esc(logoSrc(INFO.logo))}" style="height:60px;max-width:150px;border-radius:0">` : ''}<div class="c" style="font-weight:700">${tplText(t.donvi, v)}</div></div><div>${esc(v.NGAY_IN)}</div></div>
     ${t.quochieu.trim() ? `<div class="c">${tplText(t.quochieu, v).replace(/^(.*?)(<br>|$)/, '<b>$1</b>$2')}</div>` : ''}<h4>${tplText(t.tieude, v)}</h4>
     <p class="pb">${tplText(t.noidung, v)}</p><div style="display:flex;justify-content:space-between;margin-top:20px">${sigBlock(t.kyten_trai, v)}${sigBlock(t.kyten_phai, v)}</div></div>`; }
 function phieu(x, after) {
@@ -394,18 +414,20 @@ R['mau-phieu'] = v => {
     <div class="fields">${f('donvi', 'Đơn vị (góc trái trên)', 2)}${f('quochieu', 'Quốc hiệu', 2)}</div>
     ${f('tieude', 'Tiêu đề phiếu')}${f('noidung', 'Nội dung', 9)}
     <div class="fields">${f('kyten_trai', 'Chữ ký bên trái', 4)}${f('kyten_phai', 'Chữ ký bên phải', 4)}</div>
-    <label style="max-width:180px">Cỡ chữ<select id="t_coChu"${ed ? '' : ' disabled'}>${[13,14,15,16,17,18].map(n => `<option${+t.coChu === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div style="display:flex;gap:16px;align-items:end;flex-wrap:wrap"><label style="max-width:180px">Cỡ chữ<select id="t_coChu"${ed ? '' : ' disabled'}>${[13,14,15,16,17,18].map(n => `<option${+t.coChu === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="chk" style="padding-bottom:10px"><input type="checkbox" id="t_logo"${t.logo ? ' checked' : ''}${ed ? '' : ' disabled'}>In logo góc trên trái${INFO.logo ? '' : ' (chưa có logo, khai báo ở tab Cấu hình chung)'}</label></div>
     ${ed ? '<div class="btns"><button type="button" class="ghost" id="tdef" style="margin-right:auto">Khôi phục mẫu mặc định</button><button type="button" id="tsave">Lưu mẫu</button></div>' : ''}</div>
     <div><div class="hint" style="margin-bottom:6px">Xem trước</div><div id="tprev"></div></div></div>`;
   const keys = ['donvi','quochieu','tieude','noidung','kyten_trai','kyten_phai','coChu'];
-  const read = () => Object.fromEntries(keys.map(k => [k, $('#t_' + k).value]));
+  const read = () => ({ ...Object.fromEntries(keys.map(k => [k, $('#t_' + k).value])), logo: $('#t_logo').checked ? '1' : '' });
+  $('#t_logo').addEventListener('change', () => prev());
   const prev = () => { $('#tprev').innerHTML = renderPhieu(read(), sample); };
   keys.forEach(k => $('#t_' + k).addEventListener('input', prev)); prev();
   let last = $('#t_noidung'); keys.forEach(k => $('#t_' + k).addEventListener('focus', e => last = e.target));
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { if (!ed || last.tagName === 'SELECT') return; const s0 = last.selectionStart ?? last.value.length, ins = `{${b.dataset.f}}`;
     last.value = last.value.slice(0, s0) + ins + last.value.slice(last.selectionEnd ?? s0); last.focus(); last.selectionStart = last.selectionEnd = s0 + ins.length; prev(); });
   if (!ed) return;
-  $('#tdef').onclick = () => { keys.forEach(k => $('#t_' + k).value = PHIEU_DEFAULT[k]); prev(); toast('Đã điền lại mẫu mặc định, bấm Lưu mẫu để áp dụng'); };
+  $('#tdef').onclick = () => { keys.forEach(k => $('#t_' + k).value = PHIEU_DEFAULT[k]); $('#t_logo').checked = true; prev(); toast('Đã điền lại mẫu mặc định, bấm Lưu mẫu để áp dụng'); };
   $('#tsave').onclick = async () => { const tpl = read(); $('#tsave').disabled = true;
     try { await api('saveReceiptTemplate', tpl); S.ref.phieu = tpl; toast('Đã lưu mẫu phiếu'); } catch (e) { fail(e); } $('#tsave').disabled = false; };
 };
@@ -572,11 +594,42 @@ R['nhan-vien'] = tableView('DSNV', { key:'MNV', wide:1, cols:['MNV','Hoten','Chu
 });
 
 /* ---- Tài khoản của tôi: vai trò, quyền, đổi mật khẩu ---- */
+/* ---- Cấu hình chung: logo, tên app, đơn vị, phiên bản ---- */
+R['cau-hinh'] = v => {
+  const ed = can(v.mod, 'sua'); let logo = INFO.logo || '';
+  const mism = INFO.version && INFO.version !== APP_VERSION;
+  $('#main').innerHTML = `<div class="tpl"><div class="card" style="display:grid;gap:12px"><b>Thông tin ứng dụng</b>
+    <label class="hint">Link logo (ảnh https:// hoặc link chia sẻ Google Drive, ảnh để chế độ “Bất kỳ ai có đường liên kết”)<input id="c_logo" placeholder="https://drive.google.com/file/d/…/view" value="${esc(/^data:/.test(logo) ? '' : logo)}"${ed ? '' : ' readonly'}></label>
+    ${ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn-file"><span class="b" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Hoặc tải ảnh logo lên</span><input type="file" id="c_file" accept="image/*" hidden></label><button type="button" class="ghost" id="c_clear">Bỏ logo</button><span class="hint" id="c_src">${/^data:/.test(logo) ? 'Đang dùng ảnh tải lên' : ''}</span></div>` : ''}
+    <label class="hint">Tên ứng dụng<input id="c_ten" placeholder="Dịch vụ Tiết kiệm" value="${esc(INFO.tenApp || '')}"${ed ? '' : ' readonly'}></label>
+    <label class="hint">Tên đơn vị<input id="c_dv" placeholder="Bưu điện huyện Thiệu Hoá" value="${esc(INFO.donVi || '')}"${ed ? '' : ' readonly'}></label>
+    ${ed ? '<div class="btns"><button type="button" id="c_save">Lưu cấu hình</button></div>' : ''}</div>
+    <div style="display:grid;gap:14px"><div><div class="hint" style="margin-bottom:6px">Xem trước: màn hình đăng nhập và menu</div>
+      <div id="c_prev" style="display:grid;gap:10px"></div></div>
+      <div class="card"><b>Phiên bản ${APP_VERSION}</b>${mism ? `<div class="demo" style="margin-top:8px">Máy chủ đang chạy phiên bản ${esc(INFO.version)}, giao diện là ${APP_VERSION}. Hãy cập nhật cả Code.gs và Index.html rồi triển khai phiên bản mới.</div>` : ''}
+      <ul style="margin:8px 0 0;padding-left:18px;font-size:14px">${CHANGELOG.map(([n, d, t]) => `<li><b>${n}</b> <span class="hint">(${d})</span> ${esc(t)}</li>`).join('')}</ul></div></div></div>`;
+  const prev = () => { const lg = $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tn = $('#c_ten').value.trim() || 'Dịch vụ Tiết kiệm', dv = $('#c_dv').value.trim() || 'Bưu điện huyện Thiệu Hoá';
+    $('#c_prev').innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center">${logoHtml('l-login', lg)}<div><b style="font-size:20px">${esc(tn)}</b><div class="hint">${esc(dv)}</div></div></div>
+      <div style="background:var(--brand);color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;font-weight:700">${logoHtml('l-nav', lg)}<div>${esc(tn)}<small style="display:block;font-weight:400;color:#a9bdd4;font-size:12px">${esc(dv)}</small></div></div>`; };
+  ['#c_logo','#c_ten','#c_dv'].forEach(x => $(x).addEventListener('input', prev)); prev();
+  if (!ed) return;
+  $('#c_file').onchange = async e => { const f = e.target.files[0]; if (!f) return; logo = await shrinkLogo(f); $('#c_logo').value = ''; $('#c_src').textContent = 'Đang dùng ảnh tải lên'; prev(); };
+  $('#c_clear').onclick = () => { logo = ''; $('#c_logo').value = ''; $('#c_src').textContent = ''; prev(); };
+  $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim() };
+    $('#c_save').disabled = true; try { setInfo(await api('saveAppInfo', info)); toast('Đã lưu cấu hình'); boot(); } catch (er) { fail(er); $('#c_save').disabled = false; } };
+};
+/* Logo tải lên: thu nhỏ còn tối đa 256px, PNG giữ nền trong suốt */
+function shrinkLogo(file) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const k = Math.min(1, 256 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+  let u = c.toDataURL('image/png'); if (u.length > 44000) u = c.toDataURL('image/jpeg', .85); res(u); }; img.onerror = rej; img.src = URL.createObjectURL(file); }); }
+function versionDlg() { const d = $('#dlg'); d.style.width = 'min(560px,94vw)';
+  d.innerHTML = `<form method="dialog" style="padding:20px;display:grid;gap:10px"><h3>${esc(appName())} · phiên bản ${APP_VERSION}</h3><ul style="margin:0;padding-left:18px">${CHANGELOG.map(([n, dt, t]) => `<li><b>${n}</b> <span class="hint">(${dt})</span> ${esc(t)}</li>`).join('')}</ul><div class="btns"><button>Đóng</button></div></form>`; d.showModal(); }
 function account() {
   const u = S.user, d = $('#dlg'); d.style.width = 'min(720px,96vw)';
   d.innerHTML = `<form method="dialog" id="af"><h3>${esc(u.Hoten)} · ${esc(u.MNV)}</h3>
     <div class="role"><b>Vai trò: ${u.admin ? 'Admin' : 'Nhân viên'}</b>${u.admin ? 'Bạn dùng được mọi chức năng, quản lý nhân viên và phân quyền, sửa và xoá mọi bản ghi.' : 'Bạn dùng các chức năng được tick dưới đây và chỉ sửa, xoá bản ghi do mình nhập. Cần thêm quyền thì liên hệ Admin.'}</div>
     <div style="overflow-x:auto">${matrix(u.admin ? { xem: STAFF_MODS, them: STAFF_MODS, sua: STAFF_MODS, xoa: STAFF_MODS } : u, true)}</div>
+    <div class="hint">Ứng dụng ${esc(appName())} · phiên bản ${APP_VERSION}</div>
     <div class="grp">Đổi mật khẩu</div><div class="fields"><label>Mật khẩu hiện tại${pwField('p0', 'current-password')}</label><label>Mật khẩu mới (ít nhất 4 ký tự)${pwField('p1', 'new-password')}</label></div>
     <div class="btns"><button type="button" class="ghost" id="ac">Đóng</button><button id="as">Đổi mật khẩu</button></div></form>`;
   d.showModal(); bindPw(d); $('#ac').onclick = () => d.close();
@@ -680,14 +733,14 @@ const Demo = LIVE ? null : (() => {
     (k === 'camco' ? T.DM_VAYCAMCO : T.DM_VAYHUUTRI).rows.slice(0, 3 + i * 2).forEach(d => LD[k].push({ ID: id(), IDT: hid, 'Tên dịch vụ': d['Loại hồ sơ'], 'Nhóm dịch vụ': d.Nhóm, 'Hình ảnh': 'demo' })); });
   const demoImg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#e6ecf3"/><rect x="18" y="22" width="124" height="76" rx="6" fill="#fff" stroke="#9fb2c8"/><circle cx="48" cy="58" r="14" fill="#c6d3e2"/><path d="M72 48h54M72 60h46M72 72h34" stroke="#9fb2c8" stroke-width="5"/></svg>');
   const user = r => { const admin = r.QuyenAppsheet === 'Admin'; const sp = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).filter(m => m !== 'DANH SÁCH NHÂN VIÊN'); return { MNV: r.MNV, Hoten: r.Hoten, Chucvu: r.Chucvu, Phong: r.Phong, admin, role: admin ? 'Admin' : 'Nhân viên', xem: admin ? ALL : sp(r.Quyenxem), them: admin ? ALL : sp(r.Quyenthem), sua: admin ? ALL : sp(r.Quyensua), xoa: admin ? ALL : sp(r.Quyenxoa) }; };
-  let me = null, RATES = null, PHIEU = null;
+  let me = null, RATES = null, PHIEU = null, DINFO = { logo: '', tenApp: '', donVi: '' };
   const filt = (rows, f, dk) => rows.filter(r => (!f.from || r[dk] >= f.from) && (!f.to || r[dk] <= f.to));
   const pg = (rows, f) => rows.slice((f.page - 1) * f.size, f.page * f.size);
   return {
     login(u, p) { const r = T.DSNV.rows.find(x => x.MNV.toLowerCase() === String(u).trim().toLowerCase() && x.MK === p); if (!r) throw new Error('Sai mã nhân viên hoặc mật khẩu'); me = user(r); return { token: 'demo:' + r.MNV, user: me }; },
     changePassword(tok, o, n) { const r = T.DSNV.rows.find(x => 'demo:' + x.MNV === tok); if (!r || r.MK !== o) throw new Error('Mật khẩu hiện tại không đúng'); if (String(n).length < 4) throw new Error('Mật khẩu mới cần ít nhất 4 ký tự'); r.MK = n; return true; },
     logout() { return true; },
-    bootstrap(tok) { const r = T.DSNV.rows.find(x => 'demo:' + x.MNV === tok); if (!r) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'); me = user(r); return { me, appUrl: '', phieu: PHIEU, gifts, programs: T.CHUONG_TRINH.rows.map(r => ({ name: r['Tên chương trình'], active: r.Set === 'Có hiệu lực' })), terms: ['1 tháng','3 tháng','6 tháng','9 tháng','12 tháng','13 tháng','18 tháng','24 tháng','36 tháng','Không kỳ hạn'], staff: [] }; },
+    bootstrap(tok) { const r = T.DSNV.rows.find(x => 'demo:' + x.MNV === tok); if (!r) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'); me = user(r); return { me, appUrl: '', phieu: PHIEU, info: { ...DINFO, version: APP_VERSION }, gifts, programs: T.CHUONG_TRINH.rows.map(r => ({ name: r['Tên chương trình'], active: r.Set === 'Có hiệu lực' })), terms: ['1 tháng','3 tháng','6 tháng','9 tháng','12 tháng','13 tháng','18 tháng','24 tháng','36 tháng','Không kỳ hạn'], staff: [] }; },
     listTKBD(_, f) { let r = filt(TK, f, 'Ngày nhập').filter(x => !f.type || x['Dạng NX'] === f.type).sort((a, b) => b['Ngày nhập'].localeCompare(a['Ngày nhập']));
       return { total: r.length, thu: r.filter(x => x['Dạng NX'] === 'THU').reduce((s, x) => s + x['Tổng tiền'], 0), chi: r.filter(x => x['Dạng NX'] === 'CHI').reduce((s, x) => s + x['Tổng tiền'], 0), rows: pg(r, f) }; },
     saveTKBD(_, rec) { const amt = parseMoney(rec['Tổng tiền']); const o = rec.ID && TK.find(x => x.ID === rec.ID) || (TK.push({ ID: id(), 'Dấu thời gian': today(), 'Tên đăng nhập': (me ? me.MNV + ' - ' + me.Hoten : '') }), TK[TK.length - 1]);
@@ -710,6 +763,8 @@ const Demo = LIVE ? null : (() => {
     deleteLoan(_, k, i) { LH[k] = LH[k].filter(h => h.ID !== i); LD[k] = LD[k].filter(d => d.IDT !== i); return true; },
     getImage(_, f) { return f === 'demo' ? demoImg : f; },
     saveReceiptTemplate(_, t) { PHIEU = t; return true; },
+    publicInfo() { return { ...DINFO, version: APP_VERSION }; },
+    saveAppInfo(_, i) { DINFO = i; return { ...i, version: APP_VERSION }; },
     getRates() { return RATES || (RATES = JSON.parse(JSON.stringify(RATE_SEED))); },
     saveRates(_, d) { RATES = d; return d.rows.length; },
     readRatesImage() { const r = JSON.parse(JSON.stringify(RATE_SEED)); r.note += ' (bản xem thử: dữ liệu mẫu, không đọc ảnh thật)'; return r; },
@@ -720,7 +775,8 @@ const Demo = LIVE ? null : (() => {
 })();
 
 /* ================= KHỞI ĐỘNG ================= */
-if (S.token && S.user) boot(); else renderLogin();
+document.title = appName();
+if (S.token && S.user) boot(); else { renderLogin(); api('publicInfo').then(i => { const changed = JSON.stringify(i) !== JSON.stringify(INFO); setInfo(i); if (changed && !S.token) renderLogin(); }).catch(() => {}); }
 }
 </script>
 </body>
