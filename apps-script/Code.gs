@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.4.1';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.5.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -656,6 +656,10 @@ function saveReceiptTemplate(token, tpl) {
   const p = auth_(token, 'MẪU PHIẾU NHẬN QUÀ', 'sua');
   const clean = {};
   ['donvi', 'quochieu', 'tieude', 'noidung', 'kyten_trai', 'kyten_phai', 'coChu', 'logo'].forEach(k => { clean[k] = String(tpl[k] || '').slice(0, 5000); });
+  const lu = String(tpl.logoUrl || '').trim();
+  if (lu && !/^https:\/\//i.test(lu) && !/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/i.test(lu)) throw new Error('Logo phiếu phải là link https:// hoặc ảnh tải lên');
+  if (lu.length > 45000) throw new Error('Ảnh logo phiếu quá lớn, hãy dùng ảnh nhỏ hơn hoặc dán link');
+  clean.logoUrl = lu;
   setConfig_('MAU_PHIEU_QUA', clean, p.MNV + ' - ' + p.Hoten);
   return true;
 }

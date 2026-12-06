@@ -110,6 +110,9 @@ Vào **Hệ thống → Mẫu phiếu nhận quà**. Các trường dữ liệu:
 
 ## Logo, bố cục màu và phiên bản
 
+Trang chủ hiển thị luôn số liệu tổng quan (thẻ Tổng thu, Chênh lệch, Tổng chi, Khách nhận quà và biểu đồ) cho người có quyền DASHBOARD; menu Dashboard riêng đã bỏ. Phiếu nhận quà có thể dùng logo riêng: Hệ thống > Mẫu phiếu nhận quà > dòng **Logo riêng trên phiếu** (để trống thì dùng logo của app).
+
+
 - **Bố cục màu**: chọn trong Cấu hình chung, gồm Vàng cam LPB (khuyến nghị, mặc định), Xanh mực, Xanh lá, Đỏ mận. Bấm chọn để xem thử ngay; bấm *Lưu cấu hình* để áp dụng cho mọi người, kể cả màn hình đăng nhập.
 
 - **Hệ thống → Cấu hình chung**: dán link logo (ảnh `https://` hoặc link chia sẻ Google Drive để chế độ “Bất kỳ ai có đường liên kết”), hoặc bấm *Tải ảnh logo lên* (ảnh được thu nhỏ còn 256px và lưu trong sheet CAU_HINH). Có thể đổi tên ứng dụng và tên đơn vị.
