@@ -39,11 +39,21 @@ Khi sửa mã sau này: **Triển khai → Quản lý các lần triển khai �
 
 ## Đăng nhập và phân quyền
 
-- Đăng nhập bằng **MNV** (ví dụ NV0012) hoặc **Email**, mật khẩu là cột **MK** trong sheet DSNV.
-- Nhân viên có Trangthai khác "Đang làm" sẽ bị chặn.
-- `QuyenAppsheet = Admin` được dùng tất cả các mục.
-- Người dùng thường: các cột **Quyenxem / Quyenthem / Quyensua / Quyenxoa** quyết định mục nào được xem, thêm, sửa, xoá (giữ nguyên cách ghi của AppSheet, các mục cách nhau bằng dấu phẩy). Tên ngắn kiểu "QUÀ TẶNG" vẫn được hiểu là "QUÀ TẶNG TKBD".
-- Quyền được kiểm tra ở cả máy chủ, không chỉ ẩn nút trên giao diện.
+- Đăng nhập bằng **MNV** (ví dụ NV0012) hoặc **Email**, mật khẩu là cột **MK** trong sheet DSNV. Có nút **Hiện/Ẩn** mật khẩu.
+- **Ghi nhớ đăng nhập**: phiên đăng nhập giữ 30 ngày và lần sau điền sẵn mã nhân viên. Nếu không tick, phiên giữ 12 giờ. Phiên dùng chung cho mọi tab, nên mở menu sang **tab mới** (Ctrl + bấm, chuột giữa, hoặc chuột phải → Mở trong tab mới) vẫn vào thẳng màn hình đó.
+- Nhân viên có Trangthai khác "Đang làm" bị chặn ngay, kể cả khi đang đăng nhập.
+
+| | Admin | Nhân viên (User) |
+|---|---|---|
+| Các chức năng nghiệp vụ, báo cáo, danh mục | Tất cả | Chỉ các ô được tick trong bảng phân quyền |
+| Sửa, xoá bản ghi | Mọi bản ghi | Chỉ bản ghi do chính mình nhập |
+| Danh sách nhân viên, mật khẩu, phân quyền | Có | Không |
+| In phiếu nhận quà | Có | Có (khi được xem Quà tặng TKBĐ) |
+| Tự đổi mật khẩu (Tài khoản của tôi) | Có | Có |
+
+- Admin phân quyền trong **Danh sách nhân viên → Sửa**: chọn vai trò, tick Xem/Thêm/Sửa/Xoá cho từng chức năng. Nút **Áp dụng mẫu nhân viên** tick sẵn: xem mọi chức năng (trừ Danh sách nhân viên); thêm, sửa, xoá ở Phát sinh TKBĐ, Quà tặng TKBĐ, Vay cầm cố, Vay hưu trí.
+- Quyền vẫn lưu ở 4 cột Quyenxem / Quyenthem / Quyensua / Quyenxoa như AppSheet, nên AppSheet cũ đọc được. Thay đổi quyền có hiệu lực trong vòng 2 phút.
+- Quyền được kiểm tra ở máy chủ, không chỉ ẩn nút trên giao diện.
 
 ## Các màn hình và sheet tương ứng
 

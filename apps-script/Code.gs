@@ -11,7 +11,8 @@
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
 const UPLOAD_FOLDER_NAME = 'WEBAPP_HO_SO_VAY';   // thư mục Drive lưu ảnh hồ sơ vay
-const SESSION_HOURS = 6;
+const SESSION_HOURS = 12;          // không tick "Ghi nhớ đăng nhập"
+const REMEMBER_DAYS = 30;          // có tick "Ghi nhớ đăng nhập"
 
 // Các bảng dạng danh mục: tên sheet -> cột khoá, module phân quyền
 const TABLES = {
@@ -145,45 +146,99 @@ function deleteRowByKey_(name, keyCol, key) {
 }
 
 // ===== ĐĂNG NHẬP & PHÂN QUYỀN =====
+/*
+ * Hai vai trò (cột QuyenAppsheet trong DSNV):
+ *  - Admin: toàn quyền mọi mục; quản lý nhân viên, mật khẩu, phân quyền; sửa/xoá mọi bản ghi.
+ *  - User (Nhân viên): chỉ dùng các mục được tick trong 4 cột Quyenxem/Quyenthem/Quyensua/Quyenxoa;
+ *    chỉ sửa/xoá được bản ghi do chính mình nhập; không vào được Danh sách nhân viên;
+ *    tự đổi được mật khẩu của mình.
+ */
+const ADMIN_ONLY = ['DANH SÁCH NHÂN VIÊN'];
 function splitPerm_(s) { return String(s || '').split(',').map(x => x.trim()).filter(Boolean); }
 function expandPerm_(list) {
   // dữ liệu cũ dùng tên ngắn như "QUÀ TẶNG" -> khớp mọi module bắt đầu bằng tên đó
   const out = new Set();
   list.forEach(p => ALL_MODULES.forEach(m => { if (m === p || m.indexOf(p) === 0) out.add(m); }));
-  return Array.from(out);
+  return Array.from(out).filter(m => ADMIN_ONLY.indexOf(m) < 0);
 }
-
-function login(user, pass) {
-  const { rows } = readTable_('DSNV', 'MNV');
-  const u = String(user || '').trim().toLowerCase();
-  const nv = rows.find(r => (String(r.MNV).toLowerCase() === u || String(r.Email).toLowerCase() === u) && String(r.MK) === String(pass));
-  if (!nv) throw new Error('Sai mã nhân viên/email hoặc mật khẩu');
-  if (nv.Trangthai && String(nv.Trangthai).indexOf('Đang làm') < 0) throw new Error('Tài khoản đã ngừng hoạt động');
+function profile_(nv) {
   const isAdmin = String(nv.QuyenAppsheet) === 'Admin';
-  const profile = {
+  return {
     MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, admin: isAdmin,
+    role: isAdmin ? 'Admin' : 'Nhân viên',
     xem: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxem)),
     them: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenthem)),
     sua: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyensua)),
     xoa: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxoa)),
   };
-  const token = Utilities.getUuid();
-  CacheService.getScriptCache().put('s_' + token, JSON.stringify(profile), SESSION_HOURS * 3600);
-  return { token, user: profile };
+}
+function active_(nv) { return !nv.Trangthai || String(nv.Trangthai).indexOf('Đang làm') >= 0; }
+
+// Token tự ký (HMAC) để phiên đăng nhập dùng được ở nhiều tab và kéo dài tới 30 ngày.
+function secret_() {
+  const pr = PropertiesService.getScriptProperties();
+  let k = pr.getProperty('TOKEN_SECRET');
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('TOKEN_SECRET', k); }
+  return k;
+}
+function sign_(payload) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, secret_()));
+}
+function makeToken_(mnv, ms) {
+  const payload = Utilities.base64EncodeWebSafe(JSON.stringify({ u: mnv, e: Date.now() + ms }));
+  return payload + '.' + sign_(payload);
+}
+
+function login(user, pass, remember) {
+  const { rows } = readTable_('DSNV', 'MNV');
+  const u = String(user || '').trim().toLowerCase();
+  const nv = rows.find(r => (String(r.MNV).toLowerCase() === u || (r.Email && String(r.Email).toLowerCase() === u)) && String(r.MK) === String(pass));
+  if (!nv) throw new Error('Sai mã nhân viên/email hoặc mật khẩu');
+  if (!active_(nv)) throw new Error('Tài khoản đã ngừng hoạt động');
+  const ms = remember ? REMEMBER_DAYS * 864e5 : SESSION_HOURS * 3600e3;
+  return { token: makeToken_(nv.MNV, ms), user: profile_(nv) };
 }
 
 function auth_(token, module, action) {
-  const raw = CacheService.getScriptCache().get('s_' + token);
-  if (!raw) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
-  const p = JSON.parse(raw);
-  if (module && !(p[action || 'xem'] || []).includes(module)) throw new Error('Bạn không có quyền ' + (action || 'xem') + ' mục ' + module);
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2 || sign_(parts[0]) !== parts[1]) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
+  const data = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString());
+  if (Date.now() > data.e) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
+  // nạp lại quyền từ DSNV (lưu đệm 2 phút) để thay đổi phân quyền có hiệu lực ngay
+  const cache = CacheService.getScriptCache();
+  let p = cache.get('p_' + data.u);
+  if (p) p = JSON.parse(p);
+  else {
+    const nv = readTable_('DSNV', 'MNV').rows.find(r => String(r.MNV) === String(data.u));
+    if (!nv || !active_(nv)) throw new Error('Tài khoản không còn hoạt động');
+    p = profile_(nv);
+    cache.put('p_' + data.u, JSON.stringify(p), 120);
+  }
+  if (module && !(p[action || 'xem'] || []).includes(module)) throw new Error('Bạn không có quyền ' + ({ xem: 'xem', them: 'thêm', sua: 'sửa', xoa: 'xoá' }[action || 'xem']) + ' mục ' + module);
   return p;
 }
-function logout(token) { CacheService.getScriptCache().remove('s_' + token); return true; }
+function logout() { return true; }
+
+/** Nhân viên chỉ sửa/xoá bản ghi do mình nhập. Admin thì được tất cả. */
+function own_(p, row, field) {
+  if (p.admin || !row) return;
+  const v = String(row[field] || '');
+  if (v.indexOf(p.MNV) !== 0 && v !== p.Hoten) throw new Error('Nhân viên chỉ được sửa/xoá bản ghi do chính mình nhập');
+}
+function findRow_(name, id) { return readTable_(name, 'ID').rows.find(r => String(r.ID) === String(id)); }
+
+function changePassword(token, oldPass, newPass) {
+  const p = auth_(token);
+  if (!newPass || String(newPass).length < 4) throw new Error('Mật khẩu mới cần ít nhất 4 ký tự');
+  const nv = readTable_('DSNV', 'MNV').rows.find(r => String(r.MNV) === String(p.MNV));
+  if (String(nv.MK) !== String(oldPass)) throw new Error('Mật khẩu hiện tại không đúng');
+  writeRow_('DSNV', 'MNV', { MNV: p.MNV, MK: String(newPass) }, p.MNV);
+  return true;
+}
 
 // ===== DỮ LIỆU DÙNG CHUNG =====
 function bootstrap(token) {
-  auth_(token);
+  const me = auth_(token);
   const home = readTable_('Home', 'Module').rows.map(r => ({ group: r.Group, module: r.Module, desc: r.Mota }));
   return {
     home,
@@ -191,29 +246,29 @@ function bootstrap(token) {
     programs: readTable_('CHUONG_TRINH', 'Tên chương trình').rows.map(r => ({ name: r['Tên chương trình'], active: r.Set === 'Có hiệu lực' })),
     terms: readTable_('Thang_gui', 'Kỳ hạn').rows.map(r => r['Kỳ hạn']),
     staff: readTable_('DSNV', 'MNV').rows.map(r => ({ MNV: r.MNV, Hoten: String(r.Hoten).trim(), Phong: r.Phong })),
+    modules: ALL_MODULES,
+    me,
+    appUrl: ScriptApp.getService().getUrl(),
   };
 }
 
 // ===== BẢNG DANH MỤC (CRUD chung) =====
 function listTable(token, name) {
   const cfg = TABLES[name]; if (!cfg) throw new Error('Bảng không hợp lệ');
-  const p = auth_(token, cfg.module, 'xem');
-  const t = readTable_(name, cfg.key, cfg.skip);
-  if (name === 'DSNV') {
-    t.rows.forEach(r => { r.MK = p.admin ? r.MK : '••••'; });
-  }
-  return t;
+  auth_(token, cfg.module, 'xem');
+  return readTable_(name, cfg.key, cfg.skip);
 }
 function saveTable(token, name, rec, originalKey) {
   const cfg = TABLES[name]; if (!cfg) throw new Error('Bảng không hợp lệ');
   auth_(token, cfg.module, originalKey ? 'sua' : 'them');
   if (!rec[cfg.key]) throw new Error('Thiếu ' + cfg.key);
-  if (name === 'DSNV' && rec.MK === '••••') delete rec.MK;
+  if (name === 'DSNV') { if (!rec.MK) delete rec.MK; CacheService.getScriptCache().remove('p_' + (originalKey || rec.MNV)); }
   return writeRow_(name, cfg.key, rec, originalKey);
 }
 function deleteTable(token, name, key) {
   const cfg = TABLES[name]; if (!cfg) throw new Error('Bảng không hợp lệ');
-  auth_(token, cfg.module, 'xoa');
+  const p = auth_(token, cfg.module, 'xoa');
+  if (name === 'DSNV' && String(key) === String(p.MNV)) throw new Error('Không thể tự xoá tài khoản của mình');
   return deleteRowByKey_(name, cfg.key, key);
 }
 
@@ -245,11 +300,11 @@ function saveTKBD(token, rec) {
     out.ID = newId_();
     out['Dấu thời gian'] = new Date();
     out['Tên đăng nhập'] = p.MNV + ' - ' + p.Hoten;
-  } else out.ID = rec.ID;
+  } else { own_(p, findRow_('DATAS_TKBD', rec.ID), 'Tên đăng nhập'); out.ID = rec.ID; }
   writeRow_('DATAS_TKBD', 'ID', out, rec.ID);
   return out.ID;
 }
-function deleteTKBD(token, id) { auth_(token, 'PHÁT SINH TKBD', 'xoa'); return deleteRowByKey_('DATAS_TKBD', 'ID', id); }
+function deleteTKBD(token, id) { own_(auth_(token, 'PHÁT SINH TKBD', 'xoa'), findRow_('DATAS_TKBD', id), 'Tên đăng nhập'); return deleteRowByKey_('DATAS_TKBD', 'ID', id); }
 
 // ===== QUÀ TẶNG TKBD =====
 function listKM(token, f) {
@@ -291,6 +346,7 @@ function saveKM(token, rec) {
     out['Dấu thời gian'] = new Date();
     out['Tên đăng nhập'] = p.MNV + ' - ' + p.Hoten;
   } else {
+    own_(p, findRow_('TKBD_DATA_KM', rec.ID), 'Tên đăng nhập');
     out.ID = rec.ID;
     out['Ngày cập nhật'] = new Date();
   }
@@ -299,10 +355,10 @@ function saveKM(token, rec) {
   return out.ID;
 }
 function markPrinted(token, id) {
-  auth_(token, 'QUÀ TẶNG TKBD', 'sua');
+  auth_(token, 'QUÀ TẶNG TKBD', 'xem');
   return writeRow_('TKBD_DATA_KM', 'ID', { ID: id, 'File in': 'OK' }, id);
 }
-function deleteKM(token, id) { auth_(token, 'QUÀ TẶNG TKBD', 'xoa'); return deleteRowByKey_('TKBD_DATA_KM', 'ID', id); }
+function deleteKM(token, id) { own_(auth_(token, 'QUÀ TẶNG TKBD', 'xoa'), findRow_('TKBD_DATA_KM', id), 'Tên đăng nhập'); return deleteRowByKey_('TKBD_DATA_KM', 'ID', id); }
 
 // ===== BÁO CÁO QUÀ TẶNG =====
 function reportGifts(token, from, to) {
@@ -347,6 +403,7 @@ function getLoan(token, kind, id) {
 function saveLoan(token, kind, rec, docs) {
   const L = LOANS[kind];
   const p = auth_(token, L.module, rec.ID ? 'sua' : 'them');
+  if (rec.ID) own_(p, findRow_(L.head, rec.ID), 'Tên nhân viên');
   const id = rec.ID || newId_();
   const now = new Date();
   const head = {
@@ -371,7 +428,7 @@ function saveLoan(token, kind, rec, docs) {
   return id;
 }
 function deleteLoan(token, kind, id) {
-  const L = LOANS[kind]; auth_(token, L.module, 'xoa');
+  const L = LOANS[kind]; own_(auth_(token, L.module, 'xoa'), findRow_(L.head, id), 'Tên nhân viên');
   readTable_(L.detail, 'ID').rows.filter(r => r.IDT === id).forEach(r => deleteRowByKey_(L.detail, 'ID', r.ID));
   return deleteRowByKey_(L.head, 'ID', id);
 }
