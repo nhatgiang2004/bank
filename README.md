@@ -64,11 +64,13 @@ Khi sửa mã sau này: **Triển khai → Quản lý các lần triển khai �
 | Báo cáo quà tặng | TKBD_DATA_KM | Danh sách khách nhận quà theo khoảng ngày (cột theo từng loại quà) và tổng hợp sử dụng quà theo ngày; in được |
 | Vay cầm cố / Vay hưu trí | TH_VAYCAMCO + CT_VAYCAMCO, TH_VAYHUUTRI + CT_VAYHUUTRI | Hồ sơ khách + chụp/tải ảnh từng loại giấy tờ theo danh mục, đếm số giấy tờ đủ/thiếu |
 | Dashboard | DATAS_TKBD, TKBD_DATA_KM | Tổng thu, chi, chênh lệch, số khách nhận quà; biểu đồ theo tháng, theo quà, chương trình, nhân viên |
+| *Các mục dưới đây nằm trong menu **Hệ thống**, chia theo tab* | | |
 | Danh sách nhân viên | DSNV | Thêm/sửa nhân viên, mật khẩu, phân quyền |
 | Chương trình quà tặng | CHUONG_TRINH | Chương trình "Có hiệu lực" được chọn sẵn khi nhập quà |
 | Danh mục quà tặng | TKBD_QUA_TANG | Danh sách quà dùng trong form và báo cáo |
 | Danh mục vay cầm cố / hưu trí | DM_VAYCAMCO, DM_VAYHUUTRI | Các loại giấy tờ và nhóm |
-| Bảng lãi suất | LAI_SUAT_TKBD | Xem/sửa lãi suất theo kỳ hạn |
+| Bảng lãi suất | LAI_SUAT_TKBD | Bảng giống bản in của bưu điện (4 mức lãi, ô tô vàng, ngày áp dụng); nhập từ ảnh, sửa trực tiếp hoặc dán từ Excel rồi ghi đè |
+| Mẫu phiếu nhận quà | CAU_HINH | Sửa đơn vị, quốc hiệu, tiêu đề, nội dung, chữ ký, cỡ chữ của phiếu; xem trước trực tiếp |
 
 Các sheet trung gian của AppSheet (XL_TIETKIEM, TIETKIEMBC, DATA_LOC, XL_BC_QUA_TANG_TKBD, CT_SỬ_DỤNG_QUÀ, TH SỬ DỤNG QUÀ TKBĐ, IN PHIẾU, CHON_NGAY_TKBD) không bị web app ghi vào; báo cáo được tính trực tiếp từ dữ liệu gốc. AppSheet cũ vẫn chạy song song bình thường.
 
@@ -79,3 +81,28 @@ Các sheet trung gian của AppSheet (XL_TIETKIEM, TIETKIEMBC, DATA_LOC, XL_BC_Q
 ## Lưu ý bảo mật
 
 Mật khẩu đang lưu dạng chữ thường trong cột MK (giống AppSheet). Nên đổi các mật khẩu đơn giản như "1" và hạn chế người được mở Sheet gốc.
+
+## Bảng lãi suất
+
+Sheet **LAI_SUAT_TKBD** dùng cấu trúc mới, mỗi dòng một kỳ hạn:
+
+| STT | Kỳ hạn | Lãi cuối kỳ | Bậc thang 100tr-dưới 300tr | Ưu tiên 300tr-dưới 1 tỷ | Ưu tiên từ 5 tỷ | Nổi bật | Ngày áp dụng | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+
+- Lãi ghi dạng số %/năm (4.55). Ô trống là không áp dụng.
+- **Nổi bật**: các cột tô vàng, ví dụ `1,2,3,4` (1 = Lãi cuối kỳ … 4 = Từ 5 tỷ). Kỳ hạn có ô nổi bật hiện chữ đỏ.
+- **Ngày áp dụng** giống nhau ở mọi dòng; **Ghi chú** (dòng chữ đỏ dưới bảng) ghi ở dòng đầu.
+- Dòng **Không kỳ hạn**: lãi tiền gửi không kỳ hạn, ghi ở cột Lãi cuối kỳ.
+
+Lần đầu mở mục Bảng lãi suất, app báo sheet đang theo cấu trúc cũ; Admin bấm **Chuyển sang cấu trúc mới** để nạp bảng áp dụng từ 19/11/2026, kiểm tra rồi bấm **Ghi đè**. Nếu AppSheet cũ còn dùng bảng này, vào AppSheet → Data → LAI_SUAT_TKBD → *Regenerate structure*.
+
+**Nhập từ ảnh:** bấm *Nhập từ ảnh bảng lãi suất*, chọn ảnh bảng lãi mới. App đọc ảnh bằng Claude (mô hình `claude-opus-5-5`), hiện bảng kết quả cạnh ảnh gốc để kiểm tra, sửa từng ô nếu cần, rồi bấm **Ghi đè bảng lãi suất**. Toàn bộ sheet LAI_SUAT_TKBD được thay bằng bảng mới. Để dùng tính năng này:
+
+1. Tạo khoá API tại https://platform.claude.com (mục API keys).
+2. Trong Apps Script: **Cài đặt dự án → Thuộc tính tập lệnh → Thêm** `ANTHROPIC_API_KEY` = khoá vừa tạo.
+
+Chưa có khoá thì vẫn cập nhật được bằng **Sửa bảng** hoặc **Dán từ Excel**. Mỗi lần đọc ảnh tốn một ít phí API (vài trăm đồng đến vài nghìn đồng).
+
+## Mẫu phiếu nhận quà
+
+Vào **Hệ thống → Mẫu phiếu nhận quà**. Các trường dữ liệu: `{TEN_KH}`, `{SO_SO}`, `{NGAY_GUI}`, `{SO_TIEN}`, `{SO_TIEN_CHU}`, `{KY_HAN}`, `{CHUONG_TRINH}`, `{QUA_TANG}`, `{THANG_NAM}`, `{NGAY_IN}`, `{NHAN_VIEN}` (tự in đậm). Viết `**chữ**` để in đậm. Mẫu lưu ở sheet **CAU_HINH** (app tự tạo), áp dụng ngay cho mọi lần in phiếu.

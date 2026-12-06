@@ -23,7 +23,6 @@ const TABLES = {
   TKBD_QUA_TANG: { key: 'Tên quà tặng', module: 'DANH MỤC QUÀ TẶNG' },
   DM_VAYCAMCO:   { key: 'Loại hồ sơ', module: 'DANH MỤC VAY CẦM CỐ', skip: ['Ảnh mẫu'] },
   DM_VAYHUUTRI:  { key: 'Loại hồ sơ', module: 'DANH MỤC VAY HƯU TRÍ', skip: ['Ảnh mẫu'] },
-  LAI_SUAT_TKBD: { key: 'Kỳ hạn', module: 'BẢNG LÃI SUẤT' },
   Thang_gui:     { key: 'Kỳ hạn', module: 'BẢNG LÃI SUẤT' },
 };
 const LOANS = {
@@ -32,7 +31,7 @@ const LOANS = {
 };
 const ALL_MODULES = ['PHÁT SINH TKBD', 'QUÀ TẶNG TKBD', 'BÁO CÁO QUÀ TẶNG', 'VAY CẦM CỐ', 'VAY HƯU TRÍ',
   'DASHBOARD', 'DANH SÁCH NHÂN VIÊN', 'CHƯƠNG TRÌNH QUÀ TẶNG', 'DANH MỤC QUÀ TẶNG',
-  'DANH MỤC VAY CẦM CỐ', 'DANH MỤC VAY HƯU TRÍ', 'BẢNG LÃI SUẤT'];
+  'DANH MỤC VAY CẦM CỐ', 'DANH MỤC VAY HƯU TRÍ', 'BẢNG LÃI SUẤT', 'MẪU PHIẾU NHẬN QUÀ'];
 
 // ===== WEB =====
 function doGet() {
@@ -247,6 +246,7 @@ function bootstrap(token) {
     terms: readTable_('Thang_gui', 'Kỳ hạn').rows.map(r => r['Kỳ hạn']),
     staff: readTable_('DSNV', 'MNV').rows.map(r => ({ MNV: r.MNV, Hoten: String(r.Hoten).trim(), Phong: r.Phong })),
     modules: ALL_MODULES,
+    phieu: getConfig_('MAU_PHIEU_QUA'),
     me,
     appUrl: ScriptApp.getService().getUrl(),
   };
@@ -470,4 +470,149 @@ function docSo(n) {
   for (let i = g.length - 1; i >= 0; i--) if (g[i]) out.push(doc3(g[i], i < g.length - 1) + units[i]);
   const s = out.join(' ').replace(/\s+/g, ' ').trim() + ' đồng';
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// ===== BẢNG LÃI SUẤT (cấu trúc mới, giống bảng lãi suất in của bưu điện) =====
+/*
+ * Sheet LAI_SUAT_TKBD, mỗi dòng một kỳ hạn:
+ * STT | Kỳ hạn | Lãi cuối kỳ | Bậc thang 100tr-dưới 300tr | Ưu tiên 300tr-dưới 1 tỷ | Ưu tiên từ 5 tỷ | Nổi bật | Ngày áp dụng | Ghi chú
+ *  - Các cột lãi lưu dạng số (%/năm), ví dụ 4.55. Ô trống = không áp dụng.
+ *  - Nổi bật: các cột được tô vàng, ví dụ "1,2,3,4" (1 = Lãi cuối kỳ ... 4 = Từ 5 tỷ).
+ *  - Ngày áp dụng: giống nhau ở mọi dòng. Ghi chú (dòng chú thích cuối bảng) ghi ở dòng đầu.
+ *  - Dòng "Không kỳ hạn": lãi tiền gửi không kỳ hạn, ghi ở cột Lãi cuối kỳ.
+ */
+const RATE_SHEET = 'LAI_SUAT_TKBD';
+const RATE_HEADERS = ['STT', 'Kỳ hạn', 'Lãi cuối kỳ', 'Bậc thang 100tr-dưới 300tr', 'Ưu tiên 300tr-dưới 1 tỷ', 'Ưu tiên từ 5 tỷ', 'Nổi bật', 'Ngày áp dụng', 'Ghi chú'];
+const RATE_KEYS = ['r1', 'r2', 'r3', 'r4'];
+
+function pct_(v) {
+  if (v === '' || v === null || v === undefined) return '';
+  if (typeof v === 'number') return v < 1 && v > 0 && String(v).length > 5 ? Math.round(v * 10000) / 100 : v;  // ô định dạng % của Sheets
+  const m = String(v).replace(',', '.').match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : '';
+}
+
+function getRates(token) {
+  auth_(token, 'BẢNG LÃI SUẤT');
+  const values = sheet_(RATE_SHEET).getDataRange().getValues();
+  const h = values[0].map(x => String(x).trim());
+  const legacy = h.indexOf('Ngày áp dụng') < 0;
+  const rows = []; let date = '', note = '';
+  for (let i = 1; i < values.length; i++) {
+    const r = values[i]; const term = String(r[1] || '').trim();
+    if (legacy) {
+      if (!term) continue;
+      if (/^Bảng lãi suất/i.test(term)) { const m = term.match(/(\d{1,2}\/\d{1,2}\/\d{4})/); if (m) date = ymd_(m[1]); continue; }
+      if (/^Dịch vụ/i.test(term)) { note = term; continue; }
+      if (/KHÔNG KỲ HẠN/i.test(term)) { rows.push({ term: 'Không kỳ hạn', r1: pct_(r[3] || r[2]), r2: '', r3: '', r4: '', hl: [] }); continue; }
+      rows.push({ term, r1: pct_(r[2]), r2: '', r3: '', r4: pct_(r[3]), hl: [] });
+    } else {
+      if (!term) continue;
+      if (!date && r[7]) date = ymd_(r[7]);
+      if (!note && r[8]) note = String(r[8]);
+      rows.push({ term, r1: pct_(r[2]), r2: pct_(r[3]), r3: pct_(r[4]), r4: pct_(r[5]),
+        hl: String(r[6] || '').split(/[,\s]+/).map(Number).filter(n => n >= 1 && n <= 4) });
+    }
+  }
+  return { legacy, date, note, rows };
+}
+
+/** Ghi đè toàn bộ sheet LAI_SUAT_TKBD bằng bảng mới. */
+function saveRates(token, data) {
+  auth_(token, 'BẢNG LÃI SUẤT', 'sua');
+  if (!data || !data.rows || !data.rows.length) throw new Error('Bảng lãi suất trống');
+  const d = toDate_(data.date);
+  if (!(d instanceof Date)) throw new Error('Thiếu ngày áp dụng');
+  const out = [RATE_HEADERS];
+  data.rows.forEach((r, i) => {
+    if (!String(r.term || '').trim()) return;
+    out.push([i + 1, String(r.term).trim(), pct_(r.r1), pct_(r.r2), pct_(r.r3), pct_(r.r4),
+      (r.hl || []).join(','), d, i === 0 ? (data.note || '') : '']);
+  });
+  const sh = sheet_(RATE_SHEET);
+  sh.clearContents();
+  sh.getRange(1, 1, out.length, RATE_HEADERS.length).setValues(out);
+  sh.getRange(2, 3, out.length - 1, 4).setNumberFormat('0.00');
+  sh.getRange(2, 8, out.length - 1, 1).setNumberFormat('dd/MM/yyyy');
+  return out.length - 1;
+}
+
+/**
+ * Đọc ảnh bảng lãi suất bằng Claude (cần khoá ANTHROPIC_API_KEY trong Thuộc tính tập lệnh).
+ * Chỉ trả kết quả để xem trước; người dùng xác nhận rồi mới gọi saveRates để ghi đè.
+ */
+function readRatesImage(token, dataUrl) {
+  auth_(token, 'BẢNG LÃI SUẤT', 'sua');
+  const key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');
+  if (!key) throw new Error('Chưa cấu hình ANTHROPIC_API_KEY trong Cài đặt dự án → Thuộc tính tập lệnh. Bạn vẫn có thể bấm "Sửa bảng" hoặc "Dán từ Excel".');
+  const m = String(dataUrl).match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
+  if (!m) throw new Error('Ảnh không hợp lệ (chỉ nhận JPG, PNG, WEBP)');
+  const rateStr = { type: 'string', description: 'Số phần trăm/năm dạng 4.55, hoặc chuỗi rỗng nếu ô trống' };
+  const schema = {
+    type: 'object', additionalProperties: false, required: ['ngay_ap_dung', 'ghi_chu', 'rows'],
+    properties: {
+      ngay_ap_dung: { type: 'string', description: 'Ngày áp dụng dạng dd/mm/yyyy' },
+      ghi_chu: { type: 'string', description: 'Dòng chú thích dưới bảng, nếu có' },
+      rows: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['ky_han', 'lai_cuoi_ky', 'bac_thang', 'uu_tien_300tr', 'uu_tien_5ty', 'cot_to_vang'],
+        properties: {
+          ky_han: { type: 'string', description: 'Ví dụ "01 tháng"; dòng lãi không kỳ hạn ghi "Không kỳ hạn"' },
+          lai_cuoi_ky: rateStr, bac_thang: rateStr, uu_tien_300tr: rateStr, uu_tien_5ty: rateStr,
+          cot_to_vang: { type: 'array', items: { type: 'integer' }, description: 'Các cột lãi có nền tô vàng/nổi bật: 1 lãi cuối kỳ, 2 bậc thang 100tr, 3 ưu tiên 300tr, 4 ưu tiên 5 tỷ' },
+        } } },
+    },
+  };
+  const prompt = 'Ảnh là bảng lãi suất tiết kiệm bưu điện. Chép lại chính xác từng dòng kỳ hạn theo thứ tự từ trên xuống. ' +
+    'Bốn cột lãi theo thứ tự: (1) tiết kiệm có kỳ hạn lĩnh lãi cuối kỳ, (2) bậc thang từ 100tr đến dưới 300tr, (3) khách ưu tiên từ 300tr đến dưới 1 tỷ, (4) khách ưu tiên từ 5 tỷ. ' +
+    'Ghi số bằng dấu chấm thập phân, bỏ "%/năm". Ô trống thì để chuỗi rỗng. Dòng lãi tiền gửi không kỳ hạn (thường ở cuối, không ghi kỳ hạn) ghi ky_han "Không kỳ hạn" và đặt lãi vào lai_cuoi_ky. ' +
+    'Ghi ngày áp dụng ở tiêu đề, dòng chú thích dưới bảng, và các cột có ô tô nền vàng ở mỗi dòng. Không thêm dòng nào không có trong ảnh.';
+  const body = {
+    model: 'claude-opus-5-5', max_tokens: 16000,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+    fallbacks: 'default',
+    messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } },
+      { type: 'text', text: prompt },
+    ] }],
+  };
+  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(body),
+    headers: { 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
+  });
+  const code = res.getResponseCode(); const json = JSON.parse(res.getContentText() || '{}');
+  if (code !== 200) throw new Error('Không đọc được ảnh (' + code + '): ' + ((json.error && json.error.message) || 'lỗi không rõ'));
+  if (json.stop_reason === 'refusal') throw new Error('Hệ thống từ chối đọc ảnh này, vui lòng nhập tay');
+  if (json.stop_reason === 'max_tokens') throw new Error('Ảnh quá nhiều dữ liệu, vui lòng cắt bớt ảnh');
+  const text = (json.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  const r = JSON.parse(text);
+  return {
+    date: ymd_(r.ngay_ap_dung), note: r.ghi_chu || '',
+    rows: (r.rows || []).map(x => ({ term: x.ky_han, r1: pct_(x.lai_cuoi_ky), r2: pct_(x.bac_thang), r3: pct_(x.uu_tien_300tr), r4: pct_(x.uu_tien_5ty),
+      hl: (x.cot_to_vang || []).filter(n => n >= 1 && n <= 4) })),
+  };
+}
+
+// ===== CẤU HÌNH (sheet CAU_HINH: Khoá | Giá trị | Ngày cập nhật | Người cập nhật) =====
+function configSheet_() {
+  let sh = ss_().getSheetByName('CAU_HINH');
+  if (!sh) { sh = ss_().insertSheet('CAU_HINH'); sh.appendRow(['Khoá', 'Giá trị', 'Ngày cập nhật', 'Người cập nhật']); }
+  return sh;
+}
+function getConfig_(key) {
+  const v = configSheet_().getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { try { return JSON.parse(v[i][1]); } catch (e) { return null; } }
+  return null;
+}
+function setConfig_(key, val, who) {
+  const sh = configSheet_(); const v = sh.getDataRange().getValues();
+  const row = [key, JSON.stringify(val), new Date(), who];
+  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); return; }
+  sh.appendRow(row);
+}
+/** Mẫu phiếu nhận quà: {donvi, quochieu, tieude, noidung, kyten} — nội dung dùng các trường {TEN_KH}, {SO_SO}... */
+function saveReceiptTemplate(token, tpl) {
+  const p = auth_(token, 'MẪU PHIẾU NHẬN QUÀ', 'sua');
+  const clean = {};
+  ['donvi', 'quochieu', 'tieude', 'noidung', 'kyten_trai', 'kyten_phai', 'coChu'].forEach(k => { clean[k] = String(tpl[k] || '').slice(0, 5000); });
+  setConfig_('MAU_PHIEU_QUA', clean, p.MNV + ' - ' + p.Hoten);
+  return true;
 }
