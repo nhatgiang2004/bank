@@ -205,7 +205,7 @@ window.__lpbWatch = setTimeout(function () {
 /* ================= HẠ TẦNG ================= */
 const APP_VERSION = '1.5.0';
 const CHANGELOG = [
-  ['1.5.0', '06/12/2026', 'Giao diện mới: menu sáng, đăng nhập hai cột; Dashboard gộp vào Trang chủ với thẻ số liệu nhiều màu; logo riêng cho phiếu nhận quà'],
+  ['1.5.0', '06/12/2026', 'Giao diện mới: menu sáng, đăng nhập hai cột; Dashboard gộp vào Trang chủ với thẻ số liệu nhiều màu; logo riêng cho phiếu nhận quà; bỏ ngày in ở góc trên phải phiếu'],
   ['1.4.1', '06/12/2026', 'Hết cảnh đứng ở "Đang tải…": giới hạn thời gian chờ máy chủ, báo lỗi rõ ràng kèm nút Tải lại/Xoá phiên'],
   ['1.4.0', '06/12/2026', 'Chọn bố cục màu trong Cấu hình chung, mặc định vàng cam LPB'],
   ['1.3.1', '06/12/2026', 'Sửa đăng nhập: bỏ khoảng trắng thừa, chấp nhận mật khẩu số bị mất số 0, báo lỗi rõ hơn'],
@@ -524,7 +524,7 @@ function fillVals(x) { const d = new Date(String(x['Ngày gửi'] || '').slice(0
 function tplText(t, vals) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\{([A-Z_]+)\}/g, (m, k) => k in vals ? `<b>${esc(vals[k] ?? '')}</b>` : m).replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length)).replace(/\n/g, '<br>'); }
 function sigBlock(t, vals) { if (!t.trim()) return '<div></div>'; const [first, ...rest] = t.split('\n'); return `<div style="text-align:center"><b>${tplText(first, vals)}</b>${rest.length ? '<br>' + tplText(rest.join('\n'), vals).replace(/^\((.*?)\)/, '<i>($1)</i>') : ''}</div>`; }
 function renderPhieu(t, x) { const v = fillVals(x);
-  return `<div class="paper" style="font-size:${+t.coChu || 15}px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div style="display:flex;gap:10px;align-items:center">${t.logo && (t.logoUrl || INFO.logo) ? `<img class="logo-img" alt="Logo" src="${esc(logoSrc(t.logoUrl || INFO.logo))}" style="height:60px;max-width:150px;border-radius:0">` : ''}<div class="c" style="font-weight:700">${tplText(t.donvi, v)}</div></div><div>${esc(v.NGAY_IN)}</div></div>
+  return `<div class="paper" style="font-size:${+t.coChu || 15}px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div style="display:flex;gap:10px;align-items:center">${t.logo && (t.logoUrl || INFO.logo) ? `<img class="logo-img" alt="Logo" src="${esc(logoSrc(t.logoUrl || INFO.logo))}" style="height:60px;max-width:150px;border-radius:0">` : ''}<div class="c" style="font-weight:700">${tplText(t.donvi, v)}</div></div></div>
     ${t.quochieu.trim() ? `<div class="c">${tplText(t.quochieu, v).replace(/^(.*?)(<br>|$)/, '<b>$1</b>$2')}</div>` : ''}<h4>${tplText(t.tieude, v)}</h4>
     <p class="pb">${tplText(t.noidung, v)}</p><div style="display:flex;justify-content:space-between;margin-top:20px">${sigBlock(t.kyten_trai, v)}${sigBlock(t.kyten_phai, v)}</div></div>`; }
 function phieu(x, after) {
