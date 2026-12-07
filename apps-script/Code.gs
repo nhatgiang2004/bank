@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.6.1';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.6.2';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -35,11 +35,33 @@ const ALL_MODULES = ['PHÁT SINH TKBD', 'QUÀ TẶNG TKBD', 'BÁO CÁO QUÀ TẶ
   'DANH MỤC VAY CẦM CỐ', 'DANH MỤC VAY HƯU TRÍ', 'BẢNG LÃI SUẤT', 'MẪU PHIẾU NHẬN QUÀ', 'CẤU HÌNH CHUNG'];
 
 // ===== WEB =====
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Dịch vụ Tiết kiệm - BĐ Thiệu Hoá')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+// Địa chỉ giao diện trên GitHub Pages. Đổi bằng Script Property PAGES_URL nếu cần.
+const PAGES_URL_DEFAULT = 'https://nhatgiang2004.github.io/bank/';
+function pagesUrl_() { return PropertiesService.getScriptProperties().getProperty('PAGES_URL') || PAGES_URL_DEFAULT; }
+
+/**
+ * Mở link /exec:
+ *  - Nếu dự án Apps Script có file Index.html: chạy giao diện ngay tại đây (như trước).
+ *  - Nếu không có (chỉ dùng GitHub): hiện trang chuyển sang giao diện GitHub Pages. Link /exec khi đó chỉ là máy chủ dữ liệu.
+ */
+function doGet(e) {
+  try {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('Dịch vụ Tiết kiệm - BĐ Thiệu Hoá')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  } catch (err) {
+    const url = pagesUrl_();
+    const v = e && e.parameter && e.parameter.v ? '#' + encodeURIComponent(e.parameter.v) : '';
+    const safe = String(url + v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:system-ui,sans-serif;background:#f5f6f8;margin:0;display:grid;place-items:center;min-height:100vh">'
+      + '<div style="background:#fff;border-radius:16px;padding:28px;max-width:440px;box-shadow:0 8px 24px #0002;text-align:center">'
+      + '<h2 style="margin:0 0 8px">Dịch vụ Tiết kiệm</h2><p style="color:#555;margin:0 0 18px">Ứng dụng chạy trên GitHub. Link này là máy chủ dữ liệu (phiên bản ' + APP_VERSION + ').</p>'
+      + '<a href="' + safe + '" target="_top" style="display:inline-block;background:#9a5200;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600">Mở ứng dụng</a>'
+      + '<p style="color:#888;font-size:13px;margin:16px 0 0">' + safe + '</p></div>'
+      + '<script>try{window.top.location.href=' + JSON.stringify(url + v) + '}catch(e){}</script></body></html>';
+    return HtmlService.createHtmlOutput(html).setTitle('Dịch vụ Tiết kiệm').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
 }
 
 // ===== API JSON cho bản chạy trên GitHub Pages =====

@@ -43,6 +43,8 @@ Khi sửa mã sau này: **Triển khai → Quản lý các lần triển khai �
 
 Trang https://nhatgiang2004.github.io/bank/ dùng chung giao diện với Apps Script. Khi mở ngoài Apps Script, trang gọi Code.gs qua link web app `/exec` (hàm `doPost`), nên dữ liệu vẫn đọc ghi thẳng vào Google Sheet và vẫn đăng nhập bằng tài khoản trong DSNV.
 
+Khi dùng GitHub Pages, dự án Apps Script **chỉ cần Code.gs** (và appsscript.json), không cần Index.html. Mở link `/exec` sẽ tự chuyển sang trang GitHub Pages; link `/exec` chỉ là máy chủ dữ liệu.
+
 Làm một lần:
 1. Trong Apps Script, dán Code.gs bản mới (có `doPost`), vào **Triển khai > Quản lý bản triển khai > bút chì > Phiên bản mới > Triển khai**. Bản triển khai phải đặt *Thực thi với tư cách: Tôi* và *Người có quyền truy cập: Bất kỳ ai*.
 2. Chép **URL ứng dụng web** (kết thúc bằng `/exec`).
