@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.8.3';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.8.4';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -68,14 +68,15 @@ function doGet(e) {
 
 // ===== API JSON cho bản chạy trên GitHub Pages =====
 // Trang https://<tài khoản>.github.io/bank gửi POST {fn, args} tới link /exec này; mọi hàm vẫn tự kiểm tra token và quyền như khi chạy trong Apps Script.
-const API_FNS = ['login', 'logout', 'changePassword', 'ping', 'bootstrap', 'listTable', 'saveTable', 'deleteTable', 'listTKBD', 'saveTKBD', 'deleteTKBD',
+const API_FNS = ['warm', 'login', 'logout', 'changePassword', 'ping', 'bootstrap', 'listTable', 'saveTable', 'deleteTable', 'listTKBD', 'saveTKBD', 'deleteTKBD',
   'listKM', 'saveKM', 'markPrinted', 'deleteKM', 'reportGifts', 'dashboard', 'listLoans', 'getLoan', 'saveLoan', 'deleteLoan', 'getImage', 'docSo',
   'getRates', 'saveRates', 'readRatesImage', 'saveReceiptTemplate', 'publicInfo', 'saveAppInfo'];
-const API_MAP_ = () => ({ login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
+const API_MAP_ = () => ({ warm, login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
   listKM, saveKM, markPrinted, deleteKM, reportGifts, dashboard, listLoans, getLoan, saveLoan, deleteLoan, getImage, docSo,
   getRates, saveRates, readRatesImage, saveReceiptTemplate, publicInfo, saveAppInfo });
+let API_MODE_ = false;
 function doPost(e) {
-  let out;
+  let out; API_MODE_ = true;
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(body.fn || ''), args = Array.isArray(body.args) ? body.args : [];
@@ -346,6 +347,13 @@ function changePassword(token, oldPass, newPass) {
 }
 
 // ===== GIỮ ẤM DỮ LIỆU =====
+/** Giao diện gọi khi đang ở màn đăng nhập: đánh thức máy chủ và nạp sẵn các sheet cần cho đăng nhập. */
+function warm() {
+  const t = Date.now();
+  ['DSNV', 'Home', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui'].forEach(n => { try { values_(n); } catch (e) {} });
+  try { getConfig_('THONG_TIN_APP'); } catch (e) {}
+  return { version: APP_VERSION, ms: Date.now() - t };
+}
 /** Chạy định kỳ (trình kích hoạt 5 phút): đọc sẵn các sheet vào bộ nhớ đệm để người dùng mở app không phải chờ. */
 function giuAmDuLieu() {
   ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => {
@@ -407,7 +415,7 @@ function bootstrap(token, noDash) {
     phieu: getConfig_('MAU_PHIEU_QUA'),
     info: publicInfo(),
     me,
-    appUrl: ScriptApp.getService().getUrl(),
+    appUrl: API_MODE_ ? '' : ScriptApp.getService().getUrl(),   // bản GitHub Pages không cần (và gọi hàm này tốn thời gian)
     // số liệu Trang chủ đi kèm luôn (nếu có quyền) để không phải gọi dashboard riêng
     dash: !noDash && (me.xem || []).indexOf('DASHBOARD') >= 0 ? dashboard(token) : null,
   });

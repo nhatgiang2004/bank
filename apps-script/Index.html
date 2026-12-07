@@ -275,8 +275,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.8.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.8.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.8.4', '07/12/2026', 'Đăng nhập lạc quan: máy đã từng đăng nhập (có Ghi nhớ) vào app ngay, xác thực chạy song song; đánh thức máy chủ khi mở màn đăng nhập; nút Kiểm tra máy chủ đo tốc độ'],
   ['1.8.3', '07/12/2026', 'Phối thẻ số liệu nhiều màu cho Phát sinh, Quà tặng, Báo cáo; đăng nhập nhanh hơn (số liệu Trang chủ tải sau)'],
   ['1.8.2', '07/12/2026', 'Màn Quà tặng TKBĐ gọn hơn: bộ lọc một hàng, bảng gộp cột, nút in/sửa dạng biểu tượng'],
   ['1.8.1', '07/12/2026', 'Nhanh hơn: đăng nhập trả luôn dữ liệu khởi động và số liệu Trang chủ, tải sẵn dữ liệu tháng này; máy chủ đọc sẵn dữ liệu mỗi 5 phút (chạy caiTangToc một lần); bỏ dòng Dữ liệu thật trên điện thoại'],
@@ -410,7 +411,9 @@ async function remote(fn, args) {
 /* Đệm kết quả đọc trên trình duyệt 2 phút: chuyển qua lại giữa các menu không phải chờ máy chủ. Có thao tác ghi thì xoá đệm. */
 const READ_FNS = ['listTable', 'listTKBD', 'listKM', 'reportGifts', 'dashboard', 'listLoans', 'getLoan', 'getImage', 'getRates', 'docSo'];
 const MEMO = new Map(), MEMO_MS = 120000;
+let AUTH_WAIT = null;   // đăng nhập lạc quan: các lời gọi chờ đăng nhập xong rồi mới chạy
 function api(fn, ...args) {
+  if (AUTH_WAIT && !/^(login|publicInfo|ping|warm)$/.test(fn)) return AUTH_WAIT.then(() => api(fn, ...args));
   if (READ_FNS.indexOf(fn) >= 0) {
     const k = fn + JSON.stringify(args), hit = MEMO.get(k);
     if (hit && Date.now() - hit.t < MEMO_MS) return hit.p.then(v => JSON.parse(JSON.stringify(v)));
@@ -501,21 +504,37 @@ function renderLogin() {
       <button id="lb">Đăng nhập</button>
       ${DEMO() ? '<div class="demo"><b>Bản xem thử, dữ liệu mẫu</b>. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b>. <a href="#" id="apc">Kết nối dữ liệu thật</a></div>' : ''}
       ${!LIVE && API_URL ? '<div class="foot conn">Dữ liệu thật qua Google Apps Script · <a href="#" id="apc">Đổi kết nối</a></div>' : ''}
-      <div class="foot">Phiên bản ${APP_VERSION}</div>
+      <div class="foot">Phiên bản ${APP_VERSION}${DEMO() ? '' : ' · <a href="#" id="diag">Kiểm tra máy chủ</a>'}</div><div class="foot" id="diagOut" role="status"></div>
     </form></section></div>`;
   bindPw($('#lf'));
   const last = store.get('lpb_u'); if (last) { $('#lu').value = last; $('#lr').checked = true; }
   if (DEMO() && !last) { $('#lu').value = 'NV0001'; $('#lp').value = 'demo'; }
   if ($('#apc')) $('#apc').onclick = e => { e.preventDefault(); apiConnectDlg(); };
+  if ($('#diag')) $('#diag').onclick = async e => { e.preventDefault(); const o = $('#diagOut'); o.textContent = 'Đang đo…';
+    const time = async (fn, ...a) => { const t = performance.now(); try { const r = await api_(fn, ...a); return { ms: Math.round(performance.now() - t), r }; } catch (er) { return { ms: Math.round(performance.now() - t), err: (er && er.message) || String(er) }; } };
+    const a = await time('ping'), b = await time('ping'), c = await time('warm');
+    o.innerHTML = a.err ? 'Không gọi được máy chủ: ' + esc(a.err)
+      : `Máy chủ Code.gs bản <b>${esc(a.r && a.r.version || '?')}</b> · lần gọi đầu ${a.ms} ms · lần sau ${b.ms} ms · nạp dữ liệu ${c.err ? 'chưa hỗ trợ (Code.gs cũ)' : c.ms + ' ms (máy chủ ' + c.r.ms + ' ms)'}`; };
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true; $('#lb').innerHTML = '<span class="spin"></span>Đang đăng nhập…'; const rem = $('#lr').checked;
-    try { const r = await api('login', $('#lu').value, $('#lp').value, rem); S.token = r.token; S.user = r.user; if (r.boot) store.set(refKey(), { ...r.boot, _t: Date.now() });
-      if (rem) store.set('lpb_u', $('#lu').value.trim()); else store.del('lpb_u'); save(); await boot(); }
+    const uname = $('#lu').value.trim(), umap = store.get('lpb_umap') || {}, known = umap[uname.toLowerCase()];
+    const cached = known && store.get('lpb_ref_' + known);
+    const done = r => { S.token = r.token; S.user = r.user; if (r.boot) store.set(refKey(), { ...r.boot, _t: Date.now() });
+      if (rem) { store.set('lpb_u', uname); umap[uname.toLowerCase()] = r.user.MNV; store.set('lpb_umap', umap); } else store.del('lpb_u'); save(); };
+    const req = api('login', uname, $('#lp').value, rem);
+    if (cached && cached.me) {
+      // Đã từng đăng nhập trên máy này: mở ngay giao diện với dữ liệu lần trước, xác thực chạy song song
+      AUTH_WAIT = req.then(r => { done(r); AUTH_WAIT = null; if (r.boot) { S.ref = { ...r.boot, _t: Date.now() }; } });
+      AUTH_WAIT.catch(er => { AUTH_WAIT = null; MEMO.clear(); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); fail(er); });
+      S.user = cached.me; S.ref = cached; shell_();
+      return;
+    }
+    try { done(await req); await boot(); }
     catch (er) { fail(er); $('#lb').disabled = false; $('#lb').textContent = 'Đăng nhập'; } };
 }
 function save() { store.set('lpb_s', { token: S.token, user: S.user }); }
 function pwField(id, ac) { return `<span class="pw"><input id="${id}" type="password" autocomplete="${ac}" required><button type="button" class="pwt" aria-label="Hiện mật khẩu">Hiện</button></span>`; }
 function bindPw(root) { root.querySelectorAll('.pwt').forEach(b => b.onclick = () => { const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Ẩn' : 'Hiện'; b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); i.focus(); }); }
-function logout() { if (S.token) api('logout').catch(() => {}); store.del(refKey()); MEMO.clear(); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); }
+function logout() { if (S.token) api('logout').catch(() => {}); if (!store.get('lpb_u')) store.del(refKey()); MEMO.clear(); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); }
 
 async function boot() {
   try { await boot_(); }
@@ -590,7 +609,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.6.3';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.8.4';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null;
 function showUpdates() {
@@ -1174,7 +1193,7 @@ const Demo = LIVE ? null : (() => {
 document.title = appName();
 window.addEventListener('unhandledrejection', ev => { const m = (ev.reason && ev.reason.message) || String(ev.reason); if (!S.ref) showFatal(m); else toast(m, 1); });
 window.addEventListener('error', ev => { if (!S.ref && ev.message) showFatal(ev.message); });
-(LIVE ? Promise.resolve() : loadApiConfig()).then(() => { if (S.token && S.user) boot(); else { renderLogin(); api('publicInfo').then(i => { const changed = JSON.stringify(i) !== JSON.stringify(INFO); setInfo(i); if (changed && !S.token) renderLogin(); }).catch(() => {}); } });
+(LIVE ? Promise.resolve() : loadApiConfig()).then(() => { if (S.token && S.user) boot(); else { renderLogin(); if (!DEMO()) api('warm').catch(() => {}); api('publicInfo').then(i => { const changed = JSON.stringify(i) !== JSON.stringify(INFO); setInfo(i); if (changed && !S.token) renderLogin(); }).catch(() => {}); } });
 }
 </script>
 </body>
