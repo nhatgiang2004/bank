@@ -54,6 +54,10 @@ Cách khác không cần sửa file: gửi cho nhân viên link `https://nhatgia
 
 Tự động: mỗi lần `apps-script/Index.html` thay đổi trên nhánh main, workflow **Sync GitHub Pages** chép nó ra `index.html` ở gốc nên trang Pages luôn chạy bản mới nhất. Riêng Code.gs vẫn phải dán vào Apps Script và triển khai Phiên bản mới (hoặc dùng workflow clasp ở Cách 2). Nếu Code.gs đổi mà chưa triển khai lại, trang sẽ báo rõ là máy chủ đang chạy bản cũ.
 
+### Cảnh báo phiên bản mới
+
+Trang GitHub Pages tự kiểm tra bản mới mỗi 10 phút và mỗi khi quay lại tab. Khi có bản mới, đầu trang hiện danh sách chức năng thay đổi cùng nút **Cập nhật ngay** (tải bản mới) hoặc **Để sau**. Nếu Code.gs trên máy chủ cũ hơn bản giao diện cần (hằng `SERVER_MIN` trong Index.html), tài khoản Admin thấy thêm cảnh báo kèm link Code.gs mới.
+
 ## Đăng nhập và phân quyền
 
 - Đăng nhập bằng **MNV** (ví dụ NV0012) hoặc **Email**, mật khẩu là cột **MK** trong sheet DSNV. Có nút **Hiện/Ẩn** mật khẩu.

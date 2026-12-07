@@ -115,6 +115,9 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .fields label{display:grid;gap:5px;font-size:13px;font-weight:500;color:var(--ink2)}.fields .full{grid-column:1/-1}
 .hint{font-size:13px;color:var(--mute)}.words{font-size:13px;color:var(--brand2);font-style:italic}
 .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
+.upd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px max(2.6vw,16px);background:var(--hl);border-bottom:1px solid var(--tint2);font-size:13.5px}
+.upd ul{margin:4px 0 0;padding-left:18px;color:var(--ink2)}.upd.warn{background:var(--t-no);border-bottom-color:var(--line)}
+.upd-b{display:flex;gap:8px;align-items:center;flex:none}.btnlink{display:inline-flex;align-items:center;min-height:34px;padding:5px 12px;border-radius:8px;background:var(--brand);color:#fff;text-decoration:none;font-weight:600;font-size:13px}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:11px 18px;border-radius:12px;display:none;z-index:60;max-width:90vw;box-shadow:var(--sh3);font-weight:500;border-left:4px solid var(--acc)}
 #toast.err{background:var(--bad);border-left-color:#fff}
 /* Đăng nhập */
@@ -211,8 +214,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.6.5'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.7.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.7.0', '07/12/2026', 'Cảnh báo khi có phiên bản mới kèm danh sách thay đổi và nút Cập nhật ngay; báo Admin khi Code.gs trên máy chủ cũ hơn'],
   ['1.6.5', '07/12/2026', 'Phiếu nhận quà: quốc hiệu căn giữa thẳng hàng tiêu đề, logo góc trái, dòng Độc lập gạch chân như mẫu'],
   ['1.6.4', '07/12/2026', 'Bỏ Truy cập nhanh ở Trang chủ; Phát sinh TKBĐ và Quà tặng TKBĐ mặc định lọc theo tháng hiện tại'],
   ['1.6.3', '07/12/2026', 'Báo lỗi kết nối cụ thể hơn; kiểm tra máy chủ bằng <link /exec>?fn=ping'],
@@ -432,7 +436,6 @@ async function boot_() {
   $('#root').innerHTML = '<div class="login"><div class="card"><h1>Đang tải…</h1><p style="color:#666">Đang lấy dữ liệu từ Google Sheet</p></div></div>';
   S.ref = await api('bootstrap');
   if (!S.ref || typeof S.ref !== 'object') throw new Error('Máy chủ trả về dữ liệu rỗng khi khởi động. Có thể Code.gs đang là bản cũ hoặc dữ liệu có ô không đọc được. Người quản trị chạy hàm kiemTra trong trình soạn Apps Script để xem chi tiết.');
-  if (S.ref.info && S.ref.info.version && S.ref.info.version !== APP_VERSION) toast(`Code.gs bản ${S.ref.info.version} khác giao diện bản ${APP_VERSION}. Nên cập nhật cả hai file cho khớp.`, 1);
   clearTimeout(window.__lpbWatch);
   if (S.ref.me) { S.user = S.ref.me; save(); }
   setInfo(S.ref.info);
@@ -444,7 +447,7 @@ async function boot_() {
   $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>${navH}
     <div class="navfoot"><div class="me"><span class="av">${esc(initials(S.user.Hoten))}</span><div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
     <a href="#" id="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></div></nav>
-    <div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div></div>`;
+    <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div></div>`;
   $('#out').onclick = e => { e.preventDefault(); logout(); };
   $('#acc').onclick = e => { e.preventDefault(); account(); };
   $('#ver').onclick = e => { e.preventDefault(); versionDlg(); };
@@ -455,7 +458,44 @@ async function boot_() {
     try { google.script.url.getLocation(loc => { if (routed) return; const want = loc.parameter && loc.parameter.v; if (want && want !== location.hash.slice(1)) { routed = true; location.hash = want; } else go(); }); } catch (e) { go(); }
   }
   else route();
+  showUpdates();
 }
+/* ===== Cảnh báo phiên bản mới =====
+   - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
+   - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
+const SERVER_MIN = '1.6.3';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
+let NEWVER = null;
+function showUpdates() {
+  const box = $('#upd'); if (!box) return;
+  let h = '';
+  if (NEWVER && verNum(NEWVER.ver) > verNum(APP_VERSION) && store.get('lpb_skip') !== NEWVER.ver) {
+    const items = NEWVER.log.filter(([n]) => verNum(n) > verNum(APP_VERSION));
+    h += `<div class="upd"><div><b>Đã có phiên bản mới ${esc(NEWVER.ver)}</b> (đang dùng ${APP_VERSION})${items.length ? `<ul>${items.map(([n, d, t]) => `<li><b>${esc(n)}</b> ${esc(t)}</li>`).join('')}</ul>` : ''}</div>
+      <div class="upd-b"><button type="button" class="sm" id="updGo">Cập nhật ngay</button><button type="button" class="ghost sm" id="updLater">Để sau</button></div></div>`;
+  }
+  const sv = S.ref && S.ref.info && S.ref.info.version;
+  if (sv && S.user && S.user.admin && verNum(sv) < verNum(SERVER_MIN) && store.get('lpb_skip_sv') !== sv + '>' + SERVER_MIN)
+    h += `<div class="upd warn"><div><b>Máy chủ Code.gs đang chạy bản ${esc(sv)}, cũ hơn bản ${SERVER_MIN} mà giao diện cần.</b><br>Một số chức năng mới có thể chưa chạy. Hãy dán Code.gs mới nhất vào Apps Script rồi Triển khai &gt; Quản lý bản triển khai &gt; Phiên bản mới.</div>
+      <div class="upd-b"><a class="btnlink" href="https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs" target="_blank" rel="noopener">Mở Code.gs mới</a><button type="button" class="ghost sm" id="svLater">Ẩn</button></div></div>`;
+  box.innerHTML = h;
+  if ($('#updGo')) $('#updGo').onclick = () => { location.replace(location.pathname + '?u=' + encodeURIComponent(NEWVER.ver) + location.hash); };
+  if ($('#updLater')) $('#updLater').onclick = () => { store.set('lpb_skip', NEWVER.ver); showUpdates(); };
+  if ($('#svLater')) $('#svLater').onclick = () => { store.set('lpb_skip_sv', sv + '>' + SERVER_MIN); showUpdates(); };
+}
+async function checkNewVersion() {
+  if (LIVE || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const html = await r.text(), m = html.match(/const APP_VERSION = '([\d.]+)'/); if (!m) return;
+    const blk = (html.split('const CHANGELOG = [')[1] || '').split('];')[0];
+    const log = [...blk.matchAll(/\['([\d.]+)', '([^']*)', '([^']*)'\]/g)].map(x => [x[1], x[2], x[3]]);
+    NEWVER = { ver: m[1], log }; showUpdates();
+  } catch (e) {}
+}
+setInterval(checkNewVersion, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewVersion(); });
+setTimeout(checkNewVersion, 5000);
 /* Link menu: bấm thường thì chuyển màn hình tại chỗ; Ctrl/chuột giữa/chuột phải "Mở trong tab mới" thì mở đúng URL web app */
 function link(id) { const u = S.ref && S.ref.appUrl; return u ? `href="${esc(u)}?v=${id}" target="_blank" rel="noopener" data-v="${id}"` : `href="#${id}" data-v="${id}"`; }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-v]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); location.hash = a.dataset.v; });
