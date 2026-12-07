@@ -179,6 +179,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .mx td,.mx th{padding:6px 8px;text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--brand)}.mx input:not([type]){min-height:36px;padding:6px 8px}
 .mx input:disabled{opacity:.3}.role{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--tint);border:1px solid var(--tint2);font-size:13px}
 .tabbar{display:none}
+@media(max-width:820px){.conn{display:none}}
 /* ===== ĐIỆN THOẠI & MÁY TÍNH BẢNG ===== */
 @media(max-width:860px){
 .app{grid-template-columns:1fr}
@@ -257,8 +258,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.8.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.8.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.8.1', '07/12/2026', 'Nhanh hơn: đăng nhập trả luôn dữ liệu khởi động và số liệu Trang chủ, tải sẵn dữ liệu tháng này; máy chủ đọc sẵn dữ liệu mỗi 5 phút (chạy caiTangToc một lần); bỏ dòng Dữ liệu thật trên điện thoại'],
   ['1.8.0', '07/12/2026', 'Giao diện điện thoại: thanh menu dưới, bảng dạng thẻ, nút thêm nổi, hộp thoại toàn màn hình; mở app tức thì và giữ dữ liệu khi chuyển menu; máy chủ lưu đệm dữ liệu sheet; icon màn hình chính theo logo'],
   ['1.7.0', '07/12/2026', 'Cảnh báo khi có phiên bản mới kèm danh sách thay đổi và nút Cập nhật ngay; báo Admin khi Code.gs trên máy chủ cũ hơn'],
   ['1.6.5', '07/12/2026', 'Phiếu nhận quà: quốc hiệu căn giữa thẳng hàng tiêu đề, logo góc trái, dòng Độc lập gạch chân như mẫu'],
@@ -476,7 +478,7 @@ function renderLogin() {
       <label class="chk"><input type="checkbox" id="lr">Ghi nhớ đăng nhập (30 ngày)</label>
       <button id="lb">Đăng nhập</button>
       ${DEMO() ? '<div class="demo"><b>Bản xem thử, dữ liệu mẫu</b>. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b>. <a href="#" id="apc">Kết nối dữ liệu thật</a></div>' : ''}
-      ${!LIVE && API_URL ? '<div class="foot">Dữ liệu thật qua Google Apps Script · <a href="#" id="apc">Đổi kết nối</a></div>' : ''}
+      ${!LIVE && API_URL ? '<div class="foot conn">Dữ liệu thật qua Google Apps Script · <a href="#" id="apc">Đổi kết nối</a></div>' : ''}
       <div class="foot">Phiên bản ${APP_VERSION}</div>
     </form></section></div>`;
   bindPw($('#lf'));
@@ -484,7 +486,7 @@ function renderLogin() {
   if (DEMO() && !last) { $('#lu').value = 'NV0001'; $('#lp').value = 'demo'; }
   if ($('#apc')) $('#apc').onclick = e => { e.preventDefault(); apiConnectDlg(); };
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true; const rem = $('#lr').checked;
-    try { const r = await api('login', $('#lu').value, $('#lp').value, rem); S.token = r.token; S.user = r.user;
+    try { const r = await api('login', $('#lu').value, $('#lp').value, rem); S.token = r.token; S.user = r.user; if (r.boot) store.set(refKey(), { ...r.boot, _t: Date.now() });
       if (rem) store.set('lpb_u', $('#lu').value.trim()); else store.del('lpb_u'); save(); await boot(); }
     catch (er) { fail(er); $('#lb').disabled = false; } };
 }
@@ -509,17 +511,19 @@ function showFatal(m) {
 const refKey = () => 'lpb_ref_' + ((S.user && S.user.MNV) || '');
 async function boot_() {
   const cached = store.get(refKey());
+  if (cached && cached.me && cached._t && Date.now() - cached._t < 60000) { S.ref = cached; shell_(); return; }
   const fresh = api('bootstrap').then(r => { if (!r || typeof r !== 'object') throw new Error('Máy chủ trả về dữ liệu rỗng khi khởi động. Có thể Code.gs đang là bản cũ hoặc dữ liệu có ô không đọc được. Người quản trị chạy hàm kiemTra trong trình soạn Apps Script để xem chi tiết.'); return r; });
   if (cached && cached.me) {
     S.ref = cached; shell_();
-    fresh.then(r => { const sig = x => JSON.stringify([x.me, x.info, x.home, x.modules]); const changed = sig(r) !== sig(S.ref);
-      S.ref = r; try { store.set(refKey(), r); } catch (e) {} if (changed) shell_(); })
+    fresh.then(r => { const sig = x => JSON.stringify([x.me, x.info, x.home, x.modules]); const changed = sig(r) !== sig(S.ref), dashChanged = JSON.stringify(r.dash) !== JSON.stringify(S.ref.dash);
+      S.ref = r; try { store.set(refKey(), { ...r, _t: Date.now() }); } catch (e) {}
+      if (changed) shell_(); else if (dashChanged && (location.hash.slice(1) || 'trang-chu') === 'trang-chu') route(); })
       .catch(e => { const m = (e && e.message) || String(e); if (/hết hạn|không còn hoạt động/i.test(m)) { toast(m, 1); logout(); } });
     return;
   }
   $('#root').innerHTML = '<div class="login"><div class="card"><h1>Đang tải…</h1><p style="color:#666">Đang lấy dữ liệu từ Google Sheet</p></div></div>';
   S.ref = await fresh;
-  try { store.set(refKey(), S.ref); } catch (e) {}
+  try { store.set(refKey(), { ...S.ref, _t: Date.now() }); } catch (e) {}
   shell_();
 }
 function tabbar_(allowed) {
@@ -553,6 +557,13 @@ function shell_() {
   }
   else route();
   showUpdates();
+  setTimeout(prefetch_, 300);
+}
+/* Tải sẵn ở nền dữ liệu tháng này của Phát sinh và Quà tặng để bấm menu là hiện ngay (cùng tham số với màn hình) */
+function prefetch_() {
+  if (DEMO()) return;
+  if (can('PHÁT SINH TKBD')) api('listTKBD', { from: monthStart(), to: monthEnd(), type: '', q: '', page: 1, size: 50 }).catch(() => {});
+  if (can('QUÀ TẶNG TKBD')) api('listKM', { from: monthStart(), to: monthEnd(), q: '', gift: '', status: '', program: '', page: 1, size: 50 }).catch(() => {});
 }
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
@@ -851,7 +862,7 @@ R['vay-cam-co'] = loanView('camco'); R['vay-huu-tri'] = loanView('huutri');
 
 /* ---- Dashboard ---- */
 async function dashInto() {
-  let data; try { data = await api('dashboard'); } catch (e) { $('#dash').innerHTML = `<div class="card empty">Không tải được số liệu: ${esc(e.message || e)}</div>`; return; }
+  let data; try { data = S.ref && S.ref.dash ? S.ref.dash : await api('dashboard'); } catch (e) { $('#dash').innerHTML = `<div class="card empty">Không tải được số liệu: ${esc(e.message || e)}</div>`; return; }
   const now = new Date(), y = now.getFullYear();
   if (!$('#dash')) return;
   $('#dash').innerHTML = `<div class="stats" id="k"></div><div class="card"><b>Thu và chi tiết kiệm bưu điện theo tháng</b><div class="legend"><span><i style="background:var(--thu)"></i>Thu</span><span><i style="background:var(--chi)"></i>Chi</span></div><div class="fig" id="fig"></div></div>

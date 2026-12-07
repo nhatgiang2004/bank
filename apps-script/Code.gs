@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.8.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.8.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -124,7 +124,7 @@ function fmtCell_(v) {
 // Mỗi sheet đọc một lần rồi lưu đệm (CacheService). Mọi thao tác ghi qua app tăng "thế hệ" để bỏ đệm cũ ngay.
 // Sửa trực tiếp trên Google Sheet sẽ hiện trong app sau tối đa CACHE_TTL_ giây.
 const CACHE_REF_ = ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DM_VAYCAMCO', 'DM_VAYHUUTRI'];
-const CACHE_TTL_ = name => CACHE_REF_.indexOf(name) >= 0 ? 600 : 120;
+const CACHE_TTL_ = name => CACHE_REF_.indexOf(name) >= 0 ? 900 : 360;
 let GEN_, VALS_ = {};
 function gen_() { return GEN_ || (GEN_ = PropertiesService.getScriptProperties().getProperty('CACHE_GEN') || '1'); }
 function touch_() {
@@ -302,7 +302,10 @@ function login(user, pass, remember) {
   const nv = ok.find(r => /Đang làm/.test(String(r.Trangthai))) || ok.find(active_) || ok[0];
   if (!active_(nv)) throw new Error('Tài khoản đã ngừng hoạt động (cột Trangthai)');
   const ms = remember ? REMEMBER_DAYS * 864e5 : SESSION_HOURS * 3600e3;
-  return { token: makeToken_(nv.MNV, ms), user: profile_(nv) };
+  const token = makeToken_(nv.MNV, ms);
+  // trả luôn dữ liệu khởi động để giao diện không phải gọi thêm một lần nữa
+  let boot = null; try { boot = bootstrap(token); } catch (e) {}
+  return { token, user: profile_(nv), boot };
 }
 
 function auth_(token, module, action) {
@@ -340,6 +343,21 @@ function changePassword(token, oldPass, newPass) {
   if (String(nv.MK) !== String(oldPass)) throw new Error('Mật khẩu hiện tại không đúng');
   writeRow_('DSNV', 'MNV', { MNV: p.MNV, MK: String(newPass) }, p.MNV);
   return true;
+}
+
+// ===== GIỮ ẤM DỮ LIỆU =====
+/** Chạy định kỳ (trình kích hoạt 5 phút): đọc sẵn các sheet vào bộ nhớ đệm để người dùng mở app không phải chờ. */
+function giuAmDuLieu() {
+  ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => {
+    try { VALS_ = {}; const key = 'v' + gen_() + '_' + n; CacheService.getScriptCache().remove(key); values_(n); } catch (e) {}
+  });
+}
+/** Chạy hàm này MỘT LẦN trong trình soạn Apps Script để bật chế độ tải nhanh (tạo trình kích hoạt 5 phút). */
+function caiTangToc() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'giuAmDuLieu').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('giuAmDuLieu').timeBased().everyMinutes(5).create();
+  giuAmDuLieu();
+  return 'Đã bật tải nhanh: dữ liệu được đọc sẵn mỗi 5 phút';
 }
 
 // ===== KIỂM TRA NHANH =====
@@ -390,6 +408,8 @@ function bootstrap(token) {
     info: publicInfo(),
     me,
     appUrl: ScriptApp.getService().getUrl(),
+    // số liệu Trang chủ đi kèm luôn (nếu có quyền) để không phải gọi dashboard riêng
+    dash: (me.xem || []).indexOf('DASHBOARD') >= 0 ? dashboard(token) : null,
   });
 }
 function safe_(o) { return JSON.parse(JSON.stringify(o)); }
