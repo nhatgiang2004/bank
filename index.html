@@ -211,8 +211,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.6.2'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.6.3'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.6.3', '07/12/2026', 'Báo lỗi kết nối cụ thể hơn; kiểm tra máy chủ bằng <link /exec>?fn=ping'],
   ['1.6.2', '07/12/2026', 'Không cần dán Index.html vào Apps Script nữa: link /exec tự chuyển sang giao diện GitHub Pages'],
   ['1.6.1', '07/12/2026', 'Báo rõ khi trình duyệt quá cũ không chạy được app thay vì đứng ở Đang tải…; hiện địa chỉ trang trong khung lỗi'],
   ['1.6.0', '07/12/2026', 'Chạy được trên GitHub Pages với dữ liệu thật: gọi Code.gs qua link /exec (doPost), khai báo link trong config.js'],
@@ -307,7 +308,12 @@ async function remote(fn, args) {
   const t = setTimeout(() => ctl && ctl.abort(), ms);
   let r;
   try { r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl ? ctl.signal : undefined }); }
-  catch (e) { throw new Error(e && e.name === 'AbortError' ? `Máy chủ không phản hồi sau ${ms / 1000} giây (${fn}). Hãy thử lại.` : 'Không kết nối được máy chủ Apps Script. Kiểm tra mạng, link /exec và bản triển khai đặt "Bất kỳ ai" được truy cập.'); }
+  catch (e) {
+    if (e && e.name === 'AbortError') throw new Error(`Máy chủ không phản hồi sau ${ms / 1000} giây (${fn}). Hãy thử lại.`);
+    // Thử GET ?fn=ping để biết máy chủ đang chạy bản nào
+    let ver = ''; try { const g = await fetch(API_URL + '?fn=ping'); const j = await g.json(); ver = j && j.data && j.data.version; } catch (e2) {}
+    throw new Error(ver ? `Máy chủ chạy Code.gs bản ${ver} nhưng không nhận lệnh. Hãy dán Code.gs bản ${APP_VERSION} rồi Triển khai > Quản lý bản triển khai > Phiên bản mới.`
+      : `Link /exec chưa chạy Code.gs bản mới (có doPost), hoặc chưa cấp quyền. Trong Apps Script: dán Code.gs bản ${APP_VERSION}, bấm Lưu, chạy hàm kiemTra một lần để cấp quyền, rồi Triển khai > Quản lý bản triển khai > bút chì > Phiên bản mới > Triển khai.`); }
   finally { clearTimeout(t); }
   let j; try { j = await r.json(); } catch (e) { throw new Error('Máy chủ trả về không phải dữ liệu JSON. Code.gs cần bản ' + APP_VERSION + ' (có hàm doPost) và triển khai Phiên bản mới.'); }
   if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ');

@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.6.2';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.6.3';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -45,6 +45,8 @@ function pagesUrl_() { return PropertiesService.getScriptProperties().getPropert
  *  - Nếu không có (chỉ dùng GitHub): hiện trang chuyển sang giao diện GitHub Pages. Link /exec khi đó chỉ là máy chủ dữ liệu.
  */
 function doGet(e) {
+  // Kiểm tra nhanh máy chủ: mở <link /exec>?fn=ping trên trình duyệt sẽ thấy phiên bản Code.gs đang chạy
+  if (e && e.parameter && e.parameter.fn === 'ping') return ContentService.createTextOutput(JSON.stringify({ ok: true, data: ping() })).setMimeType(ContentService.MimeType.JSON);
   try {
     return HtmlService.createHtmlOutputFromFile('Index')
       .setTitle('Dịch vụ Tiết kiệm - BĐ Thiệu Hoá')
