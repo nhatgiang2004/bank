@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8a000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Dịch vụ Tiết kiệm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -174,11 +178,50 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);cursor:pointer}.chk input{width:18px;height:18px;min-height:0;accent-color:var(--brand)}
 .mx td,.mx th{padding:6px 8px;text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--brand)}.mx input:not([type]){min-height:36px;padding:6px 8px}
 .mx input:disabled{opacity:.3}.role{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--tint);border:1px solid var(--tint2);font-size:13px}
-@media(max-width:860px){.app{grid-template-columns:1fr}nav{position:fixed;z-index:20;width:280px;left:-290px;transition:left .22s ease}nav.open{left:0;box-shadow:0 0 0 100vw #0c111d80}#menuBtn{display:block}header .who>div{display:none}main{padding-top:18px}.hero{padding:22px}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 12px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stack td.act{text-align:start}header .who{display:none}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:14px}.stat b{font-size:22px}.stat small{font-size:11.5px}.tile::after{display:none}.bar{padding:12px}.bar label{max-width:none}}
+.tabbar{display:none}
+/* ===== ĐIỆN THOẠI & MÁY TÍNH BẢNG ===== */
+@media(max-width:860px){
+.app{grid-template-columns:1fr}
+nav#nav{position:fixed;z-index:30;width:min(300px,86vw);left:-310px;transition:left .22s ease;padding-bottom:calc(16px + env(safe-area-inset-bottom))}nav#nav.open{left:0;box-shadow:0 0 0 100vw #0c111d80}
+#menuBtn{display:none}
+header{min-height:56px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}header h1{font-size:18px}header .who>div{display:none}header .av{width:34px;height:34px}
+main{padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+.tabs{padding:0 8px}.tabs a{padding:12px 10px;font-size:13.5px}
+.upd{padding:10px 14px}
+.tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #1018280f;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:600;min-height:52px;justify-content:center}
+.tabbar a svg{width:22px;height:22px}.tabbar a.on{color:var(--brand);background:var(--tint)}
+.hero{padding:18px;border-radius:16px;margin-bottom:14px}.hero h2{font-size:21px}.hero .per{min-width:0;width:100%}
+.bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border-radius:14px}.bar label{max-width:none}.bar .grow{grid-column:1/-1}
+.bar #add{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;border-radius:99px;min-height:52px;padding:12px 20px;box-shadow:0 10px 24px -6px var(--brand),var(--sh3)}
+input,select,textarea{min-height:46px;font-size:16px}button{min-height:44px}
+.kpis{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.kpi{padding:12px 14px}.kpi b{font-size:19px}.kpi.main{grid-column:1/-1}
+.grid2{grid-template-columns:1fr}.card{padding:14px 16px}.fig{min-height:240px}
+dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92vh;max-height:92dvh;overflow:auto}
+dialog[open]{animation:sheet .22s ease-out}@keyframes sheet{from{transform:translateY(40px);opacity:.4}}
+dialog form{padding:18px 16px 0}dialog h3{position:sticky;top:-18px;background:var(--card);z-index:2;padding-top:6px}
+dialog .btns{position:sticky;bottom:0;background:var(--card);margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:2}dialog .btns button{flex:1}
+.fields{grid-template-columns:1fr}
+.tpl{gap:12px}
+}
+@media(max-width:760px){
+table{font-size:14px}
+.tbl.cards{border:0;background:transparent;box-shadow:none;overflow:visible;border-radius:0}
+.stack thead{display:none}.stack,.stack tbody{display:block}
+.stack tr{display:grid;gap:2px;padding:12px 14px;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2)}
+.stack tbody tr:hover{background:var(--card)}
+.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:118px;text-align:start;color:var(--ink)}
+.stack td::before{content:attr(data-l);float:inline-start;width:110px;margin-inline-start:-118px;color:var(--mute);font-size:12.5px;font-weight:500;text-transform:none}
+.stack td:first-child{padding-inline-start:0;font-size:15px;font-weight:600;padding-bottom:6px;margin-bottom:4px;border-bottom:1px solid var(--line)}.stack td:first-child::before{display:none}
+.stack td:empty{display:none}.stack td.n{text-align:start}
+.stack td.act{padding:10px 0 0;padding-inline-start:0;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;border-top:1px solid var(--line)}.stack td.act::before{display:none}.stack td.act button{flex:1;min-height:42px}
+.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:14px;border-radius:14px}.stat b{font-size:22px}.stat small{font-size:11.5px}.stat span{font-size:13px}
+.pager{justify-content:center}
+.tile::after{display:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>new MutationObserver(()=>{for(const t of document.querySelectorAll('.tbl:not(.hs)'))if(t.querySelector('table.stack'))t.classList.add('hs','cards');for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div id="root"><div class="login"><div class="card"><h1>Đang tải…</h1></div></div></div>
@@ -214,8 +257,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.7.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.8.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.8.0', '07/12/2026', 'Giao diện điện thoại: thanh menu dưới, bảng dạng thẻ, nút thêm nổi, hộp thoại toàn màn hình; mở app tức thì và giữ dữ liệu khi chuyển menu; máy chủ lưu đệm dữ liệu sheet; icon màn hình chính theo logo'],
   ['1.7.0', '07/12/2026', 'Cảnh báo khi có phiên bản mới kèm danh sách thay đổi và nút Cập nhật ngay; báo Admin khi Code.gs trên máy chủ cũ hơn'],
   ['1.6.5', '07/12/2026', 'Phiếu nhận quà: quốc hiệu căn giữa thẳng hàng tiêu đề, logo góc trái, dòng Độc lập gạch chân như mẫu'],
   ['1.6.4', '07/12/2026', 'Bỏ Truy cập nhanh ở Trang chủ; Phát sinh TKBĐ và Quà tặng TKBĐ mặc định lọc theo tháng hiện tại'],
@@ -277,8 +321,24 @@ function applyTheme(id) { const t = THEMES[id] || THEMES.lpb, st = document.docu
   Object.entries(t).forEach(([k, v]) => { if (k !== 'name' && k !== 'rec') st.setProperty('--' + k, v); });
   st.setProperty('--tint', t.brand + '14'); st.setProperty('--tint2', t.brand + '2e'); }
 function initials(n) { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] : '') + (w.length ? w[w.length - 1][0] : '?')).toUpperCase(); }
-function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); document.title = appName(); applyTheme(i.theme); }
+function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); document.title = appName(); applyTheme(i.theme); setIcons(); }
+/* Icon khi "Thêm vào màn hình chính": dùng logo trong Cấu hình chung (favicon, apple-touch-icon, manifest) */
+function setIcons() {
+  const head = document.head, src = INFO.logo ? logoSrc(INFO.logo) : DEFAULT_ICON(), abs = u => { try { return new URL(u, location.href).href; } catch (e) { return u; } };
+  const link = (rel, extra) => { let l = head.querySelector(`link[rel="${rel}"]${extra ? `[sizes="${extra}"]` : ''}`); if (!l) { l = document.createElement('link'); l.rel = rel; if (extra) l.sizes = extra; head.appendChild(l); } l.href = src; };
+  link('icon'); link('apple-touch-icon'); link('icon', '192x192');
+  const tc = (THEMES[INFO.theme] || THEMES.lpb).nav; const m = head.querySelector('meta[name="theme-color"]'); if (m) m.content = tc;
+  if (!/^https?:$/.test(location.protocol)) return;
+  const man = { name: appName(), short_name: appName().slice(0, 12), start_url: abs(location.pathname), scope: abs(location.pathname.replace(/[^/]*$/, '')), display: 'standalone', background_color: '#ffffff', theme_color: tc,
+    icons: [192, 512].map(n => ({ src: abs(src), sizes: n + 'x' + n, purpose: 'any' })) };
+  let ml = head.querySelector('link[rel="manifest"]'); if (!ml) { ml = document.createElement('link'); ml.rel = 'manifest'; head.appendChild(ml); }
+  ml.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+}
+/* Icon mặc định khi chưa khai báo logo: đồng xu trên nền màu thương hiệu (SVG) */
+function DEFAULT_ICON() { const t = THEMES[INFO.theme] || THEMES.lpb;
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.nav}"/><stop offset="1" stop-color="${t.brand}"/></linearGradient></defs><rect width="96" height="96" rx="20" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"><circle cx="48" cy="48" r="26"/><path d="M48 32v32M40 39c0-3 4-5 8-5s8 2 8 5-4 5-8 6-8 3-8 6 4 5 8 5 8-2 8-5"/></g></svg>`); }
 applyTheme(INFO.theme);
+setIcons();
 
 const API_TIMEOUT = { readRatesImage: 150000, saveLoan: 120000, bootstrap: 60000 };
 /* Chạy ngoài Apps Script (GitHub Pages): gọi link web app /exec qua fetch. Link lấy từ ?api=…, file config.js, hoặc ô "Kết nối dữ liệu thật" */
@@ -326,7 +386,20 @@ async function remote(fn, args) {
   if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ');
   return j.data;
 }
+/* Đệm kết quả đọc trên trình duyệt 2 phút: chuyển qua lại giữa các menu không phải chờ máy chủ. Có thao tác ghi thì xoá đệm. */
+const READ_FNS = ['listTable', 'listTKBD', 'listKM', 'reportGifts', 'dashboard', 'listLoans', 'getLoan', 'getImage', 'getRates', 'docSo'];
+const MEMO = new Map(), MEMO_MS = 120000;
 function api(fn, ...args) {
+  if (READ_FNS.indexOf(fn) >= 0) {
+    const k = fn + JSON.stringify(args), hit = MEMO.get(k);
+    if (hit && Date.now() - hit.t < MEMO_MS) return hit.p.then(v => JSON.parse(JSON.stringify(v)));
+    const p = api_(fn, ...args); MEMO.set(k, { t: Date.now(), p }); p.catch(() => MEMO.delete(k));
+    return p.then(v => JSON.parse(JSON.stringify(v)));
+  }
+  if (!/^(login|logout|ping|publicInfo|bootstrap)$/.test(fn)) MEMO.clear();   // thao tác ghi: bỏ đệm
+  return api_(fn, ...args);
+}
+function api_(fn, ...args) {
   const withTok = fn === 'login' || fn === 'publicInfo' || fn === 'ping' ? args : [S.token, ...args];
   if (!LIVE && API_URL) return remote(fn, withTok);
   if (LIVE) return new Promise((res, rej) => {
@@ -418,7 +491,7 @@ function renderLogin() {
 function save() { store.set('lpb_s', { token: S.token, user: S.user }); }
 function pwField(id, ac) { return `<span class="pw"><input id="${id}" type="password" autocomplete="${ac}" required><button type="button" class="pwt" aria-label="Hiện mật khẩu">Hiện</button></span>`; }
 function bindPw(root) { root.querySelectorAll('.pwt').forEach(b => b.onclick = () => { const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Ẩn' : 'Hiện'; b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); i.focus(); }); }
-function logout() { if (S.token) api('logout').catch(() => {}); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); }
+function logout() { if (S.token) api('logout').catch(() => {}); store.del(refKey()); MEMO.clear(); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); }
 
 async function boot() {
   try { await boot_(); }
@@ -432,10 +505,29 @@ function showFatal(m) {
   clearTimeout(window.__lpbWatch);
   window.__lpbStuck(`Lỗi: <b>${esc(m)}</b><br><small>Phiên bản giao diện ${APP_VERSION}</small>`);
 }
+/* Mở app tức thì: dùng dữ liệu khởi động đã lưu lần trước, đồng thời lấy bản mới từ máy chủ ở nền */
+const refKey = () => 'lpb_ref_' + ((S.user && S.user.MNV) || '');
 async function boot_() {
+  const cached = store.get(refKey());
+  const fresh = api('bootstrap').then(r => { if (!r || typeof r !== 'object') throw new Error('Máy chủ trả về dữ liệu rỗng khi khởi động. Có thể Code.gs đang là bản cũ hoặc dữ liệu có ô không đọc được. Người quản trị chạy hàm kiemTra trong trình soạn Apps Script để xem chi tiết.'); return r; });
+  if (cached && cached.me) {
+    S.ref = cached; shell_();
+    fresh.then(r => { const sig = x => JSON.stringify([x.me, x.info, x.home, x.modules]); const changed = sig(r) !== sig(S.ref);
+      S.ref = r; try { store.set(refKey(), r); } catch (e) {} if (changed) shell_(); })
+      .catch(e => { const m = (e && e.message) || String(e); if (/hết hạn|không còn hoạt động/i.test(m)) { toast(m, 1); logout(); } });
+    return;
+  }
   $('#root').innerHTML = '<div class="login"><div class="card"><h1>Đang tải…</h1><p style="color:#666">Đang lấy dữ liệu từ Google Sheet</p></div></div>';
-  S.ref = await api('bootstrap');
-  if (!S.ref || typeof S.ref !== 'object') throw new Error('Máy chủ trả về dữ liệu rỗng khi khởi động. Có thể Code.gs đang là bản cũ hoặc dữ liệu có ô không đọc được. Người quản trị chạy hàm kiemTra trong trình soạn Apps Script để xem chi tiết.');
+  S.ref = await fresh;
+  try { store.set(refKey(), S.ref); } catch (e) {}
+  shell_();
+}
+function tabbar_(allowed) {
+  const pick = ['trang-chu', 'phat-sinh', 'qua-tang', 'vay-cam-co', 'vay-huu-tri', 'bao-cao'].map(id => allowed.find(v => v.id === id)).filter(Boolean).slice(0, 4);
+  const short = { 'trang-chu': 'Trang chủ', 'phat-sinh': 'Phát sinh', 'qua-tang': 'Quà tặng', 'vay-cam-co': 'Cầm cố', 'vay-huu-tri': 'Hưu trí', 'bao-cao': 'Báo cáo' };
+  return pick.map(v => `<a ${link(v.id)}>${svg(v.icon)}<span>${esc(short[v.id] || v.name)}</span></a>`).join('');
+}
+function shell_() {
   clearTimeout(window.__lpbWatch);
   if (S.ref.me) { S.user = S.ref.me; save(); }
   setInfo(S.ref.info);
@@ -447,7 +539,9 @@ async function boot_() {
   $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>${navH}
     <div class="navfoot"><div class="me"><span class="av">${esc(initials(S.user.Hoten))}</span><div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
     <a href="#" id="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></div></nav>
-    <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div></div>`;
+    <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div>
+    <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${svg('list')}<span>Menu</span></a></div></div>`;
+  $('#more').onclick = e => { e.preventDefault(); $('#nav').classList.toggle('open'); };
   $('#out').onclick = e => { e.preventDefault(); logout(); };
   $('#acc').onclick = e => { e.preventDefault(); account(); };
   $('#ver').onclick = e => { e.preventDefault(); versionDlg(); };
@@ -505,7 +599,8 @@ function route() {
   const id = location.hash.slice(1) || 'trang-chu';
   const v = VIEWS.find(x => x.id === id && !x.hidden && (!x.mod || can(x.mod))) || VIEWS[0];
   const sys = v.group === SYS;
-  document.querySelectorAll('nav a[data-v]').forEach(a => a.classList.toggle('on', sys ? a.hasAttribute('data-sys') : a.dataset.v === v.id));
+  document.querySelectorAll('#nav a[data-v], .tabbar a[data-v]').forEach(a => a.classList.toggle('on', sys ? a.hasAttribute('data-sys') : a.dataset.v === v.id));
+  const mo = $('#more'); if (mo) mo.classList.toggle('on', !document.querySelector('.tabbar a.on'));
   $('#tabs').innerHTML = sys ? `<div class="tabs" role="tablist">${VIEWS.filter(x => x.group === SYS && can(x.mod)).map(x => `<a role="tab" aria-selected="${x.id === v.id}" class="${x.id === v.id ? 'on' : ''}" ${link(x.id)}>${esc(x.name)}</a>`).join('')}</div>` : '';
   $('#nav').classList.remove('open'); $('#ttl').textContent = sys ? 'Hệ thống' : v.name; $('#main').innerHTML = '<div class="empty">Đang tải…</div>';
   try { const p = (R[v.id] || R['trang-chu'])(v); if (p && p.catch) p.catch(viewErr); } catch (e) { viewErr(e); }
@@ -670,7 +765,7 @@ R['mau-phieu'] = v => {
   $('#t_clr').onclick = () => { upLogo = ''; $('#t_logoUrl').value = ''; $('#t_src').textContent = ''; prev(); };
   $('#tdef').onclick = () => { keys.forEach(k => $('#t_' + k).value = PHIEU_DEFAULT[k]); $('#t_logo').checked = true; prev(); toast('Đã điền lại mẫu mặc định, bấm Lưu mẫu để áp dụng'); };
   $('#tsave').onclick = async () => { const tpl = read(); $('#tsave').disabled = true;
-    try { await api('saveReceiptTemplate', tpl); S.ref.phieu = tpl; toast('Đã lưu mẫu phiếu'); } catch (e) { fail(e); } $('#tsave').disabled = false; };
+    try { await api('saveReceiptTemplate', tpl); S.ref.phieu = tpl; store.set(refKey(), S.ref); toast('Đã lưu mẫu phiếu'); } catch (e) { fail(e); } $('#tsave').disabled = false; };
 };
 function printPreview(title, html, onPrinted) {
   const d = $('#dlg'); d.style.width = 'min(900px,96vw)';
@@ -868,7 +963,7 @@ R['cau-hinh'] = v => {
   $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim(), theme: themeSel() };
     const msg = $('#c_msg'); msg.style.color = ''; msg.textContent = 'Đang lưu…'; $('#c_save').disabled = true;
     try { const r = await api('saveAppInfo', info); if (!r) throw new Error('Máy chủ không xác nhận đã lưu. Kiểm tra Code.gs đã là bản ' + APP_VERSION + ' và đã triển khai Phiên bản mới.');
-      setInfo(r); toast('Đã lưu cấu hình'); await boot(); }
+      setInfo(r); toast('Đã lưu cấu hình'); store.del(refKey()); await boot(); }
     catch (er) { const m = (er && er.message) || String(er); fail(er); if ($('#c_msg')) { $('#c_msg').style.color = 'var(--bad)'; $('#c_msg').textContent = 'Chưa lưu được: ' + m; } if ($('#c_save')) $('#c_save').disabled = false; } };
 };
 /* Logo tải lên: thu nhỏ còn tối đa 256px, PNG giữ nền trong suốt */

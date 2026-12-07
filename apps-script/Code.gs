@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.6.3';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.8.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -103,12 +103,64 @@ function sheet_(name) {
   if (!sh) throw new Error('Không tìm thấy sheet ' + name);
   return sh;
 }
+let FAST_TZ_;
+const p2_ = n => (n < 10 ? '0' : '') + n;
 function fmtCell_(v) {
   if (v instanceof Date) {
+    // Cùng múi giờ với script thì tự ghép chuỗi (nhanh hơn Utilities.formatDate rất nhiều khi bảng có hàng nghìn ô ngày)
+    if (FAST_TZ_ === undefined) { try { FAST_TZ_ = typeof Session !== 'undefined' && Session.getScriptTimeZone() === tz_(); } catch (e) { FAST_TZ_ = false; } }
+    if (FAST_TZ_) {
+      if (isNaN(v)) return '';
+      const d = v.getFullYear() + '-' + p2_(v.getMonth() + 1) + '-' + p2_(v.getDate());
+      return v.getHours() || v.getMinutes() || v.getSeconds() ? d + ' ' + p2_(v.getHours()) + ':' + p2_(v.getMinutes()) + ':' + p2_(v.getSeconds()) : d;
+    }
     const hasTime = v.getHours() || v.getMinutes() || v.getSeconds();
     return Utilities.formatDate(v, tz_(), hasTime ? 'yyyy-MM-dd HH:mm:ss' : 'yyyy-MM-dd');
   }
   return v;
+}
+
+// ===== BỘ NHỚ ĐỆM DỮ LIỆU SHEET =====
+// Mỗi sheet đọc một lần rồi lưu đệm (CacheService). Mọi thao tác ghi qua app tăng "thế hệ" để bỏ đệm cũ ngay.
+// Sửa trực tiếp trên Google Sheet sẽ hiện trong app sau tối đa CACHE_TTL_ giây.
+const CACHE_REF_ = ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DM_VAYCAMCO', 'DM_VAYHUUTRI'];
+const CACHE_TTL_ = name => CACHE_REF_.indexOf(name) >= 0 ? 600 : 120;
+let GEN_, VALS_ = {};
+function gen_() { return GEN_ || (GEN_ = PropertiesService.getScriptProperties().getProperty('CACHE_GEN') || '1'); }
+function touch_() {
+  GEN_ = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); VALS_ = {};
+  PropertiesService.getScriptProperties().setProperty('CACHE_GEN', GEN_);
+}
+/** Ma trận giá trị (ô ngày đã đổi sang chuỗi) của một sheet, có lưu đệm. */
+function values_(name) {
+  if (VALS_[name]) return VALS_[name];
+  const cache = CacheService.getScriptCache(), key = 'v' + gen_() + '_' + name;
+  try {
+    const n = cache.get(key);
+    if (n) {
+      const ks = []; for (let i = 0; i < +n; i++) ks.push(key + '_' + i);
+      const parts = cache.getAll(ks);
+      if (ks.every(k => parts[k] != null)) return (VALS_[name] = JSON.parse(ks.map(k => parts[k]).join('')));
+    }
+  } catch (e) {}
+  const sh = sheet_(name);
+  const raw = sh.getDataRange().getValues();
+  // bỏ cột trống ở cuối dòng tiêu đề và dòng trống hoàn toàn ở cuối bảng
+  let w = raw[0].length; while (w > 0 && String(raw[0][w - 1]).trim() === '') w--;
+  let h = raw.length; while (h > 1 && raw[h - 1].slice(0, w).every(c => c === '' || c === null)) h--;
+  const vals = [];
+  for (let i = 0; i < h; i++) { const r = raw[i], o = new Array(w); for (let j = 0; j < w; j++) o[j] = fmtCell_(r[j]); vals.push(o); }
+  VALS_[name] = vals;
+  try {
+    const json = JSON.stringify(vals);
+    if (json.length < 1500000) {
+      const CH = 30000, put = {}; let n = 0;
+      for (let i = 0; i < json.length; i += CH) put[key + '_' + (n++)] = json.slice(i, i + CH);
+      put[key] = String(n);
+      cache.putAll(put, CACHE_TTL_(name));
+    }
+  } catch (e) {}
+  return vals;
 }
 function toDate_(s) {
   if (!s) return '';
@@ -134,13 +186,13 @@ function num_(v) {
 
 /** Đọc toàn bộ sheet thành mảng object (bỏ dòng trống theo cột khoá). */
 function readTable_(name, keyCol, skip) {
-  const sh = sheet_(name);
-  const values = sh.getDataRange().getValues();
+  const values = values_(name);
   const headers = values[0].map(h => String(h).trim());
-  const rows = [];
+  const rows = [], sk = skip || [];
+  const cols = headers.map((h, j) => [h, j]).filter(([h]) => h && sk.indexOf(h) < 0);
   for (let i = 1; i < values.length; i++) {
-    const o = { _row: i + 1 };
-    headers.forEach((h, j) => { if (h && !(skip || []).includes(h)) o[h] = fmtCell_(values[i][j]); });
+    const o = { _row: i + 1 }, r = values[i];
+    for (let c = 0; c < cols.length; c++) o[cols[c][0]] = r[cols[c][1]];
     if (keyCol && (o[keyCol] === '' || o[keyCol] === undefined)) continue;
     rows.push(o);
   }
@@ -178,6 +230,7 @@ function writeRow_(name, keyCol, rec, originalKey) {
     if (target > 0) sh.getRange(target, 1, 1, headers.length).setValues([row]);
     else sh.appendRow(row);
   }
+  touch_();
   return true;
 }
 
@@ -186,7 +239,7 @@ function deleteRowByKey_(name, keyCol, key) {
   const values = sh.getDataRange().getValues();
   const kIdx = values[0].map(h => String(h).trim()).indexOf(keyCol);
   for (let i = values.length - 1; i >= 1; i--) {
-    if (String(values[i][kIdx]) === String(key)) { sh.deleteRow(i + 1); return true; }
+    if (String(values[i][kIdx]) === String(key)) { sh.deleteRow(i + 1); touch_(); return true; }
   }
   throw new Error('Không tìm thấy bản ghi ' + key);
 }
@@ -623,6 +676,7 @@ function saveRates(token, data) {
   sh.getRange(1, 1, out.length, RATE_HEADERS.length).setValues(out);
   sh.getRange(2, 3, out.length - 1, 4).setNumberFormat('0.00');
   sh.getRange(2, 8, out.length - 1, 1).setNumberFormat('dd/MM/yyyy');
+  touch_();
   return out.length - 1;
 }
 
@@ -687,7 +741,7 @@ function configSheet_() {
   return sh;
 }
 function getConfig_(key) {
-  const v = configSheet_().getDataRange().getValues();
+  let v; try { v = values_('CAU_HINH'); } catch (e) { configSheet_(); return null; }
   for (let i = 1; i < v.length; i++) if (v[i][0] === key) { try { return JSON.parse(v[i][1]); } catch (e) { return null; } }
   return null;
 }
@@ -697,8 +751,8 @@ function setConfig_(key, val, who) {
   if (json.length > 49000) throw new Error('Dữ liệu cấu hình quá lớn để lưu vào một ô Google Sheet (thường do ảnh logo). Hãy dùng ảnh nhỏ hơn hoặc dán link ảnh.');
   const row = [key, json, new Date(), who];
   sh.getRange(1, 2, sh.getMaxRows(), 1).setNumberFormat('@');   // giữ nguyên chữ JSON, không để Sheet tự đổi định dạng
-  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); SpreadsheetApp.flush(); return; }
-  sh.appendRow(row); SpreadsheetApp.flush();
+  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); SpreadsheetApp.flush(); touch_(); return; }
+  sh.appendRow(row); SpreadsheetApp.flush(); touch_();
 }
 /** Mẫu phiếu nhận quà: {donvi, quochieu, tieude, noidung, kyten} — nội dung dùng các trường {TEN_KH}, {SO_SO}... */
 function saveReceiptTemplate(token, tpl) {

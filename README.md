@@ -54,6 +54,15 @@ Cách khác không cần sửa file: gửi cho nhân viên link `https://nhatgia
 
 Tự động: mỗi lần `apps-script/Index.html` thay đổi trên nhánh main, workflow **Sync GitHub Pages** chép nó ra `index.html` ở gốc nên trang Pages luôn chạy bản mới nhất. Riêng Code.gs vẫn phải dán vào Apps Script và triển khai Phiên bản mới (hoặc dùng workflow clasp ở Cách 2). Nếu Code.gs đổi mà chưa triển khai lại, trang sẽ báo rõ là máy chủ đang chạy bản cũ.
 
+### Tốc độ tải
+
+- Máy chủ (Code.gs) đọc mỗi sheet một lần rồi lưu đệm: danh mục 10 phút, dữ liệu phát sinh 2 phút. Thêm/sửa/xoá qua app thì bỏ đệm ngay. Sửa trực tiếp trên Google Sheet sẽ hiện trong app sau tối đa 2 phút (danh mục 10 phút).
+- Trình duyệt giữ kết quả 2 phút nên chuyển qua lại giữa các menu không phải chờ, và lần mở sau hiện ngay bằng dữ liệu khởi động đã lưu, đồng thời cập nhật ở nền.
+
+### Điện thoại
+
+Trên điện thoại app có thanh menu dưới, bảng hiển thị dạng thẻ, nút thêm mới nổi ở góc phải và hộp thoại toàn màn hình. Khi "Thêm vào màn hình chính", icon là logo khai báo trong Cấu hình chung (chưa có logo thì dùng icon đồng xu theo màu app).
+
 ### Cảnh báo phiên bản mới
 
 Trang GitHub Pages tự kiểm tra bản mới mỗi 10 phút và mỗi khi quay lại tab. Khi có bản mới, đầu trang hiện danh sách chức năng thay đổi cùng nút **Cập nhật ngay** (tải bản mới) hoặc **Để sau**. Nếu Code.gs trên máy chủ cũ hơn bản giao diện cần (hằng `SERVER_MIN` trong Index.html), tài khoản Admin thấy thêm cảnh báo kèm link Code.gs mới.
