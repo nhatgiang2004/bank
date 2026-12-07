@@ -47,6 +47,17 @@ nav svg{width:19px;height:19px;flex:none;opacity:.8}nav a.on svg{opacity:1}
 .me{display:flex;gap:10px;align-items:center;padding:8px 10px 10px}.me b{display:block;font-size:13.5px;color:var(--ink);line-height:1.25}.me small{color:var(--mute);font-size:12px}
 .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,var(--nav),var(--brand));color:#fff;font-weight:700;font-size:13px;letter-spacing:.02em}
 .ver{font-size:11.5px;color:var(--mute)!important;padding:6px 10px!important;font-weight:500!important}.ver:hover{background:none!important;color:var(--brand)!important}
+/* Bố cục màu: nền trang nhạt theo tông, menu trái màu đậm, đầu trang màu thương hiệu, thẻ trắng nổi trên nền */
+body{background:var(--page,var(--bg))}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:var(--bg)}}
+nav{background:linear-gradient(180deg,var(--nav) 0%,var(--navDeep,var(--nav)) 100%);color:var(--navInk);border-right:0;box-shadow:2px 0 14px #10182814}
+nav .logo{color:var(--navInk);border-bottom-color:var(--navHi)}nav .logo small,nav h6{color:var(--navMute)}
+nav a:hover{background:var(--navHi);color:var(--navInk)}nav a.on{background:var(--navOn);color:var(--navInk);font-weight:700}nav a.on::before{background:var(--navBar)}
+.navfoot{border-top-color:var(--navHi)}nav .me b{color:var(--navInk)}nav .me small{color:var(--navMute)}nav .ver{color:var(--navMute)!important}nav .ver:hover{color:var(--navInk)!important}
+nav .av{box-shadow:0 0 0 2px var(--navOn)}
+.app header{background:linear-gradient(100deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;border-bottom:0;box-shadow:0 4px 14px #10182824}
+.app header h1{color:#fff}.app header .who{color:var(--onBrandMute)}.app header .who b{color:#fff}.app header .av{box-shadow:0 0 0 2px #ffffff8c}
+.app #menuBtn{color:#fff}
+.card,.bar{box-shadow:0 1px 2px #1018280d,0 4px 14px #1018280f}
 header{display:flex;align-items:center;gap:12px;padding:14px max(2.6vw,16px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;min-height:66px}
 header h1{font-size:20px;margin:0;flex:1;font-weight:700;letter-spacing:-.01em}
 header .who{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--mute);text-align:right;line-height:1.3}header .who b{color:var(--ink);font-size:13.5px}
@@ -211,6 +222,7 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
 .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #1018280f;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:600;min-height:52px;justify-content:center}
 .tabbar a svg{width:22px;height:22px}.tabbar a.on{color:var(--brand);background:var(--tint)}
+.tabbar{background:linear-gradient(180deg,var(--nav),var(--navDeep,var(--nav)));border-top:0;box-shadow:0 -6px 20px #10182826}.tabbar a{color:var(--navMute)}.tabbar a.on{color:var(--navInk);background:var(--navOn)}
 .hero{padding:18px;border-radius:16px;margin-bottom:14px}.hero h2{font-size:21px}.hero .per{min-width:0;width:100%}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border-radius:14px}.bar label{max-width:none}.bar .grow{grid-column:1/-1}
 .bar #add{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;border-radius:99px;min-height:52px;padding:12px 20px;box-shadow:0 10px 24px -6px var(--brand),var(--sh3)}
@@ -278,8 +290,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.9.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.9.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.9.1', '07/12/2026', 'Bố cục màu có màu nền: nền trang nhạt theo tông, menu trái và thanh điều hướng điện thoại màu đậm, đầu trang màu thương hiệu'],
   ['1.9.0', '07/12/2026', 'Tải dữ liệu về máy một lần như AppSheet: Quà tặng, Phát sinh, Báo cáo, Trang chủ lọc và tính ngay trên máy; gợi ý nhanh số tiền gửi khi nhập'],
   ['1.8.7', '07/12/2026', 'Đo tốc độ từng lệnh gọi máy chủ (bấm Phiên bản ở cuối menu); tải sẵn dữ liệu sau khi Trang chủ xong để không tranh nhau'],
   ['1.8.6', '07/12/2026', 'Khung đỏ nổi bật báo Admin khi cần copy lại Code.gs, có nút Copy Code.gs mới (tự so với bản trên GitHub)'],
@@ -341,10 +354,10 @@ function logoSrc(u) { u = String(u || '').trim(); const m = u.match(/drive\.goog
 function logoHtml(cls, src) { src = src ?? INFO.logo; return src ? `<img class="logo-img ${cls}" alt="Logo" src="${esc(logoSrc(src))}">` : `<i class="logo-ic ${cls}">${svg('coin')}</i>`; }
 document.addEventListener('error', e => { const t = e.target; if (t && t.classList && t.classList.contains('logo-img')) { const i = document.createElement('i'); i.className = 'logo-ic ' + t.className.replace('logo-img', ''); i.innerHTML = svg('coin'); t.replaceWith(i); } }, true);
 const THEMES = {
-  lpb:   { name: 'Vàng cam LPB', rec: 1, nav: '#e8a000', navInk: '#2b1803', navMute: '#5e3c0c', navHi: '#00000014', navOn: '#ffffff66', navBar: '#5a2e00', brand: '#9a5200', brand2: '#8a4a00', acc: '#ffd45c', onBrandMute: '#ffe2b0' },
-  navy:  { name: 'Xanh mực', nav: '#0f2c4c', navInk: '#dfe8f3', navMute: '#8fa6c2', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#ffcc29', brand: '#0f2c4c', brand2: '#1d4a7a', acc: '#ffcc29', onBrandMute: '#c4d4e8' },
-  green: { name: 'Xanh lá', nav: '#0d4a3a', navInk: '#e2f1ea', navMute: '#93b8a9', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#f2c94c', brand: '#0d5c47', brand2: '#11795d', acc: '#f2c94c', onBrandMute: '#bfe0d3' },
-  red:   { name: 'Đỏ mận', nav: '#6e1423', navInk: '#f8e4e7', navMute: '#c79aa2', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#ffc53d', brand: '#8c1a2b', brand2: '#a3233a', acc: '#ffc53d', onBrandMute: '#f0c4cb' },
+  lpb:   { name: 'Vàng cam LPB', rec: 1, nav: '#e8a000', navInk: '#2b1803', navMute: '#5e3c0c', navHi: '#00000014', navOn: '#ffffff66', navBar: '#5a2e00', brand: '#9a5200', brand2: '#8a4a00', acc: '#ffd45c', page: '#fbf4e6', navDeep: '#d48800', onBrandMute: '#ffe2b0' },
+  navy:  { name: 'Xanh mực', nav: '#0f2c4c', navInk: '#dfe8f3', navMute: '#8fa6c2', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#ffcc29', brand: '#0f2c4c', brand2: '#1d4a7a', acc: '#ffcc29', page: '#eef2f8', navDeep: '#0a2038', onBrandMute: '#c4d4e8' },
+  green: { name: 'Xanh lá', nav: '#0d4a3a', navInk: '#e2f1ea', navMute: '#93b8a9', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#f2c94c', brand: '#0d5c47', brand2: '#11795d', acc: '#f2c94c', page: '#ecf5f0', navDeep: '#093a2d', onBrandMute: '#bfe0d3' },
+  red:   { name: 'Đỏ mận', nav: '#6e1423', navInk: '#f8e4e7', navMute: '#c79aa2', navHi: '#ffffff14', navOn: '#ffffff22', navBar: '#ffc53d', brand: '#8c1a2b', brand2: '#a3233a', acc: '#ffc53d', page: '#f9eef0', navDeep: '#54101b', onBrandMute: '#f0c4cb' },
 };
 function applyTheme(id) { const t = THEMES[id] || THEMES.lpb, st = document.documentElement.style;
   Object.entries(t).forEach(([k, v]) => { if (k !== 'name' && k !== 'rec') st.setProperty('--' + k, v); });
