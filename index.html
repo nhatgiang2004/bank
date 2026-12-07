@@ -93,7 +93,8 @@ td.act button{background:var(--card);color:var(--ink2);border:1px solid var(--li
 .stat::after{content:"";position:absolute;right:-28px;top:-28px;width:110px;height:110px;border-radius:50%;background:#ffffff1f}
 .stat span{font-size:14px;font-weight:600;opacity:.95}.stat b{font-size:clamp(24px,2.4vw,30px);line-height:1.15;font-weight:700;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}.stat small{font-size:12.5px;opacity:.9}
 .s-blue{background:linear-gradient(135deg,#3aa0f5,#1b6fd8);--sc:#1b6fd866}.s-green{background:linear-gradient(135deg,#1fb877,#0d8a55);--sc:#0d8a5566}
-.s-orange{background:linear-gradient(135deg,#ff9a3c,#e8620c);--sc:#e8620c66}.s-purple{background:linear-gradient(135deg,#9a72f0,#6a46d6);--sc:#6a46d666}
+.s-orange{background:linear-gradient(135deg,#ff9a3c,#e8620c);--sc:#e8620c66}.s-red{background:linear-gradient(135deg,#f0607a,#c62845);--sc:#c6284566}
+.stats.sm{gap:12px;margin-bottom:14px}.stats.sm .stat{padding:14px 16px;gap:2px}.stats.sm .stat b{font-size:clamp(20px,1.9vw,24px)}.stats.sm .stat::after{width:86px;height:86px}.s-purple{background:linear-gradient(135deg,#9a72f0,#6a46d6);--sc:#6a46d666}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .tile{display:flex;gap:14px;align-items:center;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);color:inherit;text-decoration:none;font-weight:600;box-shadow:var(--sh2);transition:box-shadow .18s,transform .18s,border-color .18s;position:relative}
 .tile:hover{border-color:var(--tint2);transform:translateY(-2px);box-shadow:var(--sh3)}
@@ -179,6 +180,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .mx td,.mx th{padding:6px 8px;text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--brand)}.mx input:not([type]){min-height:36px;padding:6px 8px}
 .mx input:disabled{opacity:.3}.role{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--tint);border:1px solid var(--tint2);font-size:13px}
 .tabbar{display:none}
+.spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 /* Thanh lọc gọn một hàng (Quà tặng) */
 .bar.tb{align-items:center;gap:8px;padding:10px 12px}
 .tb input,.tb select{min-height:40px;font-size:14px}
@@ -273,8 +275,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.8.2'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.8.3'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.8.3', '07/12/2026', 'Phối thẻ số liệu nhiều màu cho Phát sinh, Quà tặng, Báo cáo; đăng nhập nhanh hơn (số liệu Trang chủ tải sau)'],
   ['1.8.2', '07/12/2026', 'Màn Quà tặng TKBĐ gọn hơn: bộ lọc một hàng, bảng gộp cột, nút in/sửa dạng biểu tượng'],
   ['1.8.1', '07/12/2026', 'Nhanh hơn: đăng nhập trả luôn dữ liệu khởi động và số liệu Trang chủ, tải sẵn dữ liệu tháng này; máy chủ đọc sẵn dữ liệu mỗi 5 phút (chạy caiTangToc một lần); bỏ dòng Dữ liệu thật trên điện thoại'],
   ['1.8.0', '07/12/2026', 'Giao diện điện thoại: thanh menu dưới, bảng dạng thẻ, nút thêm nổi, hộp thoại toàn màn hình; mở app tức thì và giữ dữ liệu khi chuyển menu; máy chủ lưu đệm dữ liệu sheet; icon màn hình chính theo logo'],
@@ -504,10 +507,10 @@ function renderLogin() {
   const last = store.get('lpb_u'); if (last) { $('#lu').value = last; $('#lr').checked = true; }
   if (DEMO() && !last) { $('#lu').value = 'NV0001'; $('#lp').value = 'demo'; }
   if ($('#apc')) $('#apc').onclick = e => { e.preventDefault(); apiConnectDlg(); };
-  $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true; const rem = $('#lr').checked;
+  $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true; $('#lb').innerHTML = '<span class="spin"></span>Đang đăng nhập…'; const rem = $('#lr').checked;
     try { const r = await api('login', $('#lu').value, $('#lp').value, rem); S.token = r.token; S.user = r.user; if (r.boot) store.set(refKey(), { ...r.boot, _t: Date.now() });
       if (rem) store.set('lpb_u', $('#lu').value.trim()); else store.del('lpb_u'); save(); await boot(); }
-    catch (er) { fail(er); $('#lb').disabled = false; } };
+    catch (er) { fail(er); $('#lb').disabled = false; $('#lb').textContent = 'Đăng nhập'; } };
 }
 function save() { store.set('lpb_s', { token: S.token, user: S.user }); }
 function pwField(id, ac) { return `<span class="pw"><input id="${id}" type="password" autocomplete="${ac}" required><button type="button" class="pwt" aria-label="Hiện mật khẩu">Hiện</button></span>`; }
@@ -686,10 +689,14 @@ R['phat-sinh'] = v => {
   $('#main').innerHTML = `<div class="bar">
     <label>Từ ngày<input type="date" id="f1" value="${st.from}"></label><label>Đến ngày<input type="date" id="f2" value="${st.to}"></label>
     <label>Dạng<select id="f3"><option value="">Tất cả</option><option>THU</option><option>CHI</option><option>Chốt bàn giao</option></select></label>
-    ${can(v.mod, 'them') ? '<button id="add">+ Nhập phát sinh</button>' : ''}</div><div class="kpis" id="k"></div><div id="t"></div>`;
+    ${can(v.mod, 'them') ? '<button id="add">+ Nhập phát sinh</button>' : ''}</div><div class="stats sm" id="k"></div><div id="t"></div>`;
   const load = async () => {
     try { const r = await api('listTKBD', st);
-      $('#k').innerHTML = `<div class="kpi"><span>Tổng thu</span><b style="color:var(--thu)">${money(r.thu)}</b></div><div class="kpi"><span>Tổng chi</span><b style="color:var(--chi)">${money(r.chi)}</b></div><div class="kpi main"><span>Chênh lệch thu − chi</span><b>${money(r.thu - r.chi)}</b></div>`;
+      const dlt = r.thu - r.chi;
+      $('#k').innerHTML = `<div class="stat s-blue"><span>Tổng thu</span><b>${money(r.thu)}</b><small>đồng trong kỳ lọc</small></div>
+        <div class="stat s-orange"><span>Tổng chi</span><b>${money(r.chi)}</b><small>đồng trong kỳ lọc</small></div>
+        <div class="stat ${dlt >= 0 ? 's-green' : 's-red'}"><span>Chênh lệch thu − chi</span><b>${money(dlt)}</b><small>${dlt >= 0 ? 'Thu nhiều hơn chi' : 'Chi nhiều hơn thu'}</small></div>
+        <div class="stat s-purple"><span>Số giao dịch</span><b>${money(r.total)}</b><small>phát sinh trong kỳ</small></div>`;
       $('#t').innerHTML = r.rows.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Ngày nhập</th><th>Dạng</th><th class="n">Tổng tiền</th><th>Thành chữ</th><th>Người nhập</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
         <td>${dmy(x['Ngày nhập'])}</td><td><span class="tag ${x['Dạng NX'] === 'THU' ? 't-thu' : x['Dạng NX'] === 'CHI' ? 't-chi' : 't-x'}">${esc(x['Dạng NX'])}</span></td><td class="n">${money(x['Tổng tiền'])}</td>
         <td class="hint">${esc(x['Thành chữ'])}</td><td class="hint">${esc(x['Tên đăng nhập'])}</td><td class="act">${can(v.mod, 'sua') && mine(x['Tên đăng nhập']) ? `<button class="ghost sm" data-i="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(st, r.total)}` : '<div class="card empty">Không có phát sinh trong khoảng này</div>';
@@ -718,7 +725,7 @@ R['qua-tang'] = v => {
     ${can(v.mod, 'them') ? '<button id="add">+ Khách nhận quà</button>' : ''}</div><div id="t"></div>`;
   const load = async () => {
     try { const r = await api('listKM', st);
-      $('#t').innerHTML = `<div class="sum"><span><b>${money(r.total)}</b> khách</span><span>Tổng tiền gửi <b>${money(r.sum)}</b> đ</span></div>` + (r.rows.length ? `<div class="tbl"><table class="stack km"><thead><tr><th>Khách hàng</th><th class="n">Tiền gửi</th><th>Ngày gửi</th><th>Quà tặng</th><th>Trạng thái</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
+      $('#t').innerHTML = `<div class="stats sm"><div class="stat s-purple"><span>Khách nhận quà</span><b>${money(r.total)}</b><small>theo bộ lọc</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(r.sum)}</b><small>${money(r.sum)} đ</small></div><div class="stat s-blue"><span>Bình quân / khách</span><b>${short(r.total ? r.sum / r.total : 0)}</b><small>tiền gửi mỗi khách</small></div></div>` + (r.rows.length ? `<div class="tbl"><table class="stack km"><thead><tr><th>Khách hàng</th><th class="n">Tiền gửi</th><th>Ngày gửi</th><th>Quà tặng</th><th>Trạng thái</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
         <td><b>${esc(x['Tên Khách hàng'])}</b><small>Sổ ${esc(x['Sổ sổ thẻ'])}</small></td>
         <td class="n"><b>${money(x['Số tiền gửi'])}</b><small>${esc(x['Kỳ hạn'])}</small></td>
         <td class="nw">${dmy(x['Ngày gửi'])}</td>
@@ -837,7 +844,7 @@ R['bao-cao'] = () => {
           <tr><td colspan="2"><b>Tổng cộng</b></td>${gifts.map(g => `<td class="n"><b>${rows.filter(r => r.qua === g).length}</b></td>`).join('')}<td class="n"><b>${rows.length}</b></td></tr></tbody></table></div>`;
       }
       lastHtml = `<div class="paper">${head}${body}<div class="sig"><div><b>LẬP BIỂU</b><br><br><br>${esc(S.user.Hoten)}</div></div></div>`;
-      $('#t').innerHTML = rows.length ? `<div class="kpis"><div class="kpi main"><span>Số khách nhận quà</span><b>${money(rows.length)}</b></div><div class="kpi"><span>Tổng tiền gửi</span><b>${short(rows.reduce((s, r) => s + r.tien, 0))}</b></div><div class="kpi"><span>Số loại quà</span><b>${gifts.length}</b></div></div>${lastHtml}` : '<div class="card empty">Không có khách nhận quà trong khoảng ngày này</div>';
+      $('#t').innerHTML = rows.length ? `<div class="stats sm"><div class="stat s-purple"><span>Số khách nhận quà</span><b>${money(rows.length)}</b><small>trong khoảng ngày đã chọn</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(rows.reduce((s, r) => s + r.tien, 0))}</b><small>của khách nhận quà</small></div><div class="stat s-orange"><span>Số loại quà</span><b>${gifts.length}</b><small>đã trao</small></div></div>${lastHtml}` : '<div class="card empty">Không có khách nhận quà trong khoảng ngày này</div>';
     } catch (e) { fail(e); }
   };
   $('#go').onclick = run; $('#f3').onchange = run;

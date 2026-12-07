@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.8.1';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.8.3';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -304,7 +304,7 @@ function login(user, pass, remember) {
   const ms = remember ? REMEMBER_DAYS * 864e5 : SESSION_HOURS * 3600e3;
   const token = makeToken_(nv.MNV, ms);
   // trả luôn dữ liệu khởi động để giao diện không phải gọi thêm một lần nữa
-  let boot = null; try { boot = bootstrap(token); } catch (e) {}
+  let boot = null; try { boot = bootstrap(token, true); } catch (e) {}   // không kèm số liệu Trang chủ để đăng nhập nhanh
   return { token, user: profile_(nv), boot };
 }
 
@@ -393,7 +393,7 @@ function kiemTra() {
 }
 
 // ===== DỮ LIỆU DÙNG CHUNG =====
-function bootstrap(token) {
+function bootstrap(token, noDash) {
   const me = auth_(token);
   const home = readTable_('Home', 'Module').rows.map(r => ({ group: r.Group, module: r.Module, desc: r.Mota }));
   // JSON hoá để chắc chắn không còn kiểu Date (google.script.run sẽ trả về null nếu có Date)
@@ -409,7 +409,7 @@ function bootstrap(token) {
     me,
     appUrl: ScriptApp.getService().getUrl(),
     // số liệu Trang chủ đi kèm luôn (nếu có quyền) để không phải gọi dashboard riêng
-    dash: (me.xem || []).indexOf('DASHBOARD') >= 0 ? dashboard(token) : null,
+    dash: !noDash && (me.xem || []).indexOf('DASHBOARD') >= 0 ? dashboard(token) : null,
   });
 }
 function safe_(o) { return JSON.parse(JSON.stringify(o)); }
