@@ -191,20 +191,29 @@ window.__lpbStuck = function (why) {
     + '<li>Bấm <b>Tải lại</b>. Nếu vẫn lỗi, bấm <b>Xoá phiên và tải lại</b>.</li>'
     + '<li>Nếu trình duyệt đang đăng nhập nhiều tài khoản Google, mở link trong cửa sổ ẩn danh hoặc đăng xuất bớt tài khoản.</li>'
     + '<li>Dùng Chrome hoặc Edge bản mới.</li>'
+    + '<li>Trang đang mở: <b>' + String(location.host + location.pathname).replace(/</g, '&lt;') + '</b></li>'
     + '<li>Người quản trị: kiểm tra Code.gs và Index.html cùng phiên bản, rồi Triển khai &gt; Quản lý bản triển khai &gt; Phiên bản mới.</li></ol>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="location.reload()">Tải lại</button>'
     + '<button class="btn ghost" onclick="try{localStorage.removeItem(\'lpb_s\')}catch(e){};location.reload()">Xoá phiên và tải lại</button></div></div></div>';
 };
 window.__lpbWatch = setTimeout(function () {
   var h = document.querySelector('#root h1');
-  if (h && /Đang tải/.test(h.textContent)) window.__lpbStuck('Đã chờ quá lâu mà ứng dụng chưa khởi động được.');
+  if (h && /Đang tải/.test(h.textContent)) window.__lpbStuck('Đã chờ quá lâu mà ứng dụng chưa khởi động được (giao diện bản ' + (window.__lpbVer || '?') + ').');
 }, 25000);
+/* Mã chính không chạy được (thường do trình duyệt quá cũ): báo ngay sau 5 giây, kèm tên trình duyệt để gửi cho người hỗ trợ */
+setTimeout(function () {
+  if (window.__lpbRan) return;
+  clearTimeout(window.__lpbWatch);
+  window.__lpbStuck('Trình duyệt này không chạy được mã của ứng dụng, thường do trình duyệt đã quá cũ. Hãy cập nhật Chrome, Edge hoặc Cốc Cốc lên bản mới rồi mở lại.<br><small style="word-break:break-all">' + String(navigator.userAgent).replace(/</g, '&lt;') + '</small>');
+}, 5000);
 </script>
 <script>
 {
 /* ================= HẠ TẦNG ================= */
-const APP_VERSION = '1.6.0';
+window.__lpbRan = 1;
+const APP_VERSION = '1.6.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.6.1', '07/12/2026', 'Báo rõ khi trình duyệt quá cũ không chạy được app thay vì đứng ở Đang tải…; hiện địa chỉ trang trong khung lỗi'],
   ['1.6.0', '07/12/2026', 'Chạy được trên GitHub Pages với dữ liệu thật: gọi Code.gs qua link /exec (doPost), khai báo link trong config.js'],
   ['1.5.1', '06/12/2026', 'Sửa lưu Cấu hình chung: tự nén logo tải lên cho vừa ô Google Sheet, báo lỗi ngay cạnh nút Lưu'],
   ['1.5.0', '06/12/2026', 'Giao diện mới: menu sáng, đăng nhập hai cột; Dashboard gộp vào Trang chủ với thẻ số liệu nhiều màu; logo riêng cho phiếu nhận quà; bỏ ngày in ở góc trên phải phiếu, quốc hiệu nằm cùng hàng với logo'],
