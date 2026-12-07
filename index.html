@@ -121,7 +121,9 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .hint{font-size:13px;color:var(--mute)}.words{font-size:13px;color:var(--brand2);font-style:italic}
 .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
 .upd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px max(2.6vw,16px);background:var(--hl);border-bottom:1px solid var(--tint2);font-size:13.5px}
-.upd ul{margin:4px 0 0;padding-left:18px;color:var(--ink2)}.upd.warn{background:var(--t-no);border-bottom-color:var(--line)}
+.upd ul{margin:4px 0 0;padding-left:18px;color:var(--ink2)}
+.upd.warn{background:linear-gradient(135deg,#d92d20,#b42318);color:#fff;border-bottom:0;font-size:14px}.upd.warn ol{margin:6px 0 0;padding-left:20px;color:#fff;opacity:.95}
+.upd.warn button.sm{background:#fff;color:#b42318}.upd.warn .ghost{background:transparent;color:#fff;border-color:#ffffff80}.upd.warn .ghostl{background:transparent;border:1px solid #ffffff80}
 .upd-b{display:flex;gap:8px;align-items:center;flex:none}.btnlink{display:inline-flex;align-items:center;min-height:34px;padding:5px 12px;border-radius:8px;background:var(--brand);color:#fff;text-decoration:none;font-weight:600;font-size:13px}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:11px 18px;border-radius:12px;display:none;z-index:60;max-width:90vw;box-shadow:var(--sh3);font-weight:500;border-left:4px solid var(--acc)}
 #toast.err{background:var(--bad);border-left-color:#fff}
@@ -276,8 +278,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.8.5'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.8.6'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.8.6', '07/12/2026', 'Khung đỏ nổi bật báo Admin khi cần copy lại Code.gs, có nút Copy Code.gs mới (tự so với bản trên GitHub)'],
   ['1.8.5', '07/12/2026', 'Phiếu nhận quà in khổ A5 nằm ngang, xem trước đúng tỉ lệ khổ giấy'],
   ['1.8.4', '07/12/2026', 'Đăng nhập lạc quan: máy đã từng đăng nhập (có Ghi nhớ) vào app ngay, xác thực chạy song song; đánh thức máy chủ khi mở màn đăng nhập; nút Kiểm tra máy chủ đo tốc độ'],
   ['1.8.3', '07/12/2026', 'Phối thẻ số liệu nhiều màu cho Phát sinh, Quà tặng, Báo cáo; đăng nhập nhanh hơn (số liệu Trang chủ tải sau)'],
@@ -613,7 +616,8 @@ function prefetch_() {
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
 const SERVER_MIN = '1.8.4';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
-let NEWVER = null;
+let NEWVER = null, LATEST_GS = '0';
+const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
 function showUpdates() {
   const box = $('#upd'); if (!box) return;
   let h = '';
@@ -622,14 +626,19 @@ function showUpdates() {
     h += `<div class="upd"><div><b>Đã có phiên bản mới ${esc(NEWVER.ver)}</b> (đang dùng ${APP_VERSION})${items.length ? `<ul>${items.map(([n, d, t]) => `<li><b>${esc(n)}</b> ${esc(t)}</li>`).join('')}</ul>` : ''}</div>
       <div class="upd-b"><button type="button" class="sm" id="updGo">Cập nhật ngay</button><button type="button" class="ghost sm" id="updLater">Để sau</button></div></div>`;
   }
-  const sv = S.ref && S.ref.info && S.ref.info.version;
-  if (sv && S.user && S.user.admin && verNum(sv) < verNum(SERVER_MIN) && store.get('lpb_skip_sv') !== sv + '>' + SERVER_MIN)
-    h += `<div class="upd warn"><div><b>Máy chủ Code.gs đang chạy bản ${esc(sv)}, cũ hơn bản ${SERVER_MIN} mà giao diện cần.</b><br>Một số chức năng mới có thể chưa chạy. Hãy dán Code.gs mới nhất vào Apps Script rồi Triển khai &gt; Quản lý bản triển khai &gt; Phiên bản mới.</div>
-      <div class="upd-b"><a class="btnlink" href="https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs" target="_blank" rel="noopener">Mở Code.gs mới</a><button type="button" class="ghost sm" id="svLater">Ẩn</button></div></div>`;
+  const sv = S.ref && S.ref.info && S.ref.info.version, need = verNum(LATEST_GS) > verNum(SERVER_MIN) ? LATEST_GS : SERVER_MIN;
+  if (sv && S.user && S.user.admin && verNum(sv) < verNum(need) && store.get('lpb_skip_sv') !== sv + '>' + need)
+    h += `<div class="upd warn"><div><b>⚠ CẦN COPY LẠI CODE.GS (bản ${esc(need)})</b> · máy chủ đang chạy bản ${esc(sv)}.
+      <ol><li>Bấm <b>Copy Code.gs mới</b>.</li><li>Mở Apps Script, chọn file Code.gs, xoá hết rồi dán (Ctrl+V), bấm Lưu.</li><li>Triển khai &gt; Quản lý bản triển khai &gt; bút chì &gt; Phiên bản mới &gt; Triển khai.</li></ol></div>
+      <div class="upd-b"><button type="button" class="sm" id="gsCopy">Copy Code.gs mới</button><a class="btnlink ghostl" href="${CODE_GS_PAGE}" target="_blank" rel="noopener">Mở trên GitHub</a><button type="button" class="ghost sm" id="svLater">Ẩn</button></div></div>`;
   box.innerHTML = h;
   if ($('#updGo')) $('#updGo').onclick = () => { location.replace(location.pathname + '?u=' + encodeURIComponent(NEWVER.ver) + location.hash); };
   if ($('#updLater')) $('#updLater').onclick = () => { store.set('lpb_skip', NEWVER.ver); showUpdates(); };
-  if ($('#svLater')) $('#svLater').onclick = () => { store.set('lpb_skip_sv', sv + '>' + SERVER_MIN); showUpdates(); };
+  if ($('#svLater')) $('#svLater').onclick = () => { store.set('lpb_skip_sv', sv + '>' + need); showUpdates(); };
+  if ($('#gsCopy')) $('#gsCopy').onclick = async () => { const b = $('#gsCopy'); b.disabled = true; b.textContent = 'Đang lấy…';
+    try { const t = await (await fetch(CODE_GS_RAW + '?t=' + Date.now(), { cache: 'no-store' })).text(); if (!/APP_VERSION/.test(t)) throw new Error('Không tải được Code.gs');
+      await navigator.clipboard.writeText(t); b.textContent = 'Đã copy ✓'; toast('Đã copy Code.gs mới. Dán vào Apps Script rồi Triển khai > Phiên bản mới'); }
+    catch (e) { b.disabled = false; b.textContent = 'Copy Code.gs mới'; window.open(CODE_GS_RAW, '_blank'); toast('Trình duyệt không cho copy tự động: đã mở file, hãy bấm Ctrl+A rồi Ctrl+C', 1); } };
 }
 async function checkNewVersion() {
   if (LIVE || !/^https?:$/.test(location.protocol)) return;
@@ -640,6 +649,8 @@ async function checkNewVersion() {
     const log = [...blk.matchAll(/\['([\d.]+)', '([^']*)', '([^']*)'\]/g)].map(x => [x[1], x[2], x[3]]);
     NEWVER = { ver: m[1], log }; showUpdates();
   } catch (e) {}
+  // bản Code.gs mới nhất trên GitHub, để báo Admin khi máy chủ còn chạy bản cũ
+  if (S.user && S.user.admin) try { const t = await (await fetch(CODE_GS_RAW + '?t=' + Date.now(), { cache: 'no-store' })).text(); const g = t.match(/const APP_VERSION = '([\d.]+)'/); if (g) { LATEST_GS = g[1]; showUpdates(); } } catch (e) {}
 }
 setInterval(checkNewVersion, 10 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewVersion(); });
