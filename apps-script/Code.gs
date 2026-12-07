@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.8.7';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.9.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -68,10 +68,10 @@ function doGet(e) {
 
 // ===== API JSON cho bản chạy trên GitHub Pages =====
 // Trang https://<tài khoản>.github.io/bank gửi POST {fn, args} tới link /exec này; mọi hàm vẫn tự kiểm tra token và quyền như khi chạy trong Apps Script.
-const API_FNS = ['warm', 'login', 'logout', 'changePassword', 'ping', 'bootstrap', 'listTable', 'saveTable', 'deleteTable', 'listTKBD', 'saveTKBD', 'deleteTKBD',
+const API_FNS = ['syncData', 'warm', 'login', 'logout', 'changePassword', 'ping', 'bootstrap', 'listTable', 'saveTable', 'deleteTable', 'listTKBD', 'saveTKBD', 'deleteTKBD',
   'listKM', 'saveKM', 'markPrinted', 'deleteKM', 'reportGifts', 'dashboard', 'listLoans', 'getLoan', 'saveLoan', 'deleteLoan', 'getImage', 'docSo',
   'getRates', 'saveRates', 'readRatesImage', 'saveReceiptTemplate', 'publicInfo', 'saveAppInfo'];
-const API_MAP_ = () => ({ warm, login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
+const API_MAP_ = () => ({ syncData, warm, login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
   listKM, saveKM, markPrinted, deleteKM, reportGifts, dashboard, listLoans, getLoan, saveLoan, deleteLoan, getImage, docSo,
   getRates, saveRates, readRatesImage, saveReceiptTemplate, publicInfo, saveAppInfo });
 let API_MODE_ = false;
@@ -83,6 +83,8 @@ function doPost(e) {
     if (API_FNS.indexOf(fn) < 0) throw new Error('Hàm không hợp lệ: ' + fn);
     out = { ok: true, data: API_MAP_()[fn].apply(null, args) };
     if (fn === 'bootstrap' && out.data) out.data.appUrl = '';   // bản GitHub Pages tự dùng địa chỉ của chính nó
+    // thao tác ghi: gửi kèm luôn dữ liệu mới để trình duyệt cập nhật bản sao tại chỗ mà không phải gọi thêm
+    if (body.sync && args[0]) { try { out.sync = syncData(args[0], ''); } catch (e2) {} }
   } catch (err) {
     out = { ok: false, error: (err && err.message) || String(err) };
   }
@@ -133,18 +135,31 @@ function touch_() {
   GEN_ = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); VALS_ = {};
   PropertiesService.getScriptProperties().setProperty('CACHE_GEN', GEN_);
 }
+/** Lưu đệm chuỗi lớn: cắt thành nhiều mảnh 30.000 ký tự (mỗi mục CacheService tối đa 100KB). */
+function bigGet_(key) {
+  try {
+    const cache = CacheService.getScriptCache(), n = cache.get(key);
+    if (!n) return null;
+    const ks = []; for (let i = 0; i < +n; i++) ks.push(key + '_' + i);
+    const parts = cache.getAll(ks);
+    return ks.every(k => parts[k] != null) ? ks.map(k => parts[k]).join('') : null;
+  } catch (e) { return null; }
+}
+function bigPut_(key, json, ttl) {
+  try {
+    if (json.length > 8000000) return;
+    const CH = 30000, put = {}; let n = 0;
+    for (let i = 0; i < json.length; i += CH) put[key + '_' + (n++)] = json.slice(i, i + CH);
+    const cache = CacheService.getScriptCache(), ks = Object.keys(put);
+    for (let i = 0; i < ks.length; i += 200) { const o = {}; ks.slice(i, i + 200).forEach(k => o[k] = put[k]); cache.putAll(o, ttl); }
+    cache.put(key, String(n), ttl);
+  } catch (e) {}
+}
 /** Ma trận giá trị (ô ngày đã đổi sang chuỗi) của một sheet, có lưu đệm. */
 function values_(name) {
   if (VALS_[name]) return VALS_[name];
-  const cache = CacheService.getScriptCache(), key = 'v' + gen_() + '_' + name;
-  try {
-    const n = cache.get(key);
-    if (n) {
-      const ks = []; for (let i = 0; i < +n; i++) ks.push(key + '_' + i);
-      const parts = cache.getAll(ks);
-      if (ks.every(k => parts[k] != null)) return (VALS_[name] = JSON.parse(ks.map(k => parts[k]).join('')));
-    }
-  } catch (e) {}
+  const key = 'v' + gen_() + '_' + name, hit = bigGet_(key);
+  if (hit) { try { return (VALS_[name] = JSON.parse(hit)); } catch (e) {} }
   const sh = sheet_(name);
   const raw = sh.getDataRange().getValues();
   // bỏ cột trống ở cuối dòng tiêu đề và dòng trống hoàn toàn ở cuối bảng
@@ -153,15 +168,7 @@ function values_(name) {
   const vals = [];
   for (let i = 0; i < h; i++) { const r = raw[i], o = new Array(w); for (let j = 0; j < w; j++) o[j] = fmtCell_(r[j]); vals.push(o); }
   VALS_[name] = vals;
-  try {
-    const json = JSON.stringify(vals);
-    if (json.length < 1500000) {
-      const CH = 30000, put = {}; let n = 0;
-      for (let i = 0; i < json.length; i += CH) put[key + '_' + (n++)] = json.slice(i, i + CH);
-      put[key] = String(n);
-      cache.putAll(put, CACHE_TTL_(name));
-    }
-  } catch (e) {}
+  bigPut_(key, JSON.stringify(vals), CACHE_TTL_(name));
   return vals;
 }
 function toDate_(s) {
@@ -358,8 +365,9 @@ function warm() {
 /** Chạy định kỳ (trình kích hoạt 5 phút): đọc sẵn các sheet vào bộ nhớ đệm để người dùng mở app không phải chờ. */
 function giuAmDuLieu() {
   ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => {
-    try { VALS_ = {}; const key = 'v' + gen_() + '_' + n; CacheService.getScriptCache().remove(key); values_(n); } catch (e) {}
+    try { VALS_ = {}; const c = CacheService.getScriptCache(); c.remove('v' + gen_() + '_' + n); c.remove('s' + gen_() + '_' + n); values_(n); } catch (e) {}
   });
+  ['DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => { try { pack_(n); } catch (e) {} });   // gói sẵn dữ liệu gửi về trình duyệt
 }
 /** Chạy hàm này MỘT LẦN trong trình soạn Apps Script để bật chế độ tải nhanh (tạo trình kích hoạt 5 phút). */
 function caiTangToc() {
@@ -540,6 +548,35 @@ function reportGifts(token, from, to) {
     ten: r['Tên Khách hàng'], so: r['Sổ sổ thẻ'], tien: num_(r['Số tiền gửi']), kyhan: r['Kỳ hạn'],
     ngay: ymd_(r['Ngày gửi']), qua: r['Loại quà tặng'], tt: r['Trạng thái'] || '', ct: r['Tên chương trình'] || '',
   }));
+}
+
+// ===== ĐỒNG BỘ DỮ LIỆU VỀ TRÌNH DUYỆT =====
+// Giống AppSheet: trình duyệt tải các bảng số liệu một lần, lưu lại, rồi lọc/tính báo cáo tại chỗ (tức thì).
+// have = mã thế hệ dữ liệu trình duyệt đang giữ; trùng với máy chủ thì chỉ trả {same:true} cho nhẹ.
+// Bảng được nén theo cột (cột lặp nhiều giá trị thì gửi danh mục + chỉ số), bỏ các cột tự tính lại được, để gói dữ liệu nhỏ.
+const SYNC_DROP_ = ['Thành chữ', 'Key', 'Ngày cập nhật'];
+function pack_(name) {
+  const key = 's' + gen_() + '_' + name, hit = bigGet_(key);
+  if (hit) return hit;
+  const m = values_(name), h = m[0].map(x => String(x).trim()), cols = [], hs = [];
+  h.forEach((hd, j) => {
+    if (!hd || SYNC_DROP_.indexOf(hd) >= 0) return;
+    const col = []; for (let i = 1; i < m.length; i++) col.push(m[i][j] === null ? '' : m[i][j]);
+    const dict = {}, d = [], idx = [];
+    col.forEach(v => { const k = typeof v + ':' + v; if (!(k in dict)) { dict[k] = d.length; d.push(v); } idx.push(dict[k]); });
+    hs.push(hd); cols.push(d.length * 3 < col.length ? { d, i: idx } : col);
+  });
+  const json = JSON.stringify({ h: hs, n: m.length - 1, c: cols });
+  bigPut_(key, json, CACHE_TTL_(name));
+  return json;
+}
+function syncData(token, have) {
+  const p = auth_(token), x = p.xem || [], g = gen_();
+  if (have && have === g) return { gen: g, same: true };
+  const t = {};
+  if (x.indexOf('PHÁT SINH TKBD') >= 0 || x.indexOf('DASHBOARD') >= 0) t.DATAS_TKBD = JSON.parse(pack_('DATAS_TKBD'));
+  if (x.indexOf('QUÀ TẶNG TKBD') >= 0 || x.indexOf('BÁO CÁO QUÀ TẶNG') >= 0 || x.indexOf('DASHBOARD') >= 0) t.TKBD_DATA_KM = JSON.parse(pack_('TKBD_DATA_KM'));
+  return { gen: g, tables: t };
 }
 
 // ===== DASHBOARD =====

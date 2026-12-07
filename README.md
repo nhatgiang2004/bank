@@ -56,6 +56,8 @@ Tự động: mỗi lần `apps-script/Index.html` thay đổi trên nhánh main
 
 ### Tốc độ tải
 
+- Từ bản 1.9.0, app làm như AppSheet: sau khi đăng nhập tải **một lần** bảng Phát sinh và Quà tặng (nén, khoảng 300 KB) về trình duyệt, lưu vào máy (IndexedDB). Mọi lọc, tìm kiếm, báo cáo, số liệu Trang chủ tính ngay trên máy, không gọi máy chủ. Cứ 1 phút app hỏi máy chủ có thay đổi không; thao tác lưu/xoá nhận luôn dữ liệu mới trong cùng lệnh.
+
 - Máy chủ (Code.gs) đọc mỗi sheet một lần rồi lưu đệm: danh mục 10 phút, dữ liệu phát sinh 2 phút. Thêm/sửa/xoá qua app thì bỏ đệm ngay. Sửa trực tiếp trên Google Sheet sẽ hiện trong app sau tối đa 2 phút (danh mục 10 phút).
 - Trình duyệt giữ kết quả 2 phút nên chuyển qua lại giữa các menu không phải chờ, và lần mở sau hiện ngay bằng dữ liệu khởi động đã lưu, đồng thời cập nhật ở nền.
 

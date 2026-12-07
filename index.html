@@ -118,7 +118,7 @@ dialog form{padding:24px;display:grid;gap:14px}
 dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
 .fields label{display:grid;gap:5px;font-size:13px;font-weight:500;color:var(--ink2)}.fields .full{grid-column:1/-1}
-.hint{font-size:13px;color:var(--mute)}.words{font-size:13px;color:var(--brand2);font-style:italic}
+.hint{font-size:13px;color:var(--mute)}.msug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.msug:empty{display:none}.msug button{padding:5px 10px;font-size:13px;border-radius:999px;background:var(--tint,#eef3fb);color:var(--brand);border:1px solid var(--line2);font-weight:600;min-height:0}.words{font-size:13px;color:var(--brand2);font-style:italic}
 .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
 .upd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px max(2.6vw,16px);background:var(--hl);border-bottom:1px solid var(--tint2);font-size:13.5px}
 .upd ul{margin:4px 0 0;padding-left:18px;color:var(--ink2)}
@@ -278,8 +278,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.8.7'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.9.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.9.0', '07/12/2026', 'Tải dữ liệu về máy một lần như AppSheet: Quà tặng, Phát sinh, Báo cáo, Trang chủ lọc và tính ngay trên máy; gợi ý nhanh số tiền gửi khi nhập'],
   ['1.8.7', '07/12/2026', 'Đo tốc độ từng lệnh gọi máy chủ (bấm Phiên bản ở cuối menu); tải sẵn dữ liệu sau khi Trang chủ xong để không tranh nhau'],
   ['1.8.6', '07/12/2026', 'Khung đỏ nổi bật báo Admin khi cần copy lại Code.gs, có nút Copy Code.gs mới (tự so với bản trên GitHub)'],
   ['1.8.5', '07/12/2026', 'Phiếu nhận quà in khổ A5 nằm ngang, xem trước đúng tỉ lệ khổ giấy'],
@@ -404,7 +405,8 @@ async function remote(fn, args) {
   const t0 = performance.now(), ms = API_TIMEOUT[fn] || 45000, ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const t = setTimeout(() => ctl && ctl.abort(), ms);
   let r;
-  try { r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl ? ctl.signal : undefined }); }
+  const sync = WRITE_FNS.indexOf(fn) >= 0 && !LDB.off ? 1 : 0;
+  try { r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(sync ? { fn, args, sync } : { fn, args }), signal: ctl ? ctl.signal : undefined }); }
   catch (e) {
     if (e && e.name === 'AbortError') throw new Error(`Máy chủ không phản hồi sau ${ms / 1000} giây (${fn}). Hãy thử lại.`);
     // Thử GET ?fn=ping để biết máy chủ đang chạy bản nào
@@ -415,6 +417,7 @@ async function remote(fn, args) {
   let j; try { j = await r.json(); } catch (e) { throw new Error('Máy chủ trả về không phải dữ liệu JSON. Code.gs cần bản ' + APP_VERSION + ' (có hàm doPost) và triển khai Phiên bản mới.'); }
   PERF.push({ fn, ms: Math.round(performance.now() - t0), srv: j.ms, at: new Date() }); if (PERF.length > 40) PERF.shift();
   if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ');
+  if (j.sync) { ldbApply(j.sync); SYNC_NEXT.got = true; }
   return j.data;
 }
 /* Đệm kết quả đọc trên trình duyệt 2 phút: chuyển qua lại giữa các menu không phải chờ máy chủ. Có thao tác ghi thì xoá đệm. */
@@ -422,7 +425,11 @@ const READ_FNS = ['listTable', 'listTKBD', 'listKM', 'reportGifts', 'dashboard',
 const MEMO = new Map(), MEMO_MS = 120000;
 let AUTH_WAIT = null;   // đăng nhập lạc quan: các lời gọi chờ đăng nhập xong rồi mới chạy
 function api(fn, ...args) {
+  if (AUTH_WAIT && LOCAL_FNS[fn] && !LDB.off) return ldbLoad().then(() => LDB.ok ? ldbReady().then(() => JSON.parse(JSON.stringify(LOCAL_FNS[fn](...args)))) : AUTH_WAIT.then(() => api(fn, ...args)));   // đang đăng nhập lại: số liệu đã có trên máy thì hiện luôn
   if (AUTH_WAIT && !/^(login|publicInfo|ping|warm)$/.test(fn)) return AUTH_WAIT.then(() => api(fn, ...args));
+  // Báo cáo/lọc: tính ngay trên máy từ bản sao dữ liệu (như AppSheet), không chờ máy chủ
+  if (LOCAL_FNS[fn] && !LDB.off) return ldbReady().then(() => JSON.parse(JSON.stringify(LOCAL_FNS[fn](...args))), e => { if (LDB.off) return api_(fn, ...args); throw e; });
+  if (WRITE_FNS.indexOf(fn) >= 0 && !LDB.off) { MEMO.clear(); return api_(fn, ...args).then(async v => { if (!SYNC_NEXT.got) { try { await ldbSync(true); } catch (e) {} } SYNC_NEXT.got = false; return v; }); }
   if (READ_FNS.indexOf(fn) >= 0) {
     const k = fn + JSON.stringify(args), hit = MEMO.get(k);
     if (hit && Date.now() - hit.t < MEMO_MS) return hit.p.then(v => JSON.parse(JSON.stringify(v)));
@@ -432,6 +439,84 @@ function api(fn, ...args) {
   if (!/^(login|logout|ping|publicInfo|bootstrap)$/.test(fn)) MEMO.clear();   // thao tác ghi: bỏ đệm
   return api_(fn, ...args);
 }
+/* ================= DỮ LIỆU TẠI CHỖ (cách AppSheet làm) =================
+   Tải các bảng Phát sinh và Quà tặng về trình duyệt MỘT lần (lưu cả vào máy), sau đó mọi lọc, tìm kiếm, báo cáo, số liệu Trang chủ
+   đều tính ngay trên máy. Ở nền cứ 1 phút hỏi máy chủ "có gì mới không" (rất nhẹ); có thay đổi thì tải lại và vẽ lại màn hình đang xem.
+   Thao tác ghi nhận về luôn dữ liệu mới trong cùng lệnh gọi. */
+const LOCAL_FNS = {}, WRITE_FNS = ['saveTKBD', 'deleteTKBD', 'saveKM', 'deleteKM', 'markPrinted'], SYNC_NEXT = { got: false };
+const LDB = { gen: '', t: 0, T: {}, raw: '', ok: false, off: false }, LDB_FRESH = 60000;
+let LDB_P = null, ON_DATA = null;
+const ldbKey = () => 'lpb_db_' + ((S.user && S.user.MNV) || '');
+/* bảng nén theo cột {h: tiêu đề, n: số dòng, c: [cột thường | {d: danh mục, i: chỉ số}]} → mảng object */
+function ldbRows(p) { const out = []; if (!p || !p.h) return out; const cols = p.c.map(c => Array.isArray(c) ? c : c.i.map(k => c.d[k]));
+  for (let i = 0; i < p.n; i++) { const o = { _row: i + 2 }; for (let j = 0; j < p.h.length; j++) o[p.h[j]] = cols[j][i] ?? ''; if (o.ID === '' || o.ID == null) continue; out.push(o); } return out; }
+function ldbSet(gen, t, raw) { const tb = JSON.parse(raw); LDB.gen = gen; LDB.t = t; LDB.raw = raw; LDB.T = {}; Object.keys(tb).forEach(n => LDB.T[n] = ldbRows(tb[n])); LDB.ok = true; }
+/* Lưu bản sao vào IndexedDB của trình duyệt (dung lượng lớn, không giới hạn 5MB như localStorage) */
+let IDB_P = null;
+function idb_() { return IDB_P || (IDB_P = new Promise((res, rej) => { try { const q = indexedDB.open('lpb', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); }
+function idbDo(mode, f) { return idb_().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', mode), st = tx.objectStore('kv'), q = f(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); })); }
+let SAVE_T = null;
+function ldbSave() { clearTimeout(SAVE_T); const k = ldbKey(), v = { gen: LDB.gen, t: LDB.t, raw: LDB.raw }; SAVE_T = setTimeout(() => idbDo('readwrite', st => st.put(v, k)).catch(() => {}), 300); }
+let LOAD_P = null;
+function ldbLoad() { if (LDB.ok || !S.user) return Promise.resolve(); const k = ldbKey();
+  return LOAD_P || (LOAD_P = idbDo('readonly', st => st.get(k)).then(d => { LOAD_P = null; if (!LDB.ok && d && d.raw && k === ldbKey()) ldbSet(d.gen, d.t || 0, d.raw); }, () => { LOAD_P = null; })); }
+function ldbDel(k) { idbDo('readwrite', st => st.delete(k)).catch(() => {}); }
+function ldbReset() { Object.assign(LDB, { gen: '', t: 0, T: {}, raw: '', ok: false }); LDB_P = null; }
+/** Trả về true nếu dữ liệu thực sự thay đổi */
+function ldbApply(r) {
+  if (!r || typeof r !== 'object') return false;
+  if (r.same) { LDB.t = Date.now(); ldbSave(); return false; }
+  const raw = JSON.stringify(r.tables || {}), changed = raw !== LDB.raw;
+  ldbSet(r.gen, Date.now(), raw); ldbSave(); return changed;
+}
+function ldbSync(force) {
+  if (LDB_P) return LDB_P;
+  // giữ bản sao dưới 5 phút thì chỉ hỏi "có gì mới không"; cũ hơn thì tải lại toàn bộ (để nhận cả sửa trực tiếp trên Google Sheet)
+  const have = !force && LDB.ok && Date.now() - LDB.t < 300000 ? LDB.gen : '';
+  LDB_P = api_('syncData', have).then(r => { LDB_P = null; return ldbApply(r); },
+    e => { LDB_P = null; if (/chưa có hàm|không hợp lệ: syncData|syncData/i.test((e && e.message) || '')) LDB.off = true; throw e; });
+  return LDB_P;
+}
+/** Sẵn sàng tính tại chỗ: có bản sao thì dùng ngay (làm mới ở nền), chưa có thì chờ tải lần đầu */
+function ldbReady() { return ldbLoad().then(ldbReady_); }
+function ldbReady_() {
+  if (LDB.ok) { if (Date.now() - LDB.t > LDB_FRESH) { if (AUTH_WAIT) AUTH_WAIT.then(ldbRefresh, () => {}); else if (S.token) ldbRefresh(); } return Promise.resolve(); }
+  return ldbSync(true).then(() => {});
+}
+function ldbRefresh() {
+  if (LDB_P) return;
+  ldbSync().then(ch => { if (ch && ON_DATA && !document.querySelector('dialog[open]')) { try { ON_DATA(); } catch (e) {} } })
+    .catch(e => { const m = (e && e.message) || ''; if (/hết hạn|không còn hoạt động/i.test(m)) fail(e); });
+}
+setInterval(() => { if (S.token && LDB.ok && !document.hidden) ldbRefresh(); }, LDB_FRESH);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && LDB.ok && Date.now() - LDB.t > 20000) ldbRefresh(); });
+const ymdL = v => { const s = String(v || ''), d = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return d ? d[3] + '-' + ('0' + d[2]).slice(-2) + '-' + ('0' + d[1]).slice(-2) : s.slice(0, 10); };
+const numL = v => typeof v === 'number' ? v : Number(String(v || '').replace(/[^\d,-]/g, '').replace(',', '.')) || 0;
+const pageL = (rows, f) => { const size = Math.min(+f.size || 50, 500), pg = Math.max(+f.page || 1, 1); return rows.slice((pg - 1) * size, pg * size); };
+const needL = m => { if (!can(m)) throw new Error('Bạn không có quyền xem mục ' + m); };
+const tblL = n => LDB.T[n] || [];
+LOCAL_FNS.listTKBD = (f = {}) => { needL('PHÁT SINH TKBD');
+  const rows = tblL('DATAS_TKBD').filter(r => { const d = ymdL(r['Ngày nhập']); return !(f.from && d < f.from) && !(f.to && d > f.to) && !(f.type && r['Dạng NX'] !== f.type) && !(f.q && JSON.stringify(r).toLowerCase().indexOf(f.q.toLowerCase()) < 0); });
+  rows.sort((a, b) => ymdL(b['Ngày nhập']).localeCompare(ymdL(a['Ngày nhập'])) || String(b['Dấu thời gian']).localeCompare(String(a['Dấu thời gian'])));
+  let thu = 0, chi = 0; rows.forEach(r => { if (r['Dạng NX'] === 'THU') thu += numL(r['Tổng tiền']); if (r['Dạng NX'] === 'CHI') chi += numL(r['Tổng tiền']); });
+  return { total: rows.length, thu, chi, rows: pageL(rows, f).map(r => ({ ...r, 'Thành chữ': docSo(numL(r['Tổng tiền'])) })) }; };
+LOCAL_FNS.listKM = (f = {}) => { needL('QUÀ TẶNG TKBD'); const q = (f.q || '').toLowerCase();
+  const rows = tblL('TKBD_DATA_KM').filter(r => { const d = ymdL(r['Ngày gửi']);
+    return !(f.from && d < f.from) && !(f.to && d > f.to) && !(f.gift && r['Loại quà tặng'] !== f.gift) && !(f.status && (r['Trạng thái'] || 'Chưa nhận') !== f.status)
+      && !(f.program && r['Tên chương trình'] !== f.program) && !(q && (String(r['Tên Khách hàng']) + ' ' + r['Sổ sổ thẻ']).toLowerCase().indexOf(q) < 0); });
+  rows.sort((a, b) => String(b['Dấu thời gian']).localeCompare(String(a['Dấu thời gian'])));
+  return { total: rows.length, sum: rows.reduce((s, r) => s + numL(r['Số tiền gửi']), 0), rows: pageL(rows, f).map(r => ({ ...r, 'Thành chữ': docSo(numL(r['Số tiền gửi'])) })) }; };
+LOCAL_FNS.reportGifts = (from, to) => { needL('BÁO CÁO QUÀ TẶNG');
+  const rows = tblL('TKBD_DATA_KM').filter(r => { const d = ymdL(r['Ngày gửi']); return d >= from && d <= to; });
+  rows.sort((a, b) => ymdL(a['Ngày gửi']).localeCompare(ymdL(b['Ngày gửi'])) || String(a['Dấu thời gian']).localeCompare(String(b['Dấu thời gian'])));
+  return rows.map(r => ({ ten: r['Tên Khách hàng'], so: r['Sổ sổ thẻ'], tien: numL(r['Số tiền gửi']), kyhan: r['Kỳ hạn'], ngay: ymdL(r['Ngày gửi']), qua: r['Loại quà tặng'], tt: r['Trạng thái'] || '', ct: r['Tên chương trình'] || '' })); };
+LOCAL_FNS.dashboard = () => { needL('DASHBOARD'); return {
+  tkbd: tblL('DATAS_TKBD').map(r => [ymdL(r['Ngày nhập']), r['Dạng NX'], numL(r['Tổng tiền'])]),
+  km: tblL('TKBD_DATA_KM').map(r => [ymdL(r['Ngày gửi']), r['Loại quà tặng'] || '', numL(r['Số tiền gửi']), r['Tên chương trình'] || '', String(r['Tên đăng nhập'] || '').split(' - ')[1] || '']) }; };
+/** Gợi ý số tiền: gõ vài chữ số đầu, đưa ra các mức tròn (triệu, chục triệu, trăm triệu, tỷ) */
+function moneySuggest(v) { const d = String(v || '').replace(/\D/g, '').replace(/^0+/, ''); if (!d || d.length > 6) return [];
+  const n = +d, out = []; [1e6, 1e7, 1e8, 1e9].forEach(k => { const x = n * k; if (x >= 1e6 && x <= 5e10 && String(n * k).length <= 11) out.push(x); });
+  return [...new Set(out)].filter(x => x >= 1e6).slice(0, 4); }
 function api_(fn, ...args) {
   const withTok = fn === 'login' || fn === 'publicInfo' || fn === 'ping' ? args : [S.token, ...args];
   if (!LIVE && API_URL) return remote(fn, withTok);
@@ -527,7 +612,7 @@ function renderLogin() {
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true; $('#lb').innerHTML = '<span class="spin"></span>Đang đăng nhập…'; const rem = $('#lr').checked;
     const uname = $('#lu').value.trim(), umap = store.get('lpb_umap') || {}, known = umap[uname.toLowerCase()];
     const cached = known && store.get('lpb_ref_' + known);
-    const done = r => { S.token = r.token; S.user = r.user; if (r.boot) store.set(refKey(), { ...r.boot, _t: Date.now() });
+    const done = r => { if (S.user && S.user.MNV !== r.user.MNV) ldbReset(); S.token = r.token; S.user = r.user; if (r.boot) store.set(refKey(), { ...r.boot, _t: Date.now() });
       if (rem) { store.set('lpb_u', uname); umap[uname.toLowerCase()] = r.user.MNV; store.set('lpb_umap', umap); } else store.del('lpb_u'); save(); };
     const req = api('login', uname, $('#lp').value, rem);
     if (cached && cached.me) {
@@ -543,7 +628,7 @@ function renderLogin() {
 function save() { store.set('lpb_s', { token: S.token, user: S.user }); }
 function pwField(id, ac) { return `<span class="pw"><input id="${id}" type="password" autocomplete="${ac}" required><button type="button" class="pwt" aria-label="Hiện mật khẩu">Hiện</button></span>`; }
 function bindPw(root) { root.querySelectorAll('.pwt').forEach(b => b.onclick = () => { const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Ẩn' : 'Hiện'; b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); i.focus(); }); }
-function logout() { if (S.token) api('logout').catch(() => {}); if (!store.get('lpb_u')) store.del(refKey()); MEMO.clear(); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); }
+function logout() { if (S.token) api('logout').catch(() => {}); if (!store.get('lpb_u')) { store.del(refKey()); ldbDel(ldbKey()); } ldbReset(); MEMO.clear(); S = { token: null, user: null, ref: null }; store.del('lpb_s'); renderLogin(); }
 
 async function boot() {
   try { await boot_(); }
@@ -562,7 +647,7 @@ const refKey = () => 'lpb_ref_' + ((S.user && S.user.MNV) || '');
 async function boot_() {
   const cached = store.get(refKey());
   if (cached && cached.me && cached._t && Date.now() - cached._t < 60000) { S.ref = cached; shell_(); return; }
-  const fresh = api('bootstrap').then(r => { if (!r || typeof r !== 'object') throw new Error('Máy chủ trả về dữ liệu rỗng khi khởi động. Có thể Code.gs đang là bản cũ hoặc dữ liệu có ô không đọc được. Người quản trị chạy hàm kiemTra trong trình soạn Apps Script để xem chi tiết.'); return r; });
+  const fresh = (LDB.off ? api('bootstrap') : api('bootstrap', true)).then(r => { if (!r || typeof r !== 'object') throw new Error('Máy chủ trả về dữ liệu rỗng khi khởi động. Có thể Code.gs đang là bản cũ hoặc dữ liệu có ô không đọc được. Người quản trị chạy hàm kiemTra trong trình soạn Apps Script để xem chi tiết.'); return r; });
   if (cached && cached.me) {
     S.ref = cached; shell_();
     fresh.then(r => { const sig = x => JSON.stringify([x.me, x.info, x.home, x.modules]); const changed = sig(r) !== sig(S.ref), dashChanged = JSON.stringify(r.dash) !== JSON.stringify(S.ref.dash);
@@ -607,18 +692,18 @@ function shell_() {
   }
   else route();
   showUpdates();
-  setTimeout(prefetch_, 4000);   // để Trang chủ tải trước, tránh nhiều lệnh nặng cùng lúc
+  prefetch_();   // tải bản sao dữ liệu về máy ngay (một lệnh cho mọi màn hình)
 }
 /* Tải sẵn ở nền dữ liệu tháng này của Phát sinh và Quà tặng để bấm menu là hiện ngay (cùng tham số với màn hình) */
 function prefetch_() {
-  if (DEMO()) return;
+  if (!LDB.off) return ldbReady().catch(() => {});
   if (can('PHÁT SINH TKBD')) api('listTKBD', { from: monthStart(), to: monthEnd(), type: '', q: '', page: 1, size: 50 }).catch(() => {});
   if (can('QUÀ TẶNG TKBD')) api('listKM', { from: monthStart(), to: monthEnd(), q: '', gift: '', status: '', program: '', page: 1, size: 50 }).catch(() => {});
 }
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.8.4';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.9.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -671,6 +756,7 @@ function route() {
   document.querySelectorAll('#nav a[data-v], .tabbar a[data-v]').forEach(a => a.classList.toggle('on', sys ? a.hasAttribute('data-sys') : a.dataset.v === v.id));
   const mo = $('#more'); if (mo) mo.classList.toggle('on', !document.querySelector('.tabbar a.on'));
   $('#tabs').innerHTML = sys ? `<div class="tabs" role="tablist">${VIEWS.filter(x => x.group === SYS && can(x.mod)).map(x => `<a role="tab" aria-selected="${x.id === v.id}" class="${x.id === v.id ? 'on' : ''}" ${link(x.id)}>${esc(x.name)}</a>`).join('')}</div>` : '';
+  ON_DATA = null;
   $('#nav').classList.remove('open'); $('#ttl').textContent = sys ? 'Hệ thống' : v.name; $('#main').innerHTML = '<div class="empty">Đang tải…</div>';
   try { const p = (R[v.id] || R['trang-chu'])(v); if (p && p.catch) p.catch(viewErr); } catch (e) { viewErr(e); }
 }
@@ -684,7 +770,13 @@ function openForm({ title, fields, data = {}, onSave, onDelete, extra = '', wide
   d.showModal();
   $('#fcancel').onclick = () => d.close();
   fields.filter(f => f.money).forEach(f => { const i = d.querySelector(`[name="${f.k}"]`), w = d.querySelector(`[data-w="${f.k}"]`);
-    const upd = () => { const n = parseMoney(i.value); i.value = n ? money(n) : ''; if (w) w.textContent = n ? docSo(n) : ''; }; i.oninput = upd; upd(); });
+    // gợi ý nhanh: ô trống thì hiện các mức hay dùng; gõ vài số đầu (vd 5 → 5 triệu, 50 triệu, 500 triệu, 5 tỷ)
+    const sg = document.createElement('div'); sg.className = 'msug'; i.insertAdjacentElement('afterend', sg);
+    const COMMON = [5e7, 1e8, 2e8, 3e8, 5e8, 1e9];
+    const sugg = () => { const n = parseMoney(i.value), list = !n ? COMMON : n < 1e6 ? moneySuggest(n) : [];
+      sg.innerHTML = list.map(x => `<button type="button" data-m="${x}">${x >= 1e9 ? money(x / 1e9) + ' tỷ' : money(x / 1e6) + ' triệu'}</button>`).join(''); };
+    sg.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; i.value = b.dataset.m; upd(); i.focus(); };
+    const upd = () => { const n = parseMoney(i.value); i.value = n ? money(n) : ''; if (w) w.textContent = n ? docSo(n) : ''; sugg(); }; i.oninput = upd; upd(); });
   if (onDelete) $('#fdel').onclick = async () => { if ($('#fdel').dataset.sure) { try { await onDelete(); d.close(); } catch (e) { fail(e); } } else { $('#fdel').dataset.sure = 1; $('#fdel').textContent = 'Bấm lần nữa để xoá'; } };
   $('#ff').onsubmit = async e => { e.preventDefault(); if (!onSave) return d.close(); const out = {};
     fields.forEach(f => { const el = d.querySelector(`[name="${f.k}"]`); if (el) out[f.k] = f.money ? parseMoney(el.value) : el.value.trim(); });
@@ -740,6 +832,7 @@ R['phat-sinh'] = v => {
       $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = () => edit(r.rows[b.dataset.i]));
     } catch (e) { fail(e); }
   };
+  ON_DATA = load;
   const edit = (x = {}) => openForm({ title: x.ID ? 'Sửa phát sinh' : 'Nhập phát sinh TKBĐ', data: x,
     fields: [{ k:'Ngày nhập', type:'date', req:1, def: today() }, { k:'Dạng NX', label:'Dạng', opts:['THU','CHI','Chốt bàn giao'], req:1 }, { k:'Tổng tiền', money:1, req:1, full:1 }],
     onSave: async o => { await api('saveTKBD', { ...o, ID: x.ID }); toast('Đã lưu'); load(); },
@@ -773,12 +866,13 @@ R['qua-tang'] = v => {
       $('#t').querySelectorAll('[data-p]').forEach(b => b.onclick = () => phieu(r.rows[b.dataset.p], load));
     } catch (e) { fail(e); }
   };
+  ON_DATA = load;
   const active = S.ref.programs.find(p => p.active);
   const edit = (x = {}) => openForm({ title: x.ID ? 'Sửa thông tin nhận quà' : 'Khách hàng nhận quà TKBĐ', data: x,
     fields: [{ k:'Tên Khách hàng', req:1, full:1 }, { k:'Sổ sổ thẻ', label:'Số sổ/thẻ', req:1 }, { k:'Ngày gửi', type:'date', req:1, def: today() },
       { k:'Số tiền gửi', money:1, req:1, full:1 }, { k:'Kỳ hạn', opts: S.ref.terms, req:1, def:'12 tháng' }, { k:'Loại quà tặng', opts: S.ref.gifts, req:1 },
       { k:'Tên chương trình', opts: progs, full:1, def: active && active.name }, { k:'Trạng thái', opts:['Đã nhận','Chưa nhận'], def:'Đã nhận' }],
-    onSave: async o => { const id = await api('saveKM', { ...o, ID: x.ID }); toast('Đã lưu'); load(); if (!x.ID) phieu({ ...o, ID: id, 'Tên Khách hàng': o['Tên Khách hàng'].toUpperCase() }, load); },
+    onSave: async o => { const id = await api('saveKM', { ...o, ID: x.ID }); toast('Đã lưu'); load(); if (!x.ID) setTimeout(() => phieu({ ...o, ID: id, 'Tên Khách hàng': o['Tên Khách hàng'].toUpperCase() }, load), 60); },
     onDelete: x.ID && can(v.mod, 'xoa') ? async () => { await api('deleteKM', x.ID); toast('Đã xoá'); load(); } : null });
   let tq; $('#q').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); st.page = 1; load(); }, 300); };
   ['#f1','#f2','#f3','#f4'].forEach((s, i) => $(s).onchange = e => { st[['from','to','gift','status'][i]] = e.target.value; st.page = 1; load(); });
@@ -882,6 +976,7 @@ R['bao-cao'] = () => {
           ${days.map((d, i) => { const rs = rows.filter(r => r.ngay === d); return `<tr><td>${i+1}</td><td>${dmy(d)}</td>${gifts.map(g => `<td class="n">${rs.filter(r => r.qua === g).length || ''}</td>`).join('')}<td class="n"><b>${rs.length}</b></td></tr>`; }).join('')}
           <tr><td colspan="2"><b>Tổng cộng</b></td>${gifts.map(g => `<td class="n"><b>${rows.filter(r => r.qua === g).length}</b></td>`).join('')}<td class="n"><b>${rows.length}</b></td></tr></tbody></table></div>`;
       }
+      ON_DATA = run;
       lastHtml = `<div class="paper">${head}${body}<div class="sig"><div><b>LẬP BIỂU</b><br><br><br>${esc(S.user.Hoten)}</div></div></div>`;
       $('#t').innerHTML = rows.length ? `<div class="stats sm"><div class="stat s-purple"><span>Số khách nhận quà</span><b>${money(rows.length)}</b><small>trong khoảng ngày đã chọn</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(rows.reduce((s, r) => s + r.tien, 0))}</b><small>của khách nhận quà</small></div><div class="stat s-orange"><span>Số loại quà</span><b>${gifts.length}</b><small>đã trao</small></div></div>${lastHtml}` : '<div class="card empty">Không có khách nhận quà trong khoảng ngày này</div>';
     } catch (e) { fail(e); }
@@ -931,7 +1026,8 @@ R['vay-cam-co'] = loanView('camco'); R['vay-huu-tri'] = loanView('huutri');
 
 /* ---- Dashboard ---- */
 async function dashInto() {
-  let data; try { data = S.ref && S.ref.dash ? S.ref.dash : await api('dashboard'); } catch (e) { $('#dash').innerHTML = `<div class="card empty">Không tải được số liệu: ${esc(e.message || e)}</div>`; return; }
+  ON_DATA = dashInto;
+  let data; try { data = !LDB.off ? await api('dashboard') : S.ref && S.ref.dash ? S.ref.dash : await api('dashboard'); } catch (e) { $('#dash').innerHTML = `<div class="card empty">Không tải được số liệu: ${esc(e.message || e)}</div>`; return; }
   const now = new Date(), y = now.getFullYear();
   if (!$('#dash')) return;
   $('#dash').innerHTML = `<div class="stats" id="k"></div><div class="card"><b>Thu và chi tiết kiệm bưu điện theo tháng</b><div class="legend"><span><i style="background:var(--thu)"></i>Thu</span><span><i style="background:var(--chi)"></i>Chi</span></div><div class="fig" id="fig"></div></div>
@@ -1178,6 +1274,7 @@ const Demo = LIVE ? null : (() => {
     changePassword(tok, o, n) { const r = T.DSNV.rows.find(x => 'demo:' + x.MNV === tok); if (!r || r.MK !== o) throw new Error('Mật khẩu hiện tại không đúng'); if (String(n).length < 4) throw new Error('Mật khẩu mới cần ít nhất 4 ký tự'); r.MK = n; return true; },
     logout() { return true; },
     bootstrap(tok) { const r = T.DSNV.rows.find(x => 'demo:' + x.MNV === tok); if (!r) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'); me = user(r); return { me, appUrl: '', phieu: PHIEU, info: { ...DINFO, version: APP_VERSION }, gifts, programs: T.CHUONG_TRINH.rows.map(r => ({ name: r['Tên chương trình'], active: r.Set === 'Có hiệu lực' })), terms: ['1 tháng','3 tháng','6 tháng','9 tháng','12 tháng','13 tháng','18 tháng','24 tháng','36 tháng','Không kỳ hạn'], staff: [] }; },
+    syncData() { const mx = rows => { const h = [...new Set(rows.flatMap(Object.keys))].filter(k => k !== 'Thành chữ'); return { h, n: rows.length, c: h.map(k => rows.map(r => r[k] ?? '')) }; }; return { gen: String(TK.length + KM.length) + JSON.stringify(KM).length, tables: { DATAS_TKBD: mx(TK), TKBD_DATA_KM: mx(KM) } }; },
     listTKBD(_, f) { let r = filt(TK, f, 'Ngày nhập').filter(x => !f.type || x['Dạng NX'] === f.type).sort((a, b) => b['Ngày nhập'].localeCompare(a['Ngày nhập']));
       return { total: r.length, thu: r.filter(x => x['Dạng NX'] === 'THU').reduce((s, x) => s + x['Tổng tiền'], 0), chi: r.filter(x => x['Dạng NX'] === 'CHI').reduce((s, x) => s + x['Tổng tiền'], 0), rows: pg(r, f) }; },
     saveTKBD(_, rec) { const amt = parseMoney(rec['Tổng tiền']); const o = rec.ID && TK.find(x => x.ID === rec.ID) || (TK.push({ ID: id(), 'Dấu thời gian': today(), 'Tên đăng nhập': (me ? me.MNV + ' - ' + me.Hoten : '') }), TK[TK.length - 1]);
