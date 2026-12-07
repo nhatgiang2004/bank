@@ -155,7 +155,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .paper{background:#fff;color:#000;padding:28px 34px;font:15px/1.7 "Times New Roman",serif;border:1px solid var(--line)}
 .paper .c{text-align:center}.paper h4{text-align:center;font-size:19px;margin:14px 0}.paper table{font-size:13px}.paper th,.paper td{border:1px solid #444;padding:4px 6px;color:#000;background:#fff;position:static}
 .paper .sig{display:flex;justify-content:flex-end;text-align:center;margin-top:20px}
-@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;inset:0}.paper{border:0}}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;position:static}#printArea .paper{border:0;box-shadow:none;aspect-ratio:auto;max-width:none;overflow:visible}body{background:#fff}}
 #printArea{display:none}
 .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
 .theme{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px;background:var(--card);box-shadow:var(--sh1)}
@@ -180,6 +180,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .mx td,.mx th{padding:6px 8px;text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--brand)}.mx input:not([type]){min-height:36px;padding:6px 8px}
 .mx input:disabled{opacity:.3}.role{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--tint);border:1px solid var(--tint2);font-size:13px}
 .tabbar{display:none}
+.a5l{background:var(--trk);padding:12px;border-radius:10px}.a5l .paper{aspect-ratio:210/148;max-width:794px;margin:0 auto;padding:26px 38px;font-size:15px!important;line-height:1.6;overflow:hidden;box-shadow:var(--sh2)}.a5l .paper h4{margin:8px 0}
 .spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 /* Thanh lọc gọn một hàng (Quà tặng) */
 .bar.tb{align-items:center;gap:8px;padding:10px 12px}
@@ -275,8 +276,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.8.4'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.8.5'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.8.5', '07/12/2026', 'Phiếu nhận quà in khổ A5 nằm ngang, xem trước đúng tỉ lệ khổ giấy'],
   ['1.8.4', '07/12/2026', 'Đăng nhập lạc quan: máy đã từng đăng nhập (có Ghi nhớ) vào app ngay, xác thực chạy song song; đánh thức máy chủ khi mở màn đăng nhập; nút Kiểm tra máy chủ đo tốc độ'],
   ['1.8.3', '07/12/2026', 'Phối thẻ số liệu nhiều màu cho Phát sinh, Quà tặng, Báo cáo; đăng nhập nhanh hơn (số liệu Trang chủ tải sau)'],
   ['1.8.2', '07/12/2026', 'Màn Quà tặng TKBĐ gọn hơn: bộ lọc một hàng, bảng gộp cột, nút in/sửa dạng biểu tượng'],
@@ -791,7 +793,7 @@ function renderPhieu(t, x) { const v = fillVals(x);
     <div style="text-align:left;min-width:auto">${lg}${dv}</div><div class="c" style="line-height:1.5;min-width:auto">${qh}</div><div></div></div><h4>${tplText(t.tieude, v)}</h4>
     <p class="pb">${tplText(t.noidung, v)}</p><div style="display:flex;justify-content:space-between;margin-top:20px">${sigBlock(t.kyten_trai, v)}${sigBlock(t.kyten_phai, v)}</div></div>`; }
 function phieu(x, after) {
-  printPreview('Phiếu nhận quà', renderPhieu(tplOf(), x), x.ID ? async () => { await api('markPrinted', x.ID); after && after(); } : null);
+  printPreview('Phiếu nhận quà', renderPhieu(tplOf(), x), x.ID ? async () => { await api('markPrinted', x.ID); after && after(); } : null, 'a5l');
 }
 
 /* ---- Mẫu phiếu nhận quà (Hệ thống) ---- */
@@ -827,9 +829,12 @@ R['mau-phieu'] = v => {
   $('#tsave').onclick = async () => { const tpl = read(); $('#tsave').disabled = true;
     try { await api('saveReceiptTemplate', tpl); S.ref.phieu = tpl; store.set(refKey(), S.ref); toast('Đã lưu mẫu phiếu'); } catch (e) { fail(e); } $('#tsave').disabled = false; };
 };
-function printPreview(title, html, onPrinted) {
+/* page: '' (A4 dọc mặc định) hoặc 'a5l' (A5 nằm ngang, dùng cho phiếu nhận quà) */
+function printPreview(title, html, onPrinted, page) {
   const d = $('#dlg'); d.style.width = 'min(900px,96vw)';
-  d.innerHTML = `<form method="dialog" style="padding:16px"><h3>${esc(title)}</h3><div style="max-height:65vh;overflow:auto">${html}</div>
+  let pg = document.getElementById('pgsz'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgsz'; document.head.appendChild(pg); }
+  pg.textContent = page === 'a5l' ? '@page{size:A5 landscape;margin:7mm 10mm}@media print{#printArea .paper{padding:0;font-size:15px!important;line-height:1.6}#printArea .paper h4{margin:8px 0}}' : '@page{size:A4 portrait;margin:12mm}';
+  d.innerHTML = `<form method="dialog" style="padding:16px"><h3>${esc(title)}${page === 'a5l' ? ' <span class="tag t-x">Khổ A5 ngang</span>' : ''}</h3><div style="max-height:65vh;overflow:auto">${page === 'a5l' ? `<div class="a5l">${html}</div>` : html}</div>
     <div class="btns"><button type="button" class="ghost" id="pc">Đóng</button><button type="button" id="pp">In</button></div></form>`;
   d.showModal(); $('#pc').onclick = () => d.close();
   $('#pp').onclick = async () => { $('#printArea').innerHTML = html; $('#printArea').style.display = 'block';
