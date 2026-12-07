@@ -211,8 +211,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.6.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.6.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.6.4', '07/12/2026', 'Bỏ Truy cập nhanh ở Trang chủ; Phát sinh TKBĐ và Quà tặng TKBĐ mặc định lọc theo tháng hiện tại'],
   ['1.6.3', '07/12/2026', 'Báo lỗi kết nối cụ thể hơn; kiểm tra máy chủ bằng <link /exec>?fn=ping'],
   ['1.6.2', '07/12/2026', 'Không cần dán Index.html vào Apps Script nữa: link /exec tự chuyển sang giao diện GitHub Pages'],
   ['1.6.1', '07/12/2026', 'Báo rõ khi trình duyệt quá cũ không chạy được app thay vì đứng ở Đang tải…; hiện địa chỉ trang trong khung lỗi'],
@@ -237,6 +238,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today = () => ymd(new Date());
 const monthStart = () => { const d = new Date(); return ymd(new Date(d.getFullYear(), d.getMonth(), 1)); };
+const monthEnd = () => { const d = new Date(); return ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
 const parseMoney = s => Number(String(s || '').replace(/[^\d]/g, '')) || 0;
 
 function docSo(n) {
@@ -508,13 +510,13 @@ R['trang-chu'] = () => {
   const dash = can('DASHBOARD');
   $('#main').innerHTML = `<div class="hero"><div><small>Xin chào,</small><h2>${esc(S.user.Hoten)}</h2><small>${esc(S.user.Phong || '')}${S.user.Phong ? ' · ' : ''}${esc(S.user.role || '')} · hôm nay ${dmy(today())}</small></div>
     ${dash ? `<label class="per">Kỳ xem số liệu<select id="per"><option value="m">Tháng này</option><option value="q">3 tháng gần nhất</option><option value="y" selected>Năm ${new Date().getFullYear()}</option><option value="a">Toàn bộ</option></select></label>` : ''}</div>
-    ${dash ? '<div id="dash"><div class="empty">Đang tải số liệu…</div></div>' : ''}<h2>Truy cập nhanh</h2><div class="tiles">${allowed.map(v => `<a class="tile" ${link(v.id)}><i>${svg(v.icon)}</i><span>${esc(v.name)}<small>${esc(v.sysTile ? 'Nhân viên, danh mục, lãi suất, mẫu phiếu' : DESC[v.id] || '')}</small></span></a>`).join('')}</div>`;
+    ${dash ? '<div id="dash"><div class="empty">Đang tải số liệu…</div></div>' : ''}${dash ? '' : '<div class="card empty" style="margin-top:16px">Chọn chức năng ở menu bên trái để bắt đầu.</div>'}`;
   if (dash) return dashInto();
 };
 
 /* ---- Phát sinh TKBĐ ---- */
 R['phat-sinh'] = v => {
-  const st = { from: monthStart(), to: today(), type: '', q: '', page: 1, size: 50 };
+  const st = { from: monthStart(), to: monthEnd(), type: '', q: '', page: 1, size: 50 };
   $('#main').innerHTML = `<div class="bar">
     <label>Từ ngày<input type="date" id="f1" value="${st.from}"></label><label>Đến ngày<input type="date" id="f2" value="${st.to}"></label>
     <label>Dạng<select id="f3"><option value="">Tất cả</option><option>THU</option><option>CHI</option><option>Chốt bàn giao</option></select></label>
@@ -540,10 +542,10 @@ R['phat-sinh'] = v => {
 
 /* ---- Quà tặng TKBĐ ---- */
 R['qua-tang'] = v => {
-  const st = { from: '', to: '', q: '', gift: '', status: '', program: '', page: 1, size: 50 };
+  const st = { from: monthStart(), to: monthEnd(), q: '', gift: '', status: '', program: '', page: 1, size: 50 };
   const progs = S.ref.programs.map(p => p.name);
   $('#main').innerHTML = `<div class="bar"><label class="grow">Tìm tên khách / số sổ<input id="q" type="search" placeholder="VD: Nguyễn Văn A hoặc 0125…"></label>
-    <label>Gửi từ ngày<input type="date" id="f1"></label><label>Đến ngày<input type="date" id="f2"></label>
+    <label>Gửi từ ngày<input type="date" id="f1" value="${st.from}"></label><label>Đến ngày<input type="date" id="f2" value="${st.to}"></label>
     <label>Quà tặng<select id="f3"><option value="">Tất cả</option>${S.ref.gifts.map(g => `<option>${esc(g)}</option>`).join('')}</select></label>
     <label>Trạng thái<select id="f4"><option value="">Tất cả</option><option>Đã nhận</option><option>Chưa nhận</option></select></label>
     ${can(v.mod, 'them') ? '<button id="add">+ Khách nhận quà</button>' : ''}</div><div id="t"></div>`;
