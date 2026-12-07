@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.5.1';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.6.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -40,6 +40,28 @@ function doGet() {
     .setTitle('Dịch vụ Tiết kiệm - BĐ Thiệu Hoá')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+// ===== API JSON cho bản chạy trên GitHub Pages =====
+// Trang https://<tài khoản>.github.io/bank gửi POST {fn, args} tới link /exec này; mọi hàm vẫn tự kiểm tra token và quyền như khi chạy trong Apps Script.
+const API_FNS = ['login', 'logout', 'changePassword', 'ping', 'bootstrap', 'listTable', 'saveTable', 'deleteTable', 'listTKBD', 'saveTKBD', 'deleteTKBD',
+  'listKM', 'saveKM', 'markPrinted', 'deleteKM', 'reportGifts', 'dashboard', 'listLoans', 'getLoan', 'saveLoan', 'deleteLoan', 'getImage', 'docSo',
+  'getRates', 'saveRates', 'readRatesImage', 'saveReceiptTemplate', 'publicInfo', 'saveAppInfo'];
+const API_MAP_ = () => ({ login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
+  listKM, saveKM, markPrinted, deleteKM, reportGifts, dashboard, listLoans, getLoan, saveLoan, deleteLoan, getImage, docSo,
+  getRates, saveRates, readRatesImage, saveReceiptTemplate, publicInfo, saveAppInfo });
+function doPost(e) {
+  let out;
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = String(body.fn || ''), args = Array.isArray(body.args) ? body.args : [];
+    if (API_FNS.indexOf(fn) < 0) throw new Error('Hàm không hợp lệ: ' + fn);
+    out = { ok: true, data: API_MAP_()[fn].apply(null, args) };
+    if (fn === 'bootstrap' && out.data) out.data.appUrl = '';   // bản GitHub Pages tự dùng địa chỉ của chính nó
+  } catch (err) {
+    out = { ok: false, error: (err && err.message) || String(err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 // ===== TIỆN ÍCH =====

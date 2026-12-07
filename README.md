@@ -9,9 +9,11 @@ Web app thay cho AppSheet **THIEUHOA-NGANHANG**, dùng chung Google Sheet dữ l
 | Đường dẫn | Nội dung |
 |---|---|
 | `apps-script/Code.gs` | Backend: đăng nhập, phân quyền, đọc/ghi các sheet, lưu ảnh hồ sơ vay vào Drive |
-| `apps-script/Index.html` | Giao diện (một file). Chạy trên Apps Script thì dùng dữ liệu thật; mở ngoài Apps Script thì tự chuyển sang dữ liệu mẫu |
+| `apps-script/Index.html` | Giao diện (một file). Chạy trên Apps Script hoặc GitHub Pages (khi đã khai báo link /exec) thì dùng dữ liệu thật; chưa khai báo thì chạy dữ liệu mẫu |
 | `apps-script/appsscript.json` | Cấu hình dự án Apps Script (múi giờ VN, web app) |
-| `index.html` | Bản sao giao diện cho GitHub Pages (bản xem thử) |
+| `index.html` | Bản sao giao diện cho GitHub Pages, tự đồng bộ từ `apps-script/Index.html` |
+| `config.js` | Link web app `/exec` để GitHub Pages dùng dữ liệu thật |
+| `.github/workflows/sync-pages.yml` | Tự chép Index.html ra index.html khi đẩy code |
 | `.github/workflows/deploy-apps-script.yml` | Tự đẩy code lên Apps Script khi có secrets |
 
 ## Cách 1: cài thủ công (khoảng 5 phút)
@@ -36,6 +38,19 @@ Khi sửa mã sau này: **Triển khai → Quản lý các lần triển khai �
 
 - Máy tính: cài Node.js, chạy `npm i -g @google/clasp@2.4.2`, `clasp login`, chép `.clasp.json.example` thành `.clasp.json` và điền `scriptId` (Cài đặt dự án → Mã tập lệnh), rồi `clasp push`.
 - Tự động: trong GitHub repo vào **Settings → Secrets and variables → Actions**, thêm `CLASPRC_JSON` (nội dung file `~/.clasprc.json` sau khi `clasp login`), `SCRIPT_ID`, và tuỳ chọn `DEPLOYMENT_ID` (mã lần triển khai web app). Mỗi lần push thay đổi trong `apps-script/` lên `main`, workflow sẽ đẩy code và cập nhật web app. Chưa khai báo secrets thì workflow tự bỏ qua.
+
+## Chạy trên GitHub Pages với dữ liệu thật
+
+Trang https://nhatgiang2004.github.io/bank/ dùng chung giao diện với Apps Script. Khi mở ngoài Apps Script, trang gọi Code.gs qua link web app `/exec` (hàm `doPost`), nên dữ liệu vẫn đọc ghi thẳng vào Google Sheet và vẫn đăng nhập bằng tài khoản trong DSNV.
+
+Làm một lần:
+1. Trong Apps Script, dán Code.gs bản mới (có `doPost`), vào **Triển khai > Quản lý bản triển khai > bút chì > Phiên bản mới > Triển khai**. Bản triển khai phải đặt *Thực thi với tư cách: Tôi* và *Người có quyền truy cập: Bất kỳ ai*.
+2. Chép **URL ứng dụng web** (kết thúc bằng `/exec`).
+3. Trên GitHub mở file `config.js`, bấm bút chì, dán link vào `window.LPB_API = '…'`, rồi **Commit changes**. Sau khoảng 1 phút, trang GitHub Pages dùng dữ liệu thật cho mọi người.
+
+Cách khác không cần sửa file: gửi cho nhân viên link `https://nhatgiang2004.github.io/bank/?api=<link /exec>` (trình duyệt nhớ link này), hoặc bấm **Kết nối dữ liệu thật** ở màn hình đăng nhập rồi dán link.
+
+Tự động: mỗi lần `apps-script/Index.html` thay đổi trên nhánh main, workflow **Sync GitHub Pages** chép nó ra `index.html` ở gốc nên trang Pages luôn chạy bản mới nhất. Riêng Code.gs vẫn phải dán vào Apps Script và triển khai Phiên bản mới (hoặc dùng workflow clasp ở Cách 2). Nếu Code.gs đổi mà chưa triển khai lại, trang sẽ báo rõ là máy chủ đang chạy bản cũ.
 
 ## Đăng nhập và phân quyền
 

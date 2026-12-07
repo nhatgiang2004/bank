@@ -1,0 +1,26 @@
+# Mỗi khi apps-script/Index.html thay đổi trên main, chép sang index.html ở gốc để GitHub Pages chạy bản mới nhất.
+name: Sync GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/Index.html']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chép Index.html ra index.html
+        run: |
+          if cmp -s apps-script/Index.html index.html; then echo "index.html đã khớp"; exit 0; fi
+          cp apps-script/Index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Đồng bộ index.html cho GitHub Pages"
+          git push

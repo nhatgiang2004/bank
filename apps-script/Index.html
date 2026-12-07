@@ -203,8 +203,9 @@ window.__lpbWatch = setTimeout(function () {
 <script>
 {
 /* ================= HẠ TẦNG ================= */
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.6.0';
 const CHANGELOG = [
+  ['1.6.0', '07/12/2026', 'Chạy được trên GitHub Pages với dữ liệu thật: gọi Code.gs qua link /exec (doPost), khai báo link trong config.js'],
   ['1.5.1', '06/12/2026', 'Sửa lưu Cấu hình chung: tự nén logo tải lên cho vừa ô Google Sheet, báo lỗi ngay cạnh nút Lưu'],
   ['1.5.0', '06/12/2026', 'Giao diện mới: menu sáng, đăng nhập hai cột; Dashboard gộp vào Trang chủ với thẻ số liệu nhiều màu; logo riêng cho phiếu nhận quà; bỏ ngày in ở góc trên phải phiếu, quốc hiệu nằm cùng hàng với logo'],
   ['1.4.1', '06/12/2026', 'Hết cảnh đứng ở "Đang tải…": giới hạn thời gian chờ máy chủ, báo lỗi rõ ràng kèm nút Tải lại/Xoá phiên'],
@@ -262,8 +263,49 @@ function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); docume
 applyTheme(INFO.theme);
 
 const API_TIMEOUT = { readRatesImage: 150000, saveLoan: 120000, bootstrap: 60000 };
+/* Chạy ngoài Apps Script (GitHub Pages): gọi link web app /exec qua fetch. Link lấy từ ?api=…, file config.js, hoặc ô "Kết nối dữ liệu thật" */
+let API_URL = '';
+const DEMO = () => !LIVE && !API_URL;
+const okExec = u => /^https:\/\/script\.google(usercontent)?\.com\/.+\/exec\/?$/.test(String(u || '').trim());
+function loadApiConfig() { return new Promise(done => {
+  const q = new URLSearchParams(location.search).get('api');
+  if (q && okExec(q)) { store.set('lpb_api', q.trim()); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
+  let fin = false;
+  const finish = () => { if (fin) return; fin = true; const cfg = String(window.LPB_API || '').trim(), mine = store.get('lpb_api') || '';
+    const next = (q && okExec(q)) ? q.trim() : okExec(cfg) ? cfg : okExec(mine) ? mine : '';
+    if (next !== (store.get('lpb_api_used') || '')) { store.del('lpb_s'); S.token = null; S.user = null; store.set('lpb_api_used', next); }
+    API_URL = next; done(); };
+  if (location.protocol !== 'https:' && location.protocol !== 'http:') return finish();
+  const sc = document.createElement('script'); sc.src = 'config.js?t=' + Date.now(); sc.onload = finish; sc.onerror = finish; setTimeout(finish, 4000); document.head.appendChild(sc);
+}); }
+function apiConnectDlg() { const d = $('#dlg'); d.style.width = 'min(560px,94vw)';
+  d.innerHTML = `<form method="dialog"><h3>Kết nối dữ liệu thật</h3>
+    <p class="hint" style="margin:0">Dán link web app Apps Script (kết thúc bằng <b>/exec</b>). Link này lưu trên trình duyệt này. Người quản trị có thể ghi sẵn vào file <b>config.js</b> trên GitHub để mọi người không phải nhập.</p>
+    <label class="hint">Link /exec<input id="ap_u" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(store.get('lpb_api') || API_URL)}"></label>
+    <div class="hint" id="ap_m" role="status"></div>
+    <div class="btns">${store.get('lpb_api') ? '<button type="button" class="ghost" id="ap_x" style="margin-right:auto">Bỏ kết nối</button>' : ''}<button type="button" class="ghost" id="ap_c">Đóng</button><button type="button" id="ap_s">Kiểm tra và lưu</button></div></form>`;
+  d.showModal(); $('#ap_c').onclick = () => d.close();
+  if ($('#ap_x')) $('#ap_x').onclick = () => { store.del('lpb_api'); location.reload(); };
+  $('#ap_s').onclick = async () => { const u = $('#ap_u').value.trim(), m = $('#ap_m');
+    if (!okExec(u)) { m.style.color = 'var(--bad)'; m.textContent = 'Link chưa đúng. Link phải dạng https://script.google.com/macros/s/…/exec'; return; }
+    m.style.color = ''; m.textContent = 'Đang kiểm tra…'; const old = API_URL; API_URL = u;
+    try { const r = await api('ping'); store.set('lpb_api', u); m.textContent = 'Kết nối được máy chủ phiên bản ' + r.version; setTimeout(() => location.reload(), 600); }
+    catch (e) { API_URL = old; m.style.color = 'var(--bad)'; m.textContent = 'Chưa kết nối được: ' + ((e && e.message) || e); } };
+}
+async function remote(fn, args) {
+  const ms = API_TIMEOUT[fn] || 45000, ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => ctl && ctl.abort(), ms);
+  let r;
+  try { r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl ? ctl.signal : undefined }); }
+  catch (e) { throw new Error(e && e.name === 'AbortError' ? `Máy chủ không phản hồi sau ${ms / 1000} giây (${fn}). Hãy thử lại.` : 'Không kết nối được máy chủ Apps Script. Kiểm tra mạng, link /exec và bản triển khai đặt "Bất kỳ ai" được truy cập.'); }
+  finally { clearTimeout(t); }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('Máy chủ trả về không phải dữ liệu JSON. Code.gs cần bản ' + APP_VERSION + ' (có hàm doPost) và triển khai Phiên bản mới.'); }
+  if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ');
+  return j.data;
+}
 function api(fn, ...args) {
   const withTok = fn === 'login' || fn === 'publicInfo' || fn === 'ping' ? args : [S.token, ...args];
+  if (!LIVE && API_URL) return remote(fn, withTok);
   if (LIVE) return new Promise((res, rej) => {
     let done = false;
     const ms = API_TIMEOUT[fn] || 45000;
@@ -337,12 +379,14 @@ function renderLogin() {
       <label class="f">Mật khẩu${pwField('lp', 'current-password')}</label>
       <label class="chk"><input type="checkbox" id="lr">Ghi nhớ đăng nhập (30 ngày)</label>
       <button id="lb">Đăng nhập</button>
-      ${LIVE ? '' : '<div class="demo"><b>Bản xem thử, dữ liệu mẫu</b>: tài khoản thật chỉ đăng nhập trên link web app Apps Script. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b></div>'}
+      ${DEMO() ? '<div class="demo"><b>Bản xem thử, dữ liệu mẫu</b>. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b>. <a href="#" id="apc">Kết nối dữ liệu thật</a></div>' : ''}
+      ${!LIVE && API_URL ? '<div class="foot">Dữ liệu thật qua Google Apps Script · <a href="#" id="apc">Đổi kết nối</a></div>' : ''}
       <div class="foot">Phiên bản ${APP_VERSION}</div>
     </form></section></div>`;
   bindPw($('#lf'));
   const last = store.get('lpb_u'); if (last) { $('#lu').value = last; $('#lr').checked = true; }
-  if (!LIVE && !last) { $('#lu').value = 'NV0001'; $('#lp').value = 'demo'; }
+  if (DEMO() && !last) { $('#lu').value = 'NV0001'; $('#lp').value = 'demo'; }
+  if ($('#apc')) $('#apc').onclick = e => { e.preventDefault(); apiConnectDlg(); };
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true; const rem = $('#lr').checked;
     try { const r = await api('login', $('#lu').value, $('#lp').value, rem); S.token = r.token; S.user = r.user;
       if (rem) store.set('lpb_u', $('#lu').value.trim()); else store.del('lpb_u'); save(); await boot(); }
@@ -381,7 +425,7 @@ async function boot_() {
   $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>${navH}
     <div class="navfoot"><div class="me"><span class="av">${esc(initials(S.user.Hoten))}</span><div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
     <a href="#" id="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></div></nav>
-    <div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${LIVE ? '' : ' · bản xem thử'}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div></div>`;
+    <div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div></div>`;
   $('#out').onclick = e => { e.preventDefault(); logout(); };
   $('#acc').onclick = e => { e.preventDefault(); account(); };
   $('#ver').onclick = e => { e.preventDefault(); versionDlg(); };
@@ -572,7 +616,7 @@ function printPreview(title, html, onPrinted) {
   d.showModal(); $('#pc').onclick = () => d.close();
   $('#pp').onclick = async () => { $('#printArea').innerHTML = html; $('#printArea').style.display = 'block';
     try { window.print(); } catch (e) {} $('#printArea').style.display = 'none';
-    if (!LIVE) toast('Bản xem thử không in được; khi chạy trên Google Apps Script nút này sẽ mở hộp thoại in');
+    if (DEMO()) toast('Bản xem thử không in được; khi chạy trên Google Apps Script nút này sẽ mở hộp thoại in');
     if (onPrinted) { try { await onPrinted(); } catch (e) {} } };
 }
 
@@ -931,7 +975,7 @@ const Demo = LIVE ? null : (() => {
 document.title = appName();
 window.addEventListener('unhandledrejection', ev => { const m = (ev.reason && ev.reason.message) || String(ev.reason); if (!S.ref) showFatal(m); else toast(m, 1); });
 window.addEventListener('error', ev => { if (!S.ref && ev.message) showFatal(ev.message); });
-if (S.token && S.user) boot(); else { renderLogin(); api('publicInfo').then(i => { const changed = JSON.stringify(i) !== JSON.stringify(INFO); setInfo(i); if (changed && !S.token) renderLogin(); }).catch(() => {}); }
+(LIVE ? Promise.resolve() : loadApiConfig()).then(() => { if (S.token && S.user) boot(); else { renderLogin(); api('publicInfo').then(i => { const changed = JSON.stringify(i) !== JSON.stringify(INFO); setInfo(i); if (changed && !S.token) renderLogin(); }).catch(() => {}); } });
 }
 </script>
 </body>
