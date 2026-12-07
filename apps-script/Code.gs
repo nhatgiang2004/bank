@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.8.4';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.8.7';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -76,7 +76,7 @@ const API_MAP_ = () => ({ warm, login, logout, changePassword, ping, bootstrap, 
   getRates, saveRates, readRatesImage, saveReceiptTemplate, publicInfo, saveAppInfo });
 let API_MODE_ = false;
 function doPost(e) {
-  let out; API_MODE_ = true;
+  let out; API_MODE_ = true; const t0 = Date.now();
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(body.fn || ''), args = Array.isArray(body.args) ? body.args : [];
@@ -86,6 +86,7 @@ function doPost(e) {
   } catch (err) {
     out = { ok: false, error: (err && err.message) || String(err) };
   }
+  out.ms = Date.now() - t0;   // thời gian máy chủ xử lý, để giao diện đo tốc độ
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 

@@ -278,8 +278,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.8.6'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.8.7'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.8.7', '07/12/2026', 'Đo tốc độ từng lệnh gọi máy chủ (bấm Phiên bản ở cuối menu); tải sẵn dữ liệu sau khi Trang chủ xong để không tranh nhau'],
   ['1.8.6', '07/12/2026', 'Khung đỏ nổi bật báo Admin khi cần copy lại Code.gs, có nút Copy Code.gs mới (tự so với bản trên GitHub)'],
   ['1.8.5', '07/12/2026', 'Phiếu nhận quà in khổ A5 nằm ngang, xem trước đúng tỉ lệ khổ giấy'],
   ['1.8.4', '07/12/2026', 'Đăng nhập lạc quan: máy đã từng đăng nhập (có Ghi nhớ) vào app ngay, xác thực chạy song song; đánh thức máy chủ khi mở màn đăng nhập; nút Kiểm tra máy chủ đo tốc độ'],
@@ -397,8 +398,10 @@ function apiConnectDlg() { const d = $('#dlg'); d.style.width = 'min(560px,94vw)
     try { const r = await api('ping'); store.set('lpb_api', u); m.textContent = 'Kết nối được máy chủ phiên bản ' + r.version; setTimeout(() => location.reload(), 600); }
     catch (e) { API_URL = old; m.style.color = 'var(--bad)'; m.textContent = 'Chưa kết nối được: ' + ((e && e.message) || e); } };
 }
+/* Nhật ký thời gian gọi máy chủ (xem ở Phiên bản > Tốc độ): tổng thời gian và thời gian máy chủ tự xử lý */
+const PERF = [];
 async function remote(fn, args) {
-  const ms = API_TIMEOUT[fn] || 45000, ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t0 = performance.now(), ms = API_TIMEOUT[fn] || 45000, ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const t = setTimeout(() => ctl && ctl.abort(), ms);
   let r;
   try { r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: ctl ? ctl.signal : undefined }); }
@@ -410,6 +413,7 @@ async function remote(fn, args) {
       : `Link /exec chưa chạy Code.gs bản mới (có doPost), hoặc chưa cấp quyền. Trong Apps Script: dán Code.gs bản ${APP_VERSION}, bấm Lưu, chạy hàm kiemTra một lần để cấp quyền, rồi Triển khai > Quản lý bản triển khai > bút chì > Phiên bản mới > Triển khai.`); }
   finally { clearTimeout(t); }
   let j; try { j = await r.json(); } catch (e) { throw new Error('Máy chủ trả về không phải dữ liệu JSON. Code.gs cần bản ' + APP_VERSION + ' (có hàm doPost) và triển khai Phiên bản mới.'); }
+  PERF.push({ fn, ms: Math.round(performance.now() - t0), srv: j.ms, at: new Date() }); if (PERF.length > 40) PERF.shift();
   if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ');
   return j.data;
 }
@@ -517,9 +521,9 @@ function renderLogin() {
   if ($('#apc')) $('#apc').onclick = e => { e.preventDefault(); apiConnectDlg(); };
   if ($('#diag')) $('#diag').onclick = async e => { e.preventDefault(); const o = $('#diagOut'); o.textContent = 'Đang đo…';
     const time = async (fn, ...a) => { const t = performance.now(); try { const r = await api_(fn, ...a); return { ms: Math.round(performance.now() - t), r }; } catch (er) { return { ms: Math.round(performance.now() - t), err: (er && er.message) || String(er) }; } };
-    const a = await time('ping'), b = await time('ping'), c = await time('warm');
+    const a = await time('ping'), b = await time('ping'), c = await time('warm'), d2 = await time('warm');
     o.innerHTML = a.err ? 'Không gọi được máy chủ: ' + esc(a.err)
-      : `Máy chủ Code.gs bản <b>${esc(a.r && a.r.version || '?')}</b> · lần gọi đầu ${a.ms} ms · lần sau ${b.ms} ms · nạp dữ liệu ${c.err ? 'chưa hỗ trợ (Code.gs cũ)' : c.ms + ' ms (máy chủ ' + c.r.ms + ' ms)'}`; };
+      : `Máy chủ Code.gs bản <b>${esc(a.r && a.r.version || '?')}</b> · lần gọi đầu ${a.ms} ms · lần sau ${b.ms} ms · nạp dữ liệu ${c.err ? 'chưa hỗ trợ (Code.gs cũ)' : c.ms + ' ms (máy chủ ' + c.r.ms + ' ms), lần 2 ' + d2.ms + ' ms (máy chủ ' + (d2.r ? d2.r.ms : '?') + ' ms)'}`; };
   $('#lf').onsubmit = async e => { e.preventDefault(); $('#lb').disabled = true; $('#lb').innerHTML = '<span class="spin"></span>Đang đăng nhập…'; const rem = $('#lr').checked;
     const uname = $('#lu').value.trim(), umap = store.get('lpb_umap') || {}, known = umap[uname.toLowerCase()];
     const cached = known && store.get('lpb_ref_' + known);
@@ -603,7 +607,7 @@ function shell_() {
   }
   else route();
   showUpdates();
-  setTimeout(prefetch_, 300);
+  setTimeout(prefetch_, 4000);   // để Trang chủ tải trước, tránh nhiều lệnh nặng cùng lúc
 }
 /* Tải sẵn ở nền dữ liệu tháng này của Phát sinh và Quà tặng để bấm menu là hiện ngay (cùng tham số với màn hình) */
 function prefetch_() {
@@ -1053,7 +1057,9 @@ function shrinkLogo(file) { return new Promise((res, rej) => { const img = new I
   rej(new Error('Ảnh logo quá lớn, hãy chọn ảnh khác hoặc dán link ảnh')); };
   img.onerror = () => rej(new Error('Không đọc được file ảnh này')); img.src = URL.createObjectURL(file); }); }
 function versionDlg() { const d = $('#dlg'); d.style.width = 'min(560px,94vw)';
-  d.innerHTML = `<form method="dialog" style="padding:20px;display:grid;gap:10px"><h3>${esc(appName())} · phiên bản ${APP_VERSION}</h3><ul style="margin:0;padding-left:18px">${CHANGELOG.map(([n, dt, t]) => `<li><b>${n}</b> <span class="hint">(${dt})</span> ${esc(t)}</li>`).join('')}</ul><div class="btns"><button>Đóng</button></div></form>`; d.showModal(); }
+  d.innerHTML = `<form method="dialog" style="padding:20px;display:grid;gap:10px"><h3>${esc(appName())} · phiên bản ${APP_VERSION}</h3>${PERF.length ? `<div><b>Tốc độ gọi máy chủ gần đây</b><div class="hint">Tổng = thời gian chờ thực tế; Máy chủ = thời gian Code.gs tự xử lý. Chênh lệch lớn là do mạng hoặc Google khởi động máy chủ.</div>
+    <div class="tbl" style="margin-top:6px;max-height:220px;overflow:auto"><table><thead><tr><th>Lệnh</th><th class="n">Tổng (ms)</th><th class="n">Máy chủ (ms)</th></tr></thead><tbody>${PERF.slice().reverse().map(x => `<tr><td>${esc(x.fn)}</td><td class="n">${x.ms}</td><td class="n">${x.srv == null ? '–' : x.srv}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+    <details><summary>Các phiên bản</summary><ul style="margin:6px 0 0;padding-left:18px">${CHANGELOG.map(([n, dt, t]) => `<li><b>${n}</b> <span class="hint">(${dt})</span> ${esc(t)}</li>`).join('')}</ul></details><div class="btns"><button>Đóng</button></div></form>`; d.showModal(); }
 function account() {
   const u = S.user, d = $('#dlg'); d.style.width = 'min(720px,96vw)';
   d.innerHTML = `<form method="dialog" id="af"><h3>${esc(u.Hoten)} · ${esc(u.MNV)}</h3>
