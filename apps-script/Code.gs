@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.11.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.13.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -87,7 +87,7 @@ function doPost(e) {
     // thao tác ghi: gửi kèm luôn dữ liệu mới để trình duyệt cập nhật bản sao tại chỗ mà không phải gọi thêm
     // chỉ gửi về các dòng vừa đổi nếu trình duyệt đang giữ đúng bản trước khi ghi; nếu không thì gửi lại toàn bộ
     if (body.sync && args[0]) { try { const pt = PATCHES_.filter(x => x.t === 'DATAS_TKBD' || x.t === 'TKBD_DATA_KM');
-      out.sync = body.have && body.have === before ? { gen: gen_(), patch: pt } : syncData(args[0], ''); } catch (e2) {} }
+      const P = auth_(args[0]); out.sync = body.have && body.have === ugen_(P, before) ? { gen: ugen_(P, gen_()), patch: pt } : syncData(args[0], ''); } catch (e2) {} }
   } catch (err) {
     out = { ok: false, error: (err && err.message) || String(err) };
   }
@@ -403,6 +403,10 @@ function own_(p, row, field) {
   const v = String(row[field] || '');
   if (v.indexOf(p.MNV) !== 0 && v !== p.Hoten) throw new Error('Nhân viên chỉ được sửa/xoá bản ghi do chính mình nhập');
 }
+/** Phân quyền xem: Admin xem tất cả; tài khoản khác chỉ xem bản ghi do chính mình nhập. */
+function isMine_(p, v) { if (p.admin) return true; v = String(v || ''); return (!!p.MNV && v.indexOf(p.MNV) === 0) || (!!p.Hoten && v === p.Hoten); }
+const OWNER_COL_ = { DATAS_TKBD: 'Tên đăng nhập', TKBD_DATA_KM: 'Tên đăng nhập' };
+function ugen_(p, g) { return p.admin ? g : g + '|' + p.MNV; }   // thế hệ dữ liệu riêng từng nhân viên (dữ liệu đã lọc khác nhau)
 function findRow_(name, id) { return readTable_(name, 'ID').rows.find(r => sameKey_(r.ID, id)); }
 
 function changePassword(token, oldPass, newPass) {
@@ -514,10 +518,11 @@ function deleteTable(token, name, key) {
 
 // ===== PHÁT SINH TKBD (thu/chi) =====
 function listTKBD(token, f) {
-  auth_(token, 'PHÁT SINH TKBD');
+  const me = auth_(token, 'PHÁT SINH TKBD');
   f = f || {};
   let rows = readTable_('DATAS_TKBD', 'ID').rows;
   rows = rows.filter(r => {
+    if (!isMine_(me, r['Tên đăng nhập'])) return false;
     const d = ymd_(r['Ngày nhập']);
     if (f.from && d < f.from) return false;
     if (f.to && d > f.to) return false;
@@ -548,10 +553,11 @@ function deleteTKBD(token, id) { own_(auth_(token, 'PHÁT SINH TKBD', 'xoa'), fi
 
 // ===== QUÀ TẶNG TKBD =====
 function listKM(token, f) {
-  auth_(token, 'QUÀ TẶNG TKBD');
+  const me = auth_(token, 'QUÀ TẶNG TKBD');
   f = f || {};
   const q = (f.q || '').toLowerCase();
   let rows = readTable_('TKBD_DATA_KM', 'ID').rows.filter(r => {
+    if (!isMine_(me, r['Tên đăng nhập'])) return false;
     const d = ymd_(r['Ngày gửi']);
     if (f.from && d < f.from) return false;
     if (f.to && d > f.to) return false;
@@ -595,15 +601,15 @@ function saveKM(token, rec) {
   return out.ID;
 }
 function markPrinted(token, id) {
-  auth_(token, 'QUÀ TẶNG TKBD', 'xem');
+  own_(auth_(token, 'QUÀ TẶNG TKBD', 'xem'), findRow_('TKBD_DATA_KM', id), 'Tên đăng nhập');
   return writeRow_('TKBD_DATA_KM', 'ID', { ID: id, 'File in': 'OK' }, id);
 }
 function deleteKM(token, id) { own_(auth_(token, 'QUÀ TẶNG TKBD', 'xoa'), findRow_('TKBD_DATA_KM', id), 'Tên đăng nhập'); return deleteRowByKey_('TKBD_DATA_KM', 'ID', id); }
 
 // ===== BÁO CÁO QUÀ TẶNG =====
 function reportGifts(token, from, to) {
-  auth_(token, 'BÁO CÁO QUÀ TẶNG');
-  const rows = readTable_('TKBD_DATA_KM', 'ID').rows.filter(r => { const d = ymd_(r['Ngày gửi']); return d >= from && d <= to; });
+  const me = auth_(token, 'BÁO CÁO QUÀ TẶNG');
+  const rows = readTable_('TKBD_DATA_KM', 'ID').rows.filter(r => { const d = ymd_(r['Ngày gửi']); return d >= from && d <= to && isMine_(me, r['Tên đăng nhập']); });
   rows.sort((a, b) => ymd_(a['Ngày gửi']).localeCompare(ymd_(b['Ngày gửi'])) || String(a['Dấu thời gian']).localeCompare(String(b['Dấu thời gian'])));
   return rows.map(r => ({
     ten: r['Tên Khách hàng'], so: r['Sổ sổ thẻ'], tien: num_(r['Số tiền gửi']), kyhan: r['Kỳ hạn'],
@@ -616,10 +622,11 @@ function reportGifts(token, from, to) {
 // have = mã thế hệ dữ liệu trình duyệt đang giữ; trùng với máy chủ thì chỉ trả {same:true} cho nhẹ.
 // Bảng được nén theo cột (cột lặp nhiều giá trị thì gửi danh mục + chỉ số), bỏ các cột tự tính lại được, để gói dữ liệu nhỏ.
 const SYNC_DROP_ = ['Thành chữ', 'Key', 'Ngày cập nhật'];
-function pack_(name) {
-  const key = 's' + sgen_(name) + '_' + name, hit = bigGet_(key);
+function pack_(name, p) {
+  const who = p && !p.admin ? '_' + p.MNV : '', key = 's' + sgen_(name) + '_' + name + who, hit = bigGet_(key);
   if (hit) return hit;
-  const m = values_(name), h = m[0].map(x => String(x).trim()), cols = [], hs = [], key2 = 's' + sgen_(name) + '_' + name;   // đọc sheet có thể đổi thế hệ
+  let m = values_(name); const h = m[0].map(x => String(x).trim()), cols = [], hs = [], key2 = 's' + sgen_(name) + '_' + name + who;   // đọc sheet có thể đổi thế hệ
+  if (who) { const oc = h.indexOf(OWNER_COL_[name]); m = [m[0]].concat(m.slice(1).filter(r => isMine_(p, oc >= 0 ? r[oc] : ''))); }   // nhân viên: chỉ dòng của mình
   h.forEach((hd, j) => {
     if (!hd || SYNC_DROP_.indexOf(hd) >= 0) return;
     const col = []; for (let i = 1; i < m.length; i++) col.push(m[i][j] === null ? '' : m[i][j]);
@@ -632,19 +639,19 @@ function pack_(name) {
   return json;
 }
 function syncData(token, have) {
-  const p = auth_(token), x = p.xem || [], g = gen_();
+  const p = auth_(token), x = p.xem || [], g = ugen_(p, gen_());
   if (have && have === g) return { gen: g, same: true };
   const t = {};
-  if (x.indexOf('PHÁT SINH TKBD') >= 0 || x.indexOf('DASHBOARD') >= 0) t.DATAS_TKBD = JSON.parse(pack_('DATAS_TKBD'));
-  if (x.indexOf('QUÀ TẶNG TKBD') >= 0 || x.indexOf('BÁO CÁO QUÀ TẶNG') >= 0 || x.indexOf('DASHBOARD') >= 0) t.TKBD_DATA_KM = JSON.parse(pack_('TKBD_DATA_KM'));
-  return { gen: gen_(), tables: t };
+  if (x.indexOf('PHÁT SINH TKBD') >= 0 || x.indexOf('DASHBOARD') >= 0) t.DATAS_TKBD = JSON.parse(pack_('DATAS_TKBD', p));
+  if (x.indexOf('QUÀ TẶNG TKBD') >= 0 || x.indexOf('BÁO CÁO QUÀ TẶNG') >= 0 || x.indexOf('DASHBOARD') >= 0) t.TKBD_DATA_KM = JSON.parse(pack_('TKBD_DATA_KM', p));
+  return { gen: ugen_(p, gen_()), tables: t };
 }
 
 // ===== DASHBOARD =====
 function dashboard(token) {
-  auth_(token, 'DASHBOARD');
-  const tk = readTable_('DATAS_TKBD', 'ID').rows;
-  const km = readTable_('TKBD_DATA_KM', 'ID').rows;
+  const me = auth_(token, 'DASHBOARD');
+  const tk = readTable_('DATAS_TKBD', 'ID').rows.filter(r => isMine_(me, r['Tên đăng nhập']));
+  const km = readTable_('TKBD_DATA_KM', 'ID').rows.filter(r => isMine_(me, r['Tên đăng nhập']));
   return {
     tkbd: tk.map(r => [ymd_(r['Ngày nhập']), r['Dạng NX'], num_(r['Tổng tiền'])]),
     km: km.map(r => [ymd_(r['Ngày gửi']), r['Loại quà tặng'] || '', num_(r['Số tiền gửi']), r['Tên chương trình'] || '', String(r['Tên đăng nhập'] || '').split(' - ')[1] || '']),
@@ -653,8 +660,8 @@ function dashboard(token) {
 
 // ===== HỒ SƠ VAY (cầm cố / hưu trí): TH_ = hồ sơ, CT_ = từng ảnh giấy tờ =====
 function listLoans(token, kind) {
-  const L = LOANS[kind]; auth_(token, L.module);
-  const heads = readTable_(L.head, 'ID').rows;
+  const L = LOANS[kind], me = auth_(token, L.module);
+  const heads = readTable_(L.head, 'ID').rows.filter(r => isMine_(me, r['Tên nhân viên']));
   const det = readTable_(L.detail, 'ID').rows;
   const cnt = {}; det.forEach(d => { if (d['Hình ảnh']) cnt[d.IDT] = (cnt[d.IDT] || 0) + 1; });
   const dm = readTable_(L.dm, 'Loại hồ sơ', ['Ảnh mẫu']).rows.map(r => ({ ten: r['Loại hồ sơ'], nhom: r['Nhóm'] }));
@@ -663,8 +670,9 @@ function listLoans(token, kind) {
   return { rows: heads, dm };
 }
 function getLoan(token, kind, id) {
-  const L = LOANS[kind]; auth_(token, L.module);
+  const L = LOANS[kind], me = auth_(token, L.module);
   const head = readTable_(L.head, 'ID').rows.find(r => r.ID === id);
+  if (head && !isMine_(me, head['Tên nhân viên'])) throw new Error('Bạn chỉ được xem hồ sơ do chính mình nhập');
   const docs = readTable_(L.detail, 'ID').rows.filter(r => r.IDT === id);
   return { head, docs };
 }
@@ -709,8 +717,15 @@ function saveImage_(dataUrl, name) {
   return folder.createFile(blob).getId();   // file giữ riêng tư, chỉ xem qua web app
 }
 function getImage(token, fileId) {
-  auth_(token);
+  const me = auth_(token);
   if (/^data:/.test(fileId)) return fileId;
+  // ảnh hồ sơ vay: chỉ người có quyền xem mục vay đó và (nếu không phải Admin) là người nhập hồ sơ mới mở được
+  let ok = false, loanImg = false;   // ảnh không thuộc hồ sơ vay nào (vd logo bảng lãi suất) thì ai đăng nhập cũng xem được
+  Object.keys(LOANS).forEach(k => { if (ok) return; const L = LOANS[k];
+    const d = readTable_(L.detail, 'ID').rows.find(r => String(r['Hình ảnh'] || '') === String(fileId)); if (!d) return; loanImg = true;
+    if ((me.xem || []).indexOf(L.module) < 0) return;
+    const h = readTable_(L.head, 'ID').rows.find(r => sameKey_(r.ID, d.IDT)); ok = !h || isMine_(me, h['Tên nhân viên']); });
+  if (loanImg && !ok) throw new Error('Bạn không có quyền xem ảnh này');
   const b = DriveApp.getFileById(fileId).getBlob();
   return 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes());
 }

@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.8'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.0', '08/12/2026', 'Phân quyền xem dữ liệu: Admin xem số liệu của tất cả nhân viên; tài khoản khác chỉ thấy số liệu do chính mình nhập (Phát sinh, Quà tặng, Báo cáo, Trang chủ, Vay cầm cố, Vay hưu trí, ảnh hồ sơ) – lọc ngay trên máy chủ'],
   ['1.12.8', '08/12/2026', 'Lấy tự động: hướng dẫn chọn thư mục cha của Downloads (Chrome chặn chọn thẳng Downloads), tự tìm phiếu cả trong thư mục con; thêm kéo thả file PDF vào màn Quà tặng'],
   ['1.12.7', '08/12/2026', 'Quà tặng, Phát sinh TKBĐ, Vay cầm cố, Vay hưu trí: cuộn danh sách giữ nguyên dòng tiêu đề; nút Xoá (biểu tượng thùng rác) ngay trên dòng cạnh Sửa'],
   ['1.12.6', '08/12/2026', 'Quà tặng TKBĐ: nút Xoá nằm ngay trên dòng cạnh In phiếu/Sửa, vẫn hỏi xác nhận trước khi xoá'],
@@ -800,7 +801,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.11.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.13.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
