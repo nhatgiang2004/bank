@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.11.5'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.11.6'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.11.6', '08/12/2026', 'Hộp xem trước khi in ghi rõ số bản và khổ/chiều giấy mà hộp thoại in sẽ dùng'],
   ['1.11.5', '08/12/2026', 'Thêm khổ in "A5 ngang trên giấy A4 dọc": khi máy in nạp giấy A4, phiếu A5 ngang in đúng kích thước ở nửa trên tờ A4 dọc, có đường cắt'],
   ['1.11.4', '08/12/2026', 'Phiếu in: lề hai bên còn 3 mm (A5) / 5 mm (A4); tự chỉnh cỡ chữ để bớt dòng bị rớt; logo trên phiếu to hơn (cao gấp 5 lần cỡ chữ)'],
   ['1.11.3', '08/12/2026', 'Phiếu in: lề trái/phải hẹp lại, nội dung giãn rộng sang hai bên nên ít dòng hơn'],
@@ -1033,10 +1034,11 @@ function printPreview(title, html, onPrinted, page, auto) {
     pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:6mm 3mm}@media print{#printArea .paper{padding:0;line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
       : paper === 'a5a4' ? '@page{size:A4 portrait;margin:0}@media print{#printArea .paper{line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
       : '@page{size:A4 portrait;margin:12mm 5mm}@media print{#printArea .paper{padding:0}}';
+    $('#phint').textContent = `Bản ${APP_VERSION} · hộp thoại in của trình duyệt sẽ tự là ${paper === 'a5l' ? 'A5 nằm ngang (cần giấy A5)' : 'A4 nằm dọc'}`;
     $('#pvw').innerHTML = paper !== 'a4p' ? `<div class="a5l">${html}</div>` : html;
   };
   d.innerHTML = `<form method="dialog" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${esc(title)}</h3>
-    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5l">A5 in ngang (giấy A5)</option><option value="a5a4">A5 ngang trên giấy A4 dọc (nửa trên tờ)</option><option value="a4p">A4 in dọc</option></select></label></div>
+    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5l">A5 in ngang (giấy A5)</option><option value="a5a4">A5 ngang trên giấy A4 dọc (nửa trên tờ)</option><option value="a4p">A4 in dọc</option></select></label><small class="hint" id="phint" style="width:100%;text-align:right;margin:0"></small></div>
     <div id="pvw" style="max-height:65vh;overflow:auto;margin-top:10px"></div>
     <div class="btns"><button type="button" class="ghost" id="pc">Đóng</button><button type="button" id="pp">In</button></div></form>`;
   $('#psz').value = paper; apply();
