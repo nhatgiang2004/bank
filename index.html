@@ -127,9 +127,9 @@ dialog[open]{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform
 dialog::backdrop{background:#0c111d99;backdrop-filter:blur(3px)}
 dialog form{padding:24px;display:grid;gap:14px}
 dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px;align-items:start}
 .fields label{display:grid;gap:5px;font-size:13px;font-weight:500;color:var(--ink2)}.fields .full{grid-column:1/-1}
-.hint{font-size:13px;color:var(--mute)}.msug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.msug:empty{display:none}.msug button{padding:5px 10px;font-size:13px;border-radius:999px;background:var(--tint,#eef3fb);color:var(--brand);border:1px solid var(--line2);font-weight:600;min-height:0}.words{font-size:13px;color:var(--brand2);font-style:italic}
+.hint{font-size:13px;color:var(--mute)}.dupw{color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px;font-weight:500}.dupw:empty{display:none}.msug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.msug:empty{display:none}.msug button{padding:5px 10px;font-size:13px;border-radius:999px;background:var(--tint,#eef3fb);color:var(--brand);border:1px solid var(--line2);font-weight:600;min-height:0}.words{font-size:13px;color:var(--brand2);font-style:italic}
 .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
 .upd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px max(2.6vw,16px);background:var(--hl);border-bottom:1px solid var(--tint2);font-size:13.5px}
 .upd ul{margin:4px 0 0;padding-left:18px;color:var(--ink2)}
@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.4', '08/12/2026', 'Quà tặng: cảnh báo ngay khi số sổ tiết kiệm đã có trong danh sách nhận quà (tên, ngày, quà của bản trùng), bấm Lưu thì hỏi Tiếp tục hay Không'],
   ['1.12.3', '08/12/2026', 'Ô tên khách hàng: tên không dấu hiện nhiều gợi ý tên có dấu để chọn (tên trùng trong dữ liệu xếp trước)'],
   ['1.12.2', '08/12/2026', 'Quà tặng: nút "Lấy tự động" đọc ngay file phiếu mở sổ PDF mới nhất trong thư mục tải về và điền vào phiếu (chọn thư mục 1 lần, Chrome/Edge)'],
   ['1.12.1', '08/12/2026', 'Chuẩn hoá họ tên khách hàng ở mọi form: bỏ khoảng trắng thừa, Unicode dựng sẵn, VIẾT HOA; tên không dấu (vd từ PDF) có gợi ý tên có dấu học từ dữ liệu khách đã nhập'],
@@ -616,11 +617,11 @@ function api_(fn, ...args) {
   return new Promise((res, rej) => setTimeout(() => { try { res(JSON.parse(JSON.stringify(Demo[fn](...withTok)))); } catch (e) { rej(e); } }, 120));
 }
 /* Hộp hỏi xác nhận: Đồng ý → true, Không → false */
-function askYes(msg, sub) { return new Promise(res => {
+function askYes(msg, sub, yes = 'Đồng ý xoá') { return new Promise(res => {
   let c = document.getElementById('cfm'); if (!c) { c = document.createElement('dialog'); c.id = 'cfm'; document.body.appendChild(c); }
   c.style.width = 'min(420px,92vw)';
   c.innerHTML = `<form method="dialog" style="padding:20px;display:grid;gap:10px"><h3 style="margin:0;display:flex;gap:10px;align-items:center"><span style="display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fdecec;color:var(--bad);font-weight:800;flex:none">!</span>${esc(msg)}</h3>${sub ? `<p class="hint" style="margin:0">${esc(sub)}</p>` : ''}
-    <div class="btns"><button type="button" class="ghost" id="cfN">Không</button><button type="button" id="cfY" style="background:var(--bad);border-color:var(--bad)">Đồng ý xoá</button></div></form>`;
+    <div class="btns"><button type="button" class="ghost" id="cfN">Không</button><button type="button" id="cfY" style="background:var(--bad);border-color:var(--bad)">${esc(yes)}</button></div></form>`;
   const done = v => { c.close(); res(v); };
   c.querySelector('#cfY').onclick = () => done(true); c.querySelector('#cfN').onclick = () => done(false); c.oncancel = e => { e.preventDefault(); done(false); };
   c.showModal(); c.querySelector('#cfN').focus(); }); }
@@ -997,12 +998,14 @@ R['qua-tang'] = v => {
   };
   ON_DATA = load;
   const active = S.ref.programs.find(p => p.active);
-  const edit = (x = {}) => openForm({ title: x.ID ? 'Sửa thông tin nhận quà' : 'Khách hàng nhận quà TKBĐ', data: x,
+  const edit = (x = {}) => { const fd = openForm({ title: x.ID ? 'Sửa thông tin nhận quà' : 'Khách hàng nhận quà TKBĐ', data: x,
     fields: [{ k:'Tên Khách hàng', req:1, full:1 }, { k:'Sổ sổ thẻ', label:'Số sổ/thẻ', req:1 }, { k:'Ngày gửi', type:'date', req:1, def: today() },
       { k:'Số tiền gửi', money:1, req:1, full:1 }, { k:'Kỳ hạn', opts: S.ref.terms, req:1, def:'12 tháng' }, { k:'Loại quà tặng', opts: S.ref.gifts, req:1 },
       { k:'Tên chương trình', opts: progs, full:1, def: active && active.name }, { k:'Trạng thái', opts:['Đã nhận','Chưa nhận'], def:'Đã nhận' }],
-    onSave: async o => { const id = await api('saveKM', { ...o, ID: x.ID }); toast('Đã lưu'); load(); if (!x.ID) setTimeout(() => phieu({ ...o, ID: id, 'Tên Khách hàng': o['Tên Khách hàng'].toUpperCase() }, load, true), 60); },
-    onDelete: x.ID && can(v.mod, 'xoa') ? async () => { await api('deleteKM', x.ID); toast('Đã xoá'); load(); } : null });
+    onSave: async o => { const dp = soDup(o['Sổ sổ thẻ'], x.ID);
+      if (dp.length && !(await askYes('Số sổ ' + o['Sổ sổ thẻ'] + ' đã có trong danh sách nhận quà', dp.slice(0, 3).map(r => `${r['Tên Khách hàng']} – ngày gửi ${dmy(r['Ngày gửi'])} – ${r['Loại quà tặng'] || ''}`).join('; ') + '. Vẫn tiếp tục lưu?', 'Tiếp tục lưu'))) throw new Error('Đã huỷ lưu vì trùng số sổ');
+      const id = await api('saveKM', { ...o, ID: x.ID }); toast('Đã lưu'); load(); if (!x.ID) setTimeout(() => phieu({ ...o, ID: id, 'Tên Khách hàng': o['Tên Khách hàng'].toUpperCase() }, load, true), 60); },
+    onDelete: x.ID && can(v.mod, 'xoa') ? async () => { await api('deleteKM', x.ID); toast('Đã xoá'); load(); } : null }); soDupWatch(fd.querySelector('[name="Sổ sổ thẻ"]'), x.ID); return fd; };
   let tq; $('#q').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); st.page = 1; load(); }, 300); };
   ['#f1','#f2','#f3','#f4'].forEach((s, i) => $(s).onchange = e => { st[['from','to','gift','status'][i]] = e.target.value; st.page = 1; load(); });
   if ($('#add')) $('#add').onclick = () => edit();
@@ -1037,6 +1040,13 @@ function phieu(x, after, auto) {
   printPreview('Phiếu nhận quà', renderPhieu(tplOf(), x), x.ID ? async () => { await api('markPrinted', x.ID); after && after(); } : null, 'a5l', auto);
 }
 
+/* Cảnh báo trùng số sổ tiết kiệm trong danh sách nhận quà (so cả dạng chỉ chữ số, bỏ số 0 đầu) */
+const soKey = v => { const t = String(v ?? '').trim().toUpperCase(), d = t.replace(/\D/g, '').replace(/^0+/, ''); return d || t; };
+function soDup(so, selfId) { const k = soKey(so); if (!k) return [];
+  return ((LDB.T && LDB.T['TKBD_DATA_KM']) || []).filter(r => r.ID !== selfId && soKey(r['Sổ sổ thẻ']) === k).sort((a, b) => String(ymdL(b['Ngày gửi'])).localeCompare(String(ymdL(a['Ngày gửi'])))); }
+function soDupWatch(el, selfId) { if (!el) return; const w = document.createElement('div'); w.className = 'dupw'; el.insertAdjacentElement('afterend', w);
+  const chk = () => { const L = soDup(el.value, selfId); w.innerHTML = L.length ? `⚠ Trùng số sổ: đã có ${L.length} lần nhận quà – ${L.slice(0, 3).map(r => `<b>${esc(r['Tên Khách hàng'])}</b> (${dmy(r['Ngày gửi'])}${r['Loại quà tặng'] ? ', ' + esc(r['Loại quà tặng']) : ''})`).join('; ')}` : ''; };
+  el.addEventListener('input', chk); chk(); }
 /* ---- Đọc PDF "Phiếu xác nhận giao dịch mở sổ tiết kiệm" ngay trên trình duyệt (không gửi file đi đâu) ---- */
 async function inflatePdf_(bytes) {
   if (typeof DecompressionStream === 'undefined') throw new Error('Trình duyệt quá cũ, không đọc được PDF. Hãy dùng Chrome hoặc Edge bản mới.');
