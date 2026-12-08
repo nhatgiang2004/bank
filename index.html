@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.10.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.10.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.10.1', '08/12/2026', 'Lưu và xoá nhanh hơn ở mọi màn nhập: máy chủ chỉ ghi đúng dòng thay đổi, không đọc lại cả sheet; trình duyệt chỉ nhận dòng vừa đổi. Xoá có hộp hỏi Đồng ý / Không'],
   ['1.10.0', '08/12/2026', 'Vay cầm cố, Vay hưu trí: nút Sửa (cập nhật thông tin, thêm/thay ảnh giấy tờ) và Xoá ngay trên từng hồ sơ; tên khách tự viết hoa'],
   ['1.9.9', '08/12/2026', 'Nội dung các trang trải hết chiều ngang màn hình, không còn khoảng trống bên phải'],
   ['1.9.8', '08/12/2026', 'Bảng lãi suất khi xem vừa khít khung màn hình, không tràn, không cuộn ngang (cả điện thoại)'],
@@ -432,7 +433,7 @@ async function remote(fn, args) {
   const t = setTimeout(() => ctl && ctl.abort(), ms);
   let r;
   const sync = WRITE_FNS.indexOf(fn) >= 0 && !LDB.off ? 1 : 0;
-  try { r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(sync ? { fn, args, sync } : { fn, args }), signal: ctl ? ctl.signal : undefined }); }
+  try { r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(sync ? { fn, args, sync, have: LDB.ok ? LDB.gen : '' } : { fn, args }), signal: ctl ? ctl.signal : undefined }); }
   catch (e) {
     if (e && e.name === 'AbortError') throw new Error(`Máy chủ không phản hồi sau ${ms / 1000} giây (${fn}). Hãy thử lại.`);
     // Thử GET ?fn=ping để biết máy chủ đang chạy bản nào
@@ -470,30 +471,33 @@ function api(fn, ...args) {
    đều tính ngay trên máy. Ở nền cứ 1 phút hỏi máy chủ "có gì mới không" (rất nhẹ); có thay đổi thì tải lại và vẽ lại màn hình đang xem.
    Thao tác ghi nhận về luôn dữ liệu mới trong cùng lệnh gọi. */
 const LOCAL_FNS = {}, WRITE_FNS = ['saveTKBD', 'deleteTKBD', 'saveKM', 'deleteKM', 'markPrinted'], SYNC_NEXT = { got: false };
-const LDB = { gen: '', t: 0, T: {}, raw: '', ok: false, off: false }, LDB_FRESH = 60000;
+const LDB = { gen: '', t: 0, T: {}, ok: false, off: false }, LDB_FRESH = 60000;
 let LDB_P = null, ON_DATA = null;
 const ldbKey = () => 'lpb_db_' + ((S.user && S.user.MNV) || '');
 /* bảng nén theo cột {h: tiêu đề, n: số dòng, c: [cột thường | {d: danh mục, i: chỉ số}]} → mảng object */
 function ldbRows(p) { const out = []; if (!p || !p.h) return out; const cols = p.c.map(c => Array.isArray(c) ? c : c.i.map(k => c.d[k]));
   for (let i = 0; i < p.n; i++) { const o = { _row: i + 2 }; for (let j = 0; j < p.h.length; j++) o[p.h[j]] = cols[j][i] ?? ''; if (o.ID === '' || o.ID == null) continue; out.push(o); } return out; }
-function ldbSet(gen, t, raw) { const tb = JSON.parse(raw); LDB.gen = gen; LDB.t = t; LDB.raw = raw; LDB.T = {}; Object.keys(tb).forEach(n => LDB.T[n] = ldbRows(tb[n])); LDB.ok = true; }
+function ldbSet(gen, t, tb) { LDB.gen = gen; LDB.t = t; LDB.T = {}; Object.keys(tb).forEach(n => LDB.T[n] = ldbRows(tb[n])); LDB.ok = true; }
 /* Lưu bản sao vào IndexedDB của trình duyệt (dung lượng lớn, không giới hạn 5MB như localStorage) */
 let IDB_P = null;
 function idb_() { return IDB_P || (IDB_P = new Promise((res, rej) => { try { const q = indexedDB.open('lpb', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); }
 function idbDo(mode, f) { return idb_().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', mode), st = tx.objectStore('kv'), q = f(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); })); }
 let SAVE_T = null;
-function ldbSave() { clearTimeout(SAVE_T); const k = ldbKey(), v = { gen: LDB.gen, t: LDB.t, raw: LDB.raw }; SAVE_T = setTimeout(() => idbDo('readwrite', st => st.put(v, k)).catch(() => {}), 300); }
+function ldbSave() { clearTimeout(SAVE_T); const k = ldbKey(), v = { v: 2, gen: LDB.gen, t: LDB.t, T: LDB.T }; SAVE_T = setTimeout(() => idbDo('readwrite', st => st.put(v, k)).catch(() => {}), 300); }
 let LOAD_P = null;
 function ldbLoad() { if (LDB.ok || !S.user) return Promise.resolve(); const k = ldbKey();
-  return LOAD_P || (LOAD_P = idbDo('readonly', st => st.get(k)).then(d => { LOAD_P = null; if (!LDB.ok && d && d.raw && k === ldbKey()) ldbSet(d.gen, d.t || 0, d.raw); }, () => { LOAD_P = null; })); }
+  return LOAD_P || (LOAD_P = idbDo('readonly', st => st.get(k)).then(d => { LOAD_P = null; if (!LDB.ok && d && d.v === 2 && d.T && k === ldbKey()) { LDB.gen = d.gen; LDB.t = d.t || 0; LDB.T = d.T; LDB.ok = true; } }, () => { LOAD_P = null; })); }
 function ldbDel(k) { idbDo('readwrite', st => st.delete(k)).catch(() => {}); }
-function ldbReset() { Object.assign(LDB, { gen: '', t: 0, T: {}, raw: '', ok: false }); LDB_P = null; }
+function ldbReset() { Object.assign(LDB, { gen: '', t: 0, T: {}, ok: false }); LDB_P = null; }
 /** Trả về true nếu dữ liệu thực sự thay đổi */
 function ldbApply(r) {
   if (!r || typeof r !== 'object') return false;
   if (r.same) { LDB.t = Date.now(); ldbSave(); return false; }
-  const raw = JSON.stringify(r.tables || {}), changed = raw !== LDB.raw;
-  ldbSet(r.gen, Date.now(), raw); ldbSave(); return changed;
+  if (r.patch) {   // chỉ các dòng vừa ghi: sửa ngay bản sao trên máy
+    r.patch.forEach(p => { const T = LDB.T[p.t]; if (!T) return; const i = T.findIndex(x => String(x[p.key]) === String(p.old));
+      if (p.op === 'del') { if (i >= 0) T.splice(i, 1); } else if (i >= 0) T[i] = { ...p.row, _row: T[i]._row }; else T.push({ ...p.row, _row: 0 }); });
+    LDB.gen = r.gen; LDB.t = Date.now(); ldbSave(); return r.patch.length > 0; }
+  ldbSet(r.gen, Date.now(), r.tables || {}); ldbSave(); return true;
 }
 function ldbSync(force) {
   if (LDB_P) return LDB_P;
@@ -559,6 +563,15 @@ function api_(fn, ...args) {
   });
   return new Promise((res, rej) => setTimeout(() => { try { res(JSON.parse(JSON.stringify(Demo[fn](...withTok)))); } catch (e) { rej(e); } }, 120));
 }
+/* Hộp hỏi xác nhận: Đồng ý → true, Không → false */
+function askYes(msg, sub) { return new Promise(res => {
+  let c = document.getElementById('cfm'); if (!c) { c = document.createElement('dialog'); c.id = 'cfm'; document.body.appendChild(c); }
+  c.style.width = 'min(420px,92vw)';
+  c.innerHTML = `<form method="dialog" style="padding:20px;display:grid;gap:10px"><h3 style="margin:0;display:flex;gap:10px;align-items:center"><span style="display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fdecec;color:var(--bad);font-weight:800;flex:none">!</span>${esc(msg)}</h3>${sub ? `<p class="hint" style="margin:0">${esc(sub)}</p>` : ''}
+    <div class="btns"><button type="button" class="ghost" id="cfN">Không</button><button type="button" id="cfY" style="background:var(--bad);border-color:var(--bad)">Đồng ý xoá</button></div></form>`;
+  const done = v => { c.close(); res(v); };
+  c.querySelector('#cfY').onclick = () => done(true); c.querySelector('#cfN').onclick = () => done(false); c.oncancel = e => { e.preventDefault(); done(false); };
+  c.showModal(); c.querySelector('#cfN').focus(); }); }
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2500); }
 const fail = e => { const m = (e && e.message) || String(e); toast(m, 1); if (/hết hạn/.test(m)) logout(); };
 const can = (mod, act) => S.user && (S.user[act || 'xem'] || []).includes(mod);
@@ -729,7 +742,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.9.5';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.10.1';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -803,7 +816,8 @@ function openForm({ title, fields, data = {}, onSave, onDelete, extra = '', wide
       sg.innerHTML = list.map(x => `<button type="button" data-m="${x}">${x >= 1e9 ? money(x / 1e9) + ' tỷ' : money(x / 1e6) + ' triệu'}</button>`).join(''); };
     sg.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; i.value = b.dataset.m; upd(); i.focus(); };
     const upd = () => { const n = parseMoney(i.value); i.value = n ? money(n) : ''; if (w) w.textContent = n ? docSo(n) : ''; sugg(); }; i.oninput = upd; upd(); });
-  if (onDelete) $('#fdel').onclick = async () => { if ($('#fdel').dataset.sure) { try { await onDelete(); d.close(); } catch (e) { fail(e); } } else { $('#fdel').dataset.sure = 1; $('#fdel').textContent = 'Bấm lần nữa để xoá'; } };
+  if (onDelete) $('#fdel').onclick = async () => { if (!(await askYes('Có đồng ý xoá bản ghi này không?', 'Dữ liệu đã xoá sẽ không khôi phục được.'))) return;
+    $('#fdel').disabled = true; $('#fdel').innerHTML = '<span class="spin"></span>Đang xoá…'; try { await onDelete(); d.close(); } catch (e) { fail(e); $('#fdel').disabled = false; $('#fdel').textContent = 'Xoá'; } };
   $('#ff').onsubmit = async e => { e.preventDefault(); if (!onSave) return d.close(); const out = {};
     fields.forEach(f => { const el = d.querySelector(`[name="${f.k}"]`); if (el) out[f.k] = f.money ? parseMoney(el.value) : el.value.trim(); });
     $('#fsave').disabled = true; try { await onSave(out); d.close(); } catch (er) { fail(er); $('#fsave').disabled = false; } };
@@ -1024,8 +1038,8 @@ const loanView = kind => v => {
       if ($('#add')) $('#add').onclick = () => open({}, [], r.dm);
       $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.i]; b.disabled = true; const full = await api('getLoan', kind, x.ID).catch(fail); b.disabled = false; if (full) open(full.head, full.docs, r.dm); });
       $('#t').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.x];
-        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xoá'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Xoá'; } }, 4000); return; }
-        b.disabled = true; try { await api('deleteLoan', kind, x.ID); toast('Đã xoá hồ sơ ' + x['Tên Khách hàng']); load(); } catch (e) { fail(e); b.disabled = false; } });
+        if (!(await askYes(`Có đồng ý xoá hồ sơ ${x['Tên Khách hàng']} không?`, 'Hồ sơ và các ảnh giấy tờ đi kèm sẽ bị xoá.'))) return;
+        b.disabled = true; b.textContent = 'Đang xoá…'; try { await api('deleteLoan', kind, x.ID); toast('Đã xoá hồ sơ ' + x['Tên Khách hàng']); load(); } catch (e) { fail(e); b.disabled = false; } });
     } catch (e) { fail(e); }
   };
   const open = (h, docs, dm) => {

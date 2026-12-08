@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.9.5';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.10.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -80,11 +80,14 @@ function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(body.fn || ''), args = Array.isArray(body.args) ? body.args : [];
+    const before = body.sync ? gen_() : ''; PATCHES_ = [];
     if (API_FNS.indexOf(fn) < 0) throw new Error('Hàm không hợp lệ: ' + fn);
     out = { ok: true, data: API_MAP_()[fn].apply(null, args) };
     if (fn === 'bootstrap' && out.data) out.data.appUrl = '';   // bản GitHub Pages tự dùng địa chỉ của chính nó
     // thao tác ghi: gửi kèm luôn dữ liệu mới để trình duyệt cập nhật bản sao tại chỗ mà không phải gọi thêm
-    if (body.sync && args[0]) { try { out.sync = syncData(args[0], ''); } catch (e2) {} }
+    // chỉ gửi về các dòng vừa đổi nếu trình duyệt đang giữ đúng bản trước khi ghi; nếu không thì gửi lại toàn bộ
+    if (body.sync && args[0]) { try { const pt = PATCHES_.filter(x => x.t === 'DATAS_TKBD' || x.t === 'TKBD_DATA_KM');
+      out.sync = body.have && body.have === before ? { gen: gen_(), patch: pt } : syncData(args[0], ''); } catch (e2) {} }
   } catch (err) {
     out = { ok: false, error: (err && err.message) || String(err) };
   }
@@ -129,11 +132,21 @@ function fmtCell_(v) {
 // Sửa trực tiếp trên Google Sheet sẽ hiện trong app sau tối đa CACHE_TTL_ giây.
 const CACHE_REF_ = ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DM_VAYCAMCO', 'DM_VAYHUUTRI'];
 const CACHE_TTL_ = name => CACHE_REF_.indexOf(name) >= 0 ? 900 : 360;
-let GEN_, VALS_ = {};
-function gen_() { return GEN_ || (GEN_ = PropertiesService.getScriptProperties().getProperty('CACHE_GEN') || '1'); }
-function touch_() {
-  GEN_ = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); VALS_ = {};
-  PropertiesService.getScriptProperties().setProperty('CACHE_GEN', GEN_);
+// Mỗi bảng có "thế hệ" riêng: ghi vào bảng nào chỉ làm mới đệm của bảng đó (trước đây ghi một dòng là bỏ đệm mọi bảng).
+let GENS_, VALS_ = {}, PATCHES_ = [];
+function gens_() { return GENS_ || (GENS_ = PropertiesService.getScriptProperties().getProperties()); }
+function tgen_(name) { const g = gens_(); return (g.CACHE_GEN || '1') + '-' + (g['G_' + name] || '0'); }
+function gen_() { return tgen_('DATAS_TKBD') + '.' + tgen_('TKBD_DATA_KM'); }   // thế hệ dữ liệu gửi về trình duyệt
+const newGen_ = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function touch_(name) {
+  const v = newGen_(), ps = PropertiesService.getScriptProperties();
+  if (name) { ps.setProperty('G_' + name, v); gens_()['G_' + name] = v; delete VALS_[name]; }
+  else { ps.setProperty('CACHE_GEN', v); GENS_ = null; VALS_ = {}; }
+}
+/** Sau khi ghi: lưu bản đã sửa của bảng vào đệm với thế hệ mới (không phải đọc lại cả sheet lần sau). */
+function commitVals_(name, vals) {
+  touch_(name); VALS_[name] = vals;
+  bigPut_('v' + tgen_(name) + '_' + name, JSON.stringify(vals), CACHE_TTL_(name));
 }
 /** Lưu đệm chuỗi lớn: cắt thành nhiều mảnh 30.000 ký tự (mỗi mục CacheService tối đa 100KB). */
 function bigGet_(key) {
@@ -158,8 +171,11 @@ function bigPut_(key, json, ttl) {
 /** Ma trận giá trị (ô ngày đã đổi sang chuỗi) của một sheet, có lưu đệm. */
 function values_(name) {
   if (VALS_[name]) return VALS_[name];
-  const key = 'v' + gen_() + '_' + name, hit = bigGet_(key);
+  const key = 'v' + tgen_(name) + '_' + name, hit = bigGet_(key);
   if (hit) { try { return (VALS_[name] = JSON.parse(hit)); } catch (e) {} }
+  return readVals_(name, key);
+}
+function readVals_(name, key) {
   const sh = sheet_(name);
   const raw = sh.getDataRange().getValues();
   // bỏ cột trống ở cuối dòng tiêu đề và dòng trống hoàn toàn ở cuối bảng
@@ -168,7 +184,7 @@ function values_(name) {
   const vals = [];
   for (let i = 0; i < h; i++) { const r = raw[i], o = new Array(w); for (let j = 0; j < w; j++) o[j] = fmtCell_(r[j]); vals.push(o); }
   VALS_[name] = vals;
-  bigPut_(key, JSON.stringify(vals), CACHE_TTL_(name));
+  bigPut_(key || 'v' + tgen_(name) + '_' + name, JSON.stringify(vals), CACHE_TTL_(name));
   return vals;
 }
 function toDate_(s) {
@@ -208,16 +224,24 @@ function readTable_(name, keyCol, skip) {
   return { headers: headers.filter(h => h && !(skip || []).includes(h)), rows };
 }
 
+/** Tìm số dòng trên sheet của bản ghi theo khoá, dùng bản đệm rồi kiểm tra lại đúng ô trên sheet (phòng khi sheet vừa bị sửa tay). */
+function locate_(sh, name, keyCol, key, mustExist) {
+  for (let pass = 0; pass < 2; pass++) {
+    const vals = pass ? readVals_(name) : values_(name), kIdx = vals[0].map(h => String(h).trim()).indexOf(keyCol);
+    if (kIdx < 0) return { vals, kIdx, rowNum: -1 };
+    let rowNum = -1;
+    if (key !== undefined && key !== '') for (let i = 1; i < vals.length; i++) if (String(vals[i][kIdx]) === String(key)) { rowNum = i + 1; break; }
+    if (rowNum < 0) { if (pass || !mustExist) return { vals, kIdx, rowNum }; continue; }   // bản ghi phải có mà không thấy trong đệm: đọc lại sheet cho chắc
+    const raw = sh.getRange(rowNum, 1, 1, vals[0].length).getValues()[0];
+    if (String(fmtCell_(raw[kIdx])) === String(key)) return { vals, kIdx, rowNum, raw };
+  }
+  return { vals: values_(name), kIdx: -1, rowNum: -1 };
+}
 function writeRow_(name, keyCol, rec, originalKey) {
   const sh = sheet_(name);
-  const values = sh.getDataRange().getValues();
-  const headers = values[0].map(h => String(h).trim());
-  const kIdx = headers.indexOf(keyCol);
   const lookup = originalKey !== undefined && originalKey !== '' ? originalKey : rec[keyCol];
-  let rowNum = -1;
-  if (lookup !== undefined && lookup !== '') {
-    for (let i = 1; i < values.length; i++) if (String(values[i][kIdx]) === String(lookup)) { rowNum = i + 1; break; }
-  }
+  const loc = locate_(sh, name, keyCol, lookup, originalKey !== undefined && originalKey !== ''), vals = loc.vals.slice();
+  const headers = vals[0].map(h => String(h).trim());
   const dateCols = /ngày|ngaysinh|thời gian/i;
   const build = (old) => headers.map((h, j) => {
     if (!(h in rec)) return old ? old[j] : '';
@@ -227,30 +251,33 @@ function writeRow_(name, keyCol, rec, originalKey) {
     }
     return v;
   });
-  if (rowNum > 0) {
-    sh.getRange(rowNum, 1, 1, headers.length).setValues([build(values[rowNum - 1])]);
+  let row, idx;
+  if (loc.rowNum > 0) {
+    row = build(loc.raw); sh.getRange(loc.rowNum, 1, 1, headers.length).setValues([row]); idx = loc.rowNum - 1;
   } else {
     // ghi vào dòng trống đầu tiên của cột khoá (sheet danh mục có nhiều dòng trống), nếu không thì nối cuối
     let target = -1;
-    if (kIdx >= 0 && values.length < 200) {
-      for (let i = 1; i < values.length; i++) if (values[i].every(c => c === '' || c === null)) { target = i + 1; break; }
+    if (loc.kIdx >= 0 && vals.length < 200) {
+      for (let i = 1; i < vals.length; i++) if (vals[i].every(c => c === '' || c === null)) { target = i + 1; break; }
     }
-    const row = build(null);
-    if (target > 0) sh.getRange(target, 1, 1, headers.length).setValues([row]);
-    else sh.appendRow(row);
+    row = build(null);
+    if (target > 0) { sh.getRange(target, 1, 1, headers.length).setValues([row]); idx = target - 1; }
+    else { sh.appendRow(row); idx = vals.length; }
   }
-  touch_();
+  const f = row.map(fmtCell_); vals[idx] = f;
+  commitVals_(name, vals);
+  const o = {}; headers.forEach((h, j) => { if (h) o[h] = f[j]; });
+  PATCHES_.push({ t: name, op: 'put', key: keyCol, old: lookup, row: o });
   return true;
 }
-
 function deleteRowByKey_(name, keyCol, key) {
-  const sh = sheet_(name);
-  const values = sh.getDataRange().getValues();
-  const kIdx = values[0].map(h => String(h).trim()).indexOf(keyCol);
-  for (let i = values.length - 1; i >= 1; i--) {
-    if (String(values[i][kIdx]) === String(key)) { sh.deleteRow(i + 1); touch_(); return true; }
-  }
-  throw new Error('Không tìm thấy bản ghi ' + key);
+  const sh = sheet_(name), loc = locate_(sh, name, keyCol, key, true);
+  if (loc.rowNum < 0) throw new Error('Không tìm thấy bản ghi ' + key);
+  sh.deleteRow(loc.rowNum);
+  const vals = loc.vals.slice(); vals.splice(loc.rowNum - 1, 1);
+  commitVals_(name, vals);
+  PATCHES_.push({ t: name, op: 'del', key: keyCol, old: key });
+  return true;
 }
 
 // ===== ĐĂNG NHẬP & PHÂN QUYỀN =====
@@ -365,7 +392,7 @@ function warm() {
 /** Chạy định kỳ (trình kích hoạt 5 phút): đọc sẵn các sheet vào bộ nhớ đệm để người dùng mở app không phải chờ. */
 function giuAmDuLieu() {
   ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => {
-    try { VALS_ = {}; const c = CacheService.getScriptCache(); c.remove('v' + gen_() + '_' + n); c.remove('s' + gen_() + '_' + n); values_(n); } catch (e) {}
+    try { VALS_ = {}; const c = CacheService.getScriptCache(); c.remove('v' + tgen_(n) + '_' + n); c.remove('s' + tgen_(n) + '_' + n); values_(n); } catch (e) {}
   });
   ['DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => { try { pack_(n); } catch (e) {} });   // gói sẵn dữ liệu gửi về trình duyệt
 }
@@ -556,7 +583,7 @@ function reportGifts(token, from, to) {
 // Bảng được nén theo cột (cột lặp nhiều giá trị thì gửi danh mục + chỉ số), bỏ các cột tự tính lại được, để gói dữ liệu nhỏ.
 const SYNC_DROP_ = ['Thành chữ', 'Key', 'Ngày cập nhật'];
 function pack_(name) {
-  const key = 's' + gen_() + '_' + name, hit = bigGet_(key);
+  const key = 's' + tgen_(name) + '_' + name, hit = bigGet_(key);
   if (hit) return hit;
   const m = values_(name), h = m[0].map(x => String(x).trim()), cols = [], hs = [];
   h.forEach((hd, j) => {
@@ -753,7 +780,7 @@ function saveRates(token, data) {
   sh.getRange(1, 1, out.length, RATE_HEADERS.length).setValues(out);
   sh.getRange(2, 3, out.length - 1, 4).setNumberFormat('0.00');
   sh.getRange(2, 8, out.length - 1, 1).setNumberFormat('dd/MM/yyyy');
-  touch_();
+  touch_(RATE_SHEET);
   return out.length - 1;
 }
 
@@ -828,8 +855,8 @@ function setConfig_(key, val, who) {
   if (json.length > 49000) throw new Error('Dữ liệu cấu hình quá lớn để lưu vào một ô Google Sheet (thường do ảnh logo). Hãy dùng ảnh nhỏ hơn hoặc dán link ảnh.');
   const row = [key, json, new Date(), who];
   sh.getRange(1, 2, sh.getMaxRows(), 1).setNumberFormat('@');   // giữ nguyên chữ JSON, không để Sheet tự đổi định dạng
-  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); SpreadsheetApp.flush(); touch_(); return; }
-  sh.appendRow(row); SpreadsheetApp.flush(); touch_();
+  for (let i = 1; i < v.length; i++) if (v[i][0] === key) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); SpreadsheetApp.flush(); touch_('CAU_HINH'); return; }
+  sh.appendRow(row); SpreadsheetApp.flush(); touch_('CAU_HINH');
 }
 /** Mẫu phiếu nhận quà: {donvi, quochieu, tieude, noidung, kyten} — nội dung dùng các trường {TEN_KH}, {SO_SO}... */
 function saveReceiptTemplate(token, tpl) {
