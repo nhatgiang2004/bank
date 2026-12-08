@@ -181,8 +181,11 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:30px;padding:3px 10px;font-size:12.5px;font-weight:500;background:var(--tint);color:var(--brand);border:1px solid var(--tint2);box-shadow:none;border-radius:99px}
 .paper .pb{white-space:normal}
 .rate{background:#fff;color:#111;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;font-family:"Be Vietnam Pro",Arial,sans-serif}
-.rhead{background:linear-gradient(90deg,#f4a300,#f7b52b);padding:16px 18px 14px;text-align:center;display:grid;gap:4px;border-bottom:6px solid #1f3f7a}
-.rhead .rt{display:grid;gap:4px}.rhead .rl,.rhead .rr{display:none}.rhead.rlg{grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.rhead.rlg .rl,.rhead.rlg .rr{display:flex}.rhead .rl{justify-content:flex-start}.rhead .rr{justify-content:flex-end}.rhead img{max-height:clamp(44px,7vw,96px);max-width:100%;object-fit:contain}
+.rhead{background:#f6a800;position:relative;padding:16px 18px 14px;text-align:center;display:grid;gap:4px;border-bottom:6px solid #1f3f7a}
+.rhead .rt{display:grid;gap:4px}.rhead>div{position:relative;z-index:1}
+.rhead.rwr{border-bottom:0;padding-bottom:20px}.rhead.rwr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#1f3f7a;clip-path:polygon(0 0,80.4% 0,80% 100%,0 100%)}
+.rhead.rwr::before{content:"";position:absolute;top:0;right:0;bottom:0;width:20%;background:#fff;clip-path:polygon(42.5% 0,100% 0,100% 100%,0 100%)}
+.rhead.rwr .rr{justify-content:center;padding-left:6%}.rhead .rl,.rhead .rr{display:none}.rhead.rlg{grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.rhead.rlg .rl,.rhead.rlg .rr{display:flex}.rhead .rl{justify-content:flex-start}.rhead .rr{justify-content:flex-end}.rhead img{max-height:clamp(44px,7vw,96px);max-width:100%;object-fit:contain}
 .rhead b{color:#c8102e;font-size:clamp(20px,3vw,36px);letter-spacing:.2px}.rhead span{color:#fff;font-weight:700;font-size:clamp(16px,2vw,24px)}
 .rate table{font-size:clamp(15px,1.45vw,20px);min-width:760px;width:100%}.rate th,.rate td{border:1px solid #222;text-align:center;padding:7px 10px;color:#111;background:#fff;position:static}
 .rate th,.paper th{text-transform:none;letter-spacing:0;white-space:normal;color:#111}.rate th{font-weight:700;font-size:clamp(14px,1.3vw,18px);line-height:1.35;vertical-align:middle}.rate td:first-child,.paper td{color:#111}.rate td{font-weight:600;white-space:nowrap}
@@ -291,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.9.5'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.9.6'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.9.6', '08/12/2026', 'Dải tiêu đề bảng lãi suất theo mẫu: nền cam LPBank, góc phải nền trắng cắt chéo cho logo Vietnam Post, viền xanh đậm'],
   ['1.9.5', '08/12/2026', 'Bảng lãi suất: chọn ảnh hoặc dán link ảnh (logo) hiển thị hai bên tiêu đề, cả trên màn hình và ảnh JPG'],
   ['1.9.4', '08/12/2026', 'Bảng lãi suất chữ to hơn khi xem trên màn hình và trong ảnh JPG'],
   ['1.9.3', '08/12/2026', 'Ảnh JPG bảng lãi suất xuất khổ ngang 16:9 (3200x1800) như mẫu, bảng trải hết chiều ngang'],
@@ -1204,7 +1208,7 @@ function rateTable(d) {
   const body = d.rows.map(r => isNKH(r.term) ? `<tr><td colspan="4" class="rterm" style="text-align:right">Tiền gửi tài khoản cá nhân / tiết kiệm không kỳ hạn</td><td>${fmtRate(r.r1, 'r1') || fmtRate(r.r4, 'r4')}</td></tr>`
     : `<tr><td class="rterm${r.hl.length ? ' rred' : ''}">${esc(r.term)}</td>${['r1','r2','r3','r4'].map((k, i) => `<td>${r[k] === '' ? '' : `<span class="${r.hl.includes(i + 1) ? 'rhl' : ''}">${fmtRate(r[k], k)}</span>`}</td>`).join('')}</tr>`).join('');
   const lg = d.logos || {}, im = u => u ? `<img alt="" src="${esc(logoSrc(u))}">` : '';
-  return `<div class="rate"><div class="rhead${lg.left || lg.right ? ' rlg' : ''}"><div class="rl">${im(lg.left)}</div><div class="rt"><b>BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN</b><span>(Áp dụng từ ngày ${esc(dmy(d.date))})</span></div><div class="rr">${im(lg.right)}</div></div>
+  return `<div class="rate"><div class="rhead${lg.left || lg.right ? ' rlg' : ''}${lg.right ? ' rwr' : ''}"><div class="rl">${im(lg.left)}</div><div class="rt"><b>BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN</b><span>(Áp dụng từ ngày ${esc(dmy(d.date))})</span></div><div class="rr">${im(lg.right)}</div></div>
     <div style="overflow-x:auto"><table><thead><tr><th>Kỳ hạn</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${d.note ? `<div class="rnote">${esc(d.note)}</div>` : ''}</div>`;
 }
 R['lai-suat'] = async v => {
@@ -1290,6 +1294,7 @@ async function ratesFromPptx(file, cur) {
   const nt = /(dịch vụ gửi tkbđ[^.]*\.?)/i.exec(all);
   return { date, note: nt ? nt[1].trim() : (cur && cur.note) || '', rows };
 }
+const RATE_ORANGE = '#f6a800';   // màu cam của LPBank trên mẫu bảng lãi suất
 /* ---- Ảnh (logo) hai bên tiêu đề bảng lãi suất: chọn file ảnh hoặc dán link ---- */
 function rateLogoDlg(d) {
   const dl = $('#dlg'); dl.style.width = 'min(640px,96vw)'; const lg = { left: '', right: '', ...(d.logos || {}) };
@@ -1328,16 +1333,23 @@ async function rateToPng(d) {
   const noteL = d.note ? wrap(d.note, W - 40, `800 28px ${F}`) : [], noteH = noteL.length ? noteL.length * 34 + 10 : 6;
   const rH = (H - top - hH - noteH) / Math.max(d.rows.length, 1), fs = Math.max(14, Math.min(32, Math.floor(rH * .88)));
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#f4a300'); gr.addColorStop(1, '#f7b52b'); g.fillStyle = gr; g.fillRect(0, 0, W, band);
-  g.fillStyle = '#1f3f7a'; g.fillRect(0, band, W, 12);
-  // logo bên trái (nếu đã tải ảnh logo lên ở Cấu hình / Mẫu phiếu)
-  const lgs = d.logos || {}, [iL, iR] = await Promise.all([loadImg_(lgs.left), loadImg_(lgs.right)]);
-  const drawLg = (im, right) => { if (!im) return; let h = band - 24, w = im.width * h / im.height; if (w > 300) { w = 300; h = im.height * w / im.width; } g.drawImage(im, right ? W - 26 - w : 26, (band - h) / 2, w, h); };
-  drawLg(iL, 0); drawLg(iR, 1);
+  // dải tiêu đề theo mẫu: nền cam LPBank, góc phải nền trắng cắt chéo cho logo Vietnam Post, viền xanh đậm phía dưới
+  const lgs = d.logos || {}, [iL, iR] = await Promise.all([loadImg_(lgs.left), loadImg_(lgs.right)]), B = band + 12;
+  const wx0 = W * .885, wx1 = W * .80, slope = (wx0 - wx1) / B, xs = (y, off) => wx0 - off - slope * y;   // mép chéo
+  g.fillStyle = RATE_ORANGE; g.fillRect(0, 0, W, B);
+  g.fillStyle = '#1f3f7a'; g.beginPath(); g.moveTo(0, band); g.lineTo(xs(band, 0), band); g.lineTo(xs(B, 0), B); g.lineTo(0, B); g.fill();
+  if (lgs.right) {
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(xs(0, 0), 0); g.lineTo(W, 0); g.lineTo(W, B); g.lineTo(xs(B, 0), B); g.fill();
+  }
+  const drawLg = (im, right) => { if (!im) return 0; const box = right ? W - xs(band / 2, 0) - 40 : 300; let h = band - 26, w = im.width * h / im.height; if (w > box) { w = box; h = im.height * w / im.width; }
+    g.drawImage(im, right ? (xs(band / 2, 0) + W) / 2 - w / 2 + 10 : 26, (band - h) / 2, w, h); return w; };
+  const lw = drawLg(iL, 0); drawLg(iR, 1);
+  const tx0 = lw ? lw + 46 : 20, tx1 = lgs.right ? xs(0, 40) : W - 20, tcx = lgs.right || lw ? (tx0 + tx1) / 2 : W / 2;
   if ((lgs.left && !iL) || (lgs.right && !iR)) toast('Có ảnh không tải được vào file JPG (link không cho phép). Hãy dùng link Google Drive hoặc chọn ảnh từ máy.', 1);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#c8102e'; g.font = `800 50px ${F}`; g.fillText('BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN', W / 2, 44);
-  g.fillStyle = '#fff'; g.font = `700 32px ${F}`; g.fillText(`(Áp dụng từ ngày ${dmy(d.date)})`, W / 2, 96);
+  let tf = 50; g.font = `800 ${tf}px ${F}`; while (tf > 30 && g.measureText('BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN').width > tx1 - tx0) g.font = `800 ${--tf}px ${F}`;
+  g.fillStyle = '#c8102e'; g.fillText('BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN', tcx, 44);
+  g.fillStyle = '#fff'; g.font = `700 32px ${F}`; g.fillText(`(Áp dụng từ ngày ${dmy(d.date)})`, tcx, 96);
   const x0 = i => i ? c0 + (i - 1) * cw : 0, wd = i => i ? cw : c0;
   g.strokeStyle = '#222'; g.lineWidth = 1.4;
   heads.forEach((h, i) => { g.strokeRect(x0(i), top, wd(i), hH); const tot = h.a.length * 27 + h.b.length * 26; let y = top + (hH - tot) / 2 + 13;
