@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.4', '08/12/2026', 'Danh sách nhân viên và các danh mục: nút Xoá ngay trên dòng cạnh Sửa, vẫn hỏi xác nhận'],
   ['1.13.3', '08/12/2026', 'Vai trò Kiểm soát ghi là "Kiểm soát" (bỏ tên kiemsoat; giá trị cũ vẫn được nhận)'],
   ['1.13.2', '08/12/2026', 'Form sửa nhân viên: nút Hiện/Ẩn ở ô mật khẩu'],
   ['1.13.1', '08/12/2026', 'Thêm vai trò Kiểm soát (kiemsoat) trong Danh sách nhân viên: dùng chức năng theo quyền được tick, xem được số liệu của tất cả nhân viên, chỉ sửa/xoá bản ghi của mình'],
@@ -1412,13 +1413,16 @@ const tableView = (name, cfg) => async v => {
     const cols = cfg.cols || t.headers;
     $('#main').innerHTML = `<div class="bar"><label class="grow">Tìm kiếm<input id="q" type="search"></label>${can(v.mod, 'them') ? '<button id="add">+ Thêm mới</button>' : ''}</div>
       ${cfg.note ? `<p class="hint">${cfg.note}</p>` : ''}<div class="tbl"><table class="stack"><thead><tr>${cols.map(c => `<th>${esc(cfg.labels?.[c] || c)}</th>`).join('')}<th></th></tr></thead><tbody>
-      ${t.rows.map((r, i) => `<tr data-s="${esc(cols.map(c => r[c]).join(' ').toLowerCase())}">${cols.map(c => `<td>${cfg.fmt?.[c] ? cfg.fmt[c](r[c]) : esc(/Ngay|Ngày/.test(c) ? dmy(r[c]) : r[c])}</td>`).join('')}<td class="act">${can(v.mod, 'sua') ? `<button class="ghost sm" data-i="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+      ${t.rows.map((r, i) => `<tr data-s="${esc(cols.map(c => r[c]).join(' ').toLowerCase())}">${cols.map(c => `<td>${cfg.fmt?.[c] ? cfg.fmt[c](r[c]) : esc(/Ngay|Ngày/.test(c) ? dmy(r[c]) : r[c])}</td>`).join('')}<td class="act">${can(v.mod, 'sua') ? `<button class="ghost sm ic" data-i="${i}" title="Sửa">${svg('edit')}<span>Sửa</span></button>` : ''}${can(v.mod, 'xoa') ? `<button class="ghost sm ic" data-x="${i}" title="Xoá" style="color:var(--bad)">${svg('trash')}<span>Xoá</span></button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
     $('#q').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('tr[data-s]').forEach(tr => tr.style.display = tr.dataset.s.includes(q) ? '' : 'none'); };
     const edit = (r = {}) => { const d = openForm({ title: r[cfg.key] ? 'Sửa: ' + r[cfg.key] : 'Thêm mới', data: r, fields: cfg.fields, wide: cfg.wide, extra: cfg.extra ? cfg.extra(r) : '',
       onSave: async o => { if (cfg.collect) Object.assign(o, cfg.collect($('#dlg'))); await api('saveTable', name, o, r[cfg.key] || ''); toast('Đã lưu'); load(); },
       onDelete: r[cfg.key] && can(v.mod, 'xoa') ? async () => { await api('deleteTable', name, r[cfg.key]); toast('Đã xoá'); load(); } : null }); if (cfg.bind) cfg.bind(d, r); };
     if ($('#add')) $('#add').onclick = () => edit();
     document.querySelectorAll('#main [data-i]').forEach(b => b.onclick = () => edit(t.rows[b.dataset.i]));
+    document.querySelectorAll('#main [data-x]').forEach(b => b.onclick = async () => { const r = t.rows[b.dataset.x], k = r[cfg.key];
+      if (!(await askYes('Xoá ' + (cfg.cols && cfg.cols[1] && r[cfg.cols[1]] && r[cfg.cols[1]] !== k ? k + ' – ' + r[cfg.cols[1]] : k) + '?', 'Dữ liệu đã xoá sẽ không khôi phục được.'))) return;
+      b.disabled = true; try { await api('deleteTable', name, k); toast('Đã xoá'); load(); } catch (e) { fail(e); b.disabled = false; } });
   };
   load();
 };
