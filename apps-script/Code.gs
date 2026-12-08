@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.13.1';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.13.3';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -320,7 +320,7 @@ function deleteRowByKey_(name, keyCol, key) {
  *  - User (Nhân viên): chỉ dùng các mục được tick trong 4 cột Quyenxem/Quyenthem/Quyensua/Quyenxoa;
  *    chỉ sửa/xoá được bản ghi do chính mình nhập; không vào được Danh sách nhân viên;
  *    tự đổi được mật khẩu của mình.
- *  - kiemsoat (Kiểm soát): quyền chức năng theo 4 cột như Nhân viên, nhưng XEM được số liệu của tất cả nhân viên;
+ *  - Kiểm soát (ghi "Kiểm soát"; giá trị cũ "kiemsoat" vẫn nhận): quyền chức năng theo 4 cột như Nhân viên, nhưng XEM được số liệu của tất cả nhân viên;
  *    sửa/xoá vẫn chỉ bản ghi do chính mình nhập (KIEMSOAT_SUA_TAT_CA = true thì sửa/xoá được tất cả); không vào Danh sách nhân viên.
  */
 const KIEMSOAT_SUA_TAT_CA = false;
@@ -332,8 +332,10 @@ function expandPerm_(list) {
   list.forEach(p => ALL_MODULES.forEach(m => { if (m === p || m.indexOf(p) === 0) out.add(m); }));
   return Array.from(out).filter(m => ADMIN_ONLY.indexOf(m) < 0);
 }
+/** Vai trò Kiểm soát: lưu "Kiểm soát" (vẫn nhận giá trị cũ "kiemsoat") */
+function isKS_(v) { const t = String(v || '').normalize('NFC').trim().toLowerCase(); return t === 'kiểm soát' || t === 'kiemsoat' || t === 'kiem soat'; }
 function profile_(nv) {
-  const isAdmin = String(nv.QuyenAppsheet) === 'Admin', ks = String(nv.QuyenAppsheet).trim().toLowerCase() === 'kiemsoat';
+  const isAdmin = String(nv.QuyenAppsheet) === 'Admin', ks = isKS_(nv.QuyenAppsheet);
   return {
     MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, admin: isAdmin,
     viewAll: isAdmin || ks, editAll: isAdmin || (ks && KIEMSOAT_SUA_TAT_CA),

@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.2'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.3'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.3', '08/12/2026', 'Vai trò Kiểm soát ghi là "Kiểm soát" (bỏ tên kiemsoat; giá trị cũ vẫn được nhận)'],
   ['1.13.2', '08/12/2026', 'Form sửa nhân viên: nút Hiện/Ẩn ở ô mật khẩu'],
   ['1.13.1', '08/12/2026', 'Thêm vai trò Kiểm soát (kiemsoat) trong Danh sách nhân viên: dùng chức năng theo quyền được tick, xem được số liệu của tất cả nhân viên, chỉ sửa/xoá bản ghi của mình'],
   ['1.13.0', '08/12/2026', 'Phân quyền xem dữ liệu: Admin xem số liệu của tất cả nhân viên; tài khoản khác chỉ thấy số liệu do chính mình nhập (Phát sinh, Quà tặng, Báo cáo, Trang chủ, Vay cầm cố, Vay hưu trí, ảnh hồ sơ) – lọc ngay trên máy chủ'],
@@ -803,7 +804,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.13.1';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.13.3';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -1431,13 +1432,14 @@ const splitP = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean
 const hasP = (list, m) => list.some(p => m === p || m.indexOf(p) === 0);
 const matrix = (sets, ro) => `<table class="mx"><thead><tr><th>Chức năng</th>${ACTS.map(a => `<th>${a[2]}</th>`).join('')}</tr></thead><tbody>${STAFF_MODS.map(m => `<tr><td>${esc(VIEWS.find(v => v.mod === m).name)}</td>${ACTS.map(([a]) => {
   const off = a !== 'xem' && VIEW_ONLY.includes(m); return `<td><input type="checkbox" data-m="${esc(m)}" data-a="${a}" aria-label="${a} ${esc(m)}"${!off && hasP(sets[a] || [], m) ? ' checked' : ''}${off || ro ? ' disabled' : ''}></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+const isKS = v => ['kiểm soát', 'kiemsoat', 'kiem soat'].includes(String(v || '').normalize('NFC').trim().toLowerCase());
 const ROLE_TEXT = `<div class="role"><b>Admin</b> dùng được mọi chức năng; quản lý nhân viên, mật khẩu và phân quyền; sửa, xoá mọi bản ghi.
-  <b>Kiểm soát</b> (kiemsoat) dùng các chức năng được tick bên dưới, <b>xem được số liệu của tất cả nhân viên</b>; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên.
+  <b>Kiểm soát</b> dùng các chức năng được tick bên dưới, <b>xem được số liệu của tất cả nhân viên</b>; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên.
   <b>Nhân viên</b> chỉ dùng các chức năng được tick bên dưới, chỉ xem số liệu do mình nhập; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên; tự đổi được mật khẩu.</div>`;
 R['nhan-vien'] = tableView('DSNV', { key:'MNV', wide:1, cols:['MNV','Hoten','Chucvu','Phong','SDT','QuyenAppsheet','Trangthai'], labels:{ Hoten:'Họ tên', Chucvu:'Chức vụ', Phong:'Phòng', SDT:'Điện thoại', QuyenAppsheet:'Vai trò', Trangthai:'Trạng thái' },
-  fmt:{ QuyenAppsheet: s => `<span class="tag ${s === 'Admin' ? 't-thu' : /^kiemsoat$/i.test(String(s).trim()) ? 't-chi' : 't-x'}">${s === 'Admin' ? 'Admin' : /^kiemsoat$/i.test(String(s).trim()) ? 'Kiểm soát' : 'Nhân viên'}</span>` },
+  fmt:{ QuyenAppsheet: s => `<span class="tag ${s === 'Admin' ? 't-thu' : isKS(s) ? 't-chi' : 't-x'}">${s === 'Admin' ? 'Admin' : isKS(s) ? 'Kiểm soát' : 'Nhân viên'}</span>` },
   fields:[{k:'MNV',label:'Mã NV',req:1},{k:'Hoten',label:'Họ tên',req:1},{k:'Ngaysinh',label:'Ngày sinh',type:'date'},{k:'Gioitinh',label:'Giới tính',opts:['Nam','Nữ']},{k:'SDT',label:'Điện thoại'},{k:'Email'},
-    {k:'Phong',label:'Phòng'},{k:'Chucvu',label:'Chức vụ'},{k:'QuyenAppsheet',label:'Vai trò',opts:['Admin','kiemsoat','User'],def:'User'},{k:'MK',label:'Mật khẩu (để trống nếu không đổi)'},{k:'Trangthai',label:'Trạng thái',opts:['1. Đang làm','2. Nghỉ việc'],def:'1. Đang làm'},{k:'Ghichu',label:'Ghi chú'}],
+    {k:'Phong',label:'Phòng'},{k:'Chucvu',label:'Chức vụ'},{k:'QuyenAppsheet',label:'Vai trò',opts:['Admin','Kiểm soát','User'],def:'User'},{k:'MK',label:'Mật khẩu (để trống nếu không đổi)'},{k:'Trangthai',label:'Trạng thái',opts:['1. Đang làm','2. Nghỉ việc'],def:'1. Đang làm'},{k:'Ghichu',label:'Ghi chú'}],
   note: 'Vai trò User là Nhân viên. Bấm Sửa để tick quyền từng chức năng.',
   extra: r => `<div class="grp">Phân quyền</div>${ROLE_TEXT}<div class="btns" style="justify-content:flex-start"><button type="button" class="ghost sm" data-tpl="std">Áp dụng mẫu nhân viên</button><button type="button" class="ghost sm" data-tpl="all">Chọn tất cả</button><button type="button" class="ghost sm" data-tpl="none">Bỏ chọn hết</button></div>
     <div id="mxw" style="overflow-x:auto">${matrix(r.MNV ? Object.fromEntries(ACTS.map(([a, col]) => [a, splitP(r[col])])) : TEMPLATE)}</div>`,
@@ -1445,6 +1447,7 @@ R['nhan-vien'] = tableView('DSNV', { key:'MNV', wide:1, cols:['MNV','Hoten','Chu
       const w = document.createElement('span'); w.className = 'pw'; mk.parentNode.insertBefore(w, mk); w.appendChild(mk);
       w.insertAdjacentHTML('beforeend', '<button type="button" class="pwt" aria-label="Hiện mật khẩu">Hiện</button>'); bindPw(w); }
     const role = d.querySelector('[name="QuyenAppsheet"]'), w = d.querySelector('#mxw');
+    if (isKS(role.value) && role.value !== 'Kiểm soát') { role.querySelectorAll('option').forEach(o => { if (o.value === role.value) o.remove(); }); role.value = 'Kiểm soát'; }
     const sync = () => { const adm = role.value === 'Admin'; w.style.opacity = adm ? .45 : 1; w.querySelectorAll('input').forEach(i => { if (!(i.dataset.a !== 'xem' && VIEW_ONLY.includes(i.dataset.m))) i.disabled = adm; }); };
     role.onchange = sync; sync();
     d.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => w.querySelectorAll('input:not(:disabled)').forEach(i => { i.checked = b.dataset.tpl === 'all' ? true : b.dataset.tpl === 'none' ? false : TEMPLATE[i.dataset.a].includes(i.dataset.m); }));
