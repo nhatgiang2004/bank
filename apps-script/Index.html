@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.1', '08/12/2026', 'Chuẩn hoá họ tên khách hàng ở mọi form: bỏ khoảng trắng thừa, Unicode dựng sẵn, VIẾT HOA; tên không dấu (vd từ PDF) có gợi ý tên có dấu học từ dữ liệu khách đã nhập'],
   ['1.12.0', '08/12/2026', 'Quà tặng TKBĐ: nút "Nhập từ PDF" đọc phiếu xác nhận giao dịch mở sổ tiết kiệm (đọc ngay trên máy, không gửi file đi) và tự điền tên, số sổ, ngày gửi, số tiền, kỳ hạn; nút "Dán từ tab khác" tách thông tin từ nội dung chép ở tab khác'],
   ['1.11.8', '08/12/2026', 'Phiếu A5 trên tờ A4: lề trái rộng hơn (12 mm), chữ to thêm 1 cỡ'],
   ['1.11.7', '08/12/2026', 'Phiếu nhận quà mặc định in trên tờ A4 dọc (phiếu A5 ở nửa trên, lật giấy in tiếp nửa dưới); trang in khai báo cứng 210×297 mm'],
@@ -488,7 +489,7 @@ function api(fn, ...args) {
         if (!String(rec['Sổ sổ thẻ'] || '').trim()) return Promise.reject(new Error('Thiếu số sổ/thẻ'));
         if (isNew) { const dup = T.find(x => String(x['Sổ sổ thẻ']) === String(rec['Sổ sổ thẻ']) && ymdL(x['Ngày gửi']) === ymdL(rec['Ngày gửi']));
           if (dup) return Promise.reject(new Error('Sổ ' + rec['Sổ sổ thẻ'] + ' đã nhận quà ngày này (' + dup['Tên Khách hàng'] + ')')); }
-        row = { ...(old || {}), 'Tên Khách hàng': String(rec['Tên Khách hàng'] || '').trim().toUpperCase(), 'Sổ sổ thẻ': rec['Sổ sổ thẻ'], 'Số tiền gửi': numL(rec['Số tiền gửi']), 'Kỳ hạn': rec['Kỳ hạn'],
+        row = { ...(old || {}), 'Tên Khách hàng': normName(rec['Tên Khách hàng']), 'Sổ sổ thẻ': rec['Sổ sổ thẻ'], 'Số tiền gửi': numL(rec['Số tiền gửi']), 'Kỳ hạn': rec['Kỳ hạn'],
           'Ngày gửi': rec['Ngày gửi'], 'Loại quà tặng': rec['Loại quà tặng'], 'Trạng thái': rec['Trạng thái'] || 'Đã nhận', 'Tên chương trình': rec['Tên chương trình'] };
       } else row = { ...(old || {}), 'Ngày nhập': rec['Ngày nhập'], 'Dạng NX': rec['Dạng NX'], 'Tổng tiền': numL(rec['Tổng tiền']) };
       if (isNew) Object.assign(row, { ID: newIdL(), 'Dấu thời gian': stamp, 'Tên đăng nhập': who, _row: 0 }); else row['Ngày cập nhật'] = stamp;
@@ -851,6 +852,36 @@ function route() {
 function viewErr(e) { const m = (e && e.message) || String(e); const el = $('#main'); if (el) el.innerHTML = `<div class="empty">Không tải được màn hình này: ${esc(m)}<br><br><button class="btn" onclick="location.reload()">Tải lại</button></div>`; toast(m, 1); }
 
 /* ================= HỘP THOẠI ================= */
+/* ---- Chuẩn hoá họ tên khách hàng ----
+   normName: bỏ khoảng trắng thừa, Unicode dựng sẵn (NFC), VIẾT HOA.
+   accentName: tên KHÔNG DẤU (vd từ phiếu PDF) → gợi ý có dấu, học từ tên khách đã có trong dữ liệu (ưu tiên trùng cả họ tên), thiếu thì dùng bảng âm tiết hay gặp. */
+const normName = v => String(v || '').normalize('NFC').replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase();
+const unaccent = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+const NAME_SYL = 'NGUYỄN TRẦN LÊ PHẠM HOÀNG HUỲNH PHAN VŨ VÕ ĐẶNG BÙI ĐỖ HỒ NGÔ DƯƠNG LÝ TRỊNH ĐINH LƯƠNG ĐÀO MAI CAO TRƯƠNG LÂM HÀ QUÁCH TẠ TÔ ĐOÀN LƯU VƯƠNG THÁI KHỔNG DOÃN ÔNG TRIỆU NGHIÊM PHÙNG LẠI CHU THIỀU KIỀU LỤC VĂN THỊ HỮU ĐỨC MINH QUANG THANH THÀNH HỒNG HẰNG HƯƠNG HUỆ HIỀN HIỀN HIẾU HẢI HÀO HẠNH HÒA HÒA HUY HÙNG HƯNG HƯỜNG HỢP KHÁNH KIÊN KIM LAN LIÊN LINH LONG LỘC LỢI LUYẾN LÝ MẠNH MỸ NAM NGA NGÂN NGỌC NHÂN NHUNG OANH PHONG PHƯƠNG PHƯỢNG QUÝ QUỲNH SƠN TÂM TÂN THẢO THẮNG THÚY THỦY THƯ THƯƠNG TIẾN TOÀN TRANG TRÍ TRUNG TÚ TUẤN TÙNG TUYẾT UYÊN VÂN VIỆT VINH XUÂN YẾN ANH BÌNH CHÍNH CÔNG CƯỜNG DŨNG DUNG DUY ĐẠT ĐIỆP GIANG HẠ HIỆP HOA HOÀI HUẤN HUYỀN KHOA LẬP LUÂN NGHĨA NHẬT PHÚ PHÚC QUÂN QUỐC SANG SÁNG THẮM THÂN THIỆN THỊNH THU TÌNH TƯỜNG VIÊN VŨ XUYẾN ĐÔNG ĐỊNH ÁNH NHÀN SEN THẢNH'.split(' ');
+let NAME_IDX = null;
+function nameIdx() {
+  if (NAME_IDX && NAME_IDX.n === (LDB.gen || '')) return NAME_IDX;
+  const full = {}, syl = {}, add = (m, k, v, w) => { const o = m[k] || (m[k] = {}); o[v] = (o[v] || 0) + w; };
+  NAME_SYL.forEach(w => add(syl, unaccent(w), w, 1));
+  Object.values(LDB.T || {}).forEach(rows => rows.forEach(r => { const n = normName(r['Tên Khách hàng']); if (!n || n === unaccent(n)) return;
+    add(full, unaccent(n), n, 1); n.split(' ').forEach(w => add(syl, unaccent(w), w, 3)); }));
+  const best = m => { const o = {}; for (const k in m) o[k] = Object.entries(m[k]).sort((a, b) => b[1] - a[1])[0][0]; return o; };
+  return NAME_IDX = { n: LDB.gen || '', full: best(full), syl: best(syl) };
+}
+function accentName(v) {
+  const n = normName(v); if (!n || n !== unaccent(n)) return '';   // đã có dấu → giữ nguyên
+  const ix = nameIdx(); if (ix.full[n]) return ix.full[n];
+  const g = n.split(' ').map(w => ix.syl[w] || w).join(' '); return g !== n ? g : '';
+}
+function bindNameField(el) {   // gắn vào ô Tên khách hàng: tự chuẩn hoá khi rời ô, gợi ý tên có dấu
+  if (!el || el.dataset.nm) return; el.dataset.nm = 1;
+  const sg = document.createElement('div'); sg.className = 'msug'; el.insertAdjacentElement('afterend', sg);
+  const show = () => { const a = accentName(el.value); sg.innerHTML = a ? `<button type="button" title="Bấm để dùng tên có dấu">Có dấu: ${esc(a)}</button>` : ''; };
+  sg.onmousedown = e => e.preventDefault();   // giữ con trỏ ở ô tên để nút gợi ý không bị vẽ lại trước khi bấm
+  sg.onclick = e => { if (!e.target.closest('button')) return; el.value = accentName(el.value) || el.value; show(); };
+  el.addEventListener('blur', () => { el.value = normName(el.value); show(); }); el.addEventListener('input', show);
+  if (el.value) { el.value = normName(el.value); show(); }
+}
 function openForm({ title, fields, data = {}, onSave, onDelete, extra = '', wide }) {
   const d = $('#dlg'); d.style.width = wide ? 'min(900px,96vw)' : '';
   d.innerHTML = `<form method="dialog" id="ff"><h3>${esc(title)}</h3><div class="fields">${fields.map(f => fieldHtml(f, data[f.k])).join('')}</div>${extra}
@@ -865,10 +896,11 @@ function openForm({ title, fields, data = {}, onSave, onDelete, extra = '', wide
       sg.innerHTML = list.map(x => `<button type="button" data-m="${x}">${x >= 1e9 ? money(x / 1e9) + ' tỷ' : money(x / 1e6) + ' triệu'}</button>`).join(''); };
     sg.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; i.value = b.dataset.m; upd(); i.focus(); };
     const upd = () => { const n = parseMoney(i.value); i.value = n ? money(n) : ''; if (w) w.textContent = n ? docSo(n) : ''; sugg(); }; i.oninput = upd; upd(); });
+  fields.filter(f => f.k === 'Tên Khách hàng').forEach(f => bindNameField(d.querySelector(`[name="${f.k}"]`)));
   if (onDelete) $('#fdel').onclick = async () => { if (!(await askYes('Có đồng ý xoá bản ghi này không?', 'Dữ liệu đã xoá sẽ không khôi phục được.'))) return;
     $('#fdel').disabled = true; $('#fdel').innerHTML = '<span class="spin"></span>Đang xoá…'; try { await onDelete(); d.close(); } catch (e) { fail(e); $('#fdel').disabled = false; $('#fdel').textContent = 'Xoá'; } };
   $('#ff').onsubmit = async e => { e.preventDefault(); if (!onSave) return d.close(); const out = {};
-    fields.forEach(f => { const el = d.querySelector(`[name="${f.k}"]`); if (el) out[f.k] = f.money ? parseMoney(el.value) : el.value.trim(); });
+    fields.forEach(f => { const el = d.querySelector(`[name="${f.k}"]`); if (el) out[f.k] = f.money ? parseMoney(el.value) : f.k === 'Tên Khách hàng' ? normName(el.value) : el.value.trim(); });
     $('#fsave').disabled = true; try { await onSave(out); d.close(); } catch (er) { fail(er); $('#fsave').disabled = false; } };
   return d;
 }
@@ -1063,7 +1095,7 @@ async function pdfLines(buf) {
 function parseMoSo(lines) {
   const all = lines.join('\n'), get = re => { const m = all.match(re); return m ? m[1].trim() : ''; }, seg = v => v.split(/\s{2,}|\t/)[0].trim();
   const r = {};
-  const ten = seg(get(/(?:Họ (?:và )?tên khách hàng|Tên khách hàng|Họ tên)\s*[:\t]?\s*([^\n]+)/i)); if (ten) r['Tên Khách hàng'] = ten.toUpperCase();
+  const ten = seg(get(/(?:Họ (?:và )?tên khách hàng|Tên khách hàng|Họ tên)\s*[:\t]?\s*([^\n]+)/i)); if (ten) r['Tên Khách hàng'] = normName(ten);
   const so = seg(get(/Số sổ(?: tiết kiệm)?\s*[:\t]?\s*([^\n]+)/i)); if (so) r['Sổ sổ thẻ'] = so.includes('.') ? so.split('.').pop() : so;
   const tien = get(/Số tiền(?: gửi)?\s*[:\t]?\s*([\d.,]+)/i); if (tien) r['Số tiền gửi'] = +tien.replace(/[.,]/g, '');
   const ng = all.match(/(?:Ngày gửi|Ngày mở sổ|Ngày phát hành|Ngày giao dịch|Ngày)\s*[:\t]?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i); if (ng) r['Ngày gửi'] = `${ng[3]}-${ng[2].padStart(2, '0')}-${ng[1].padStart(2, '0')}`;
@@ -1241,7 +1273,7 @@ const loanView = kind => v => {
       extra: `<div class="hint">Giấy tờ (${dm.length} loại theo danh mục). Ảnh được thu nhỏ trước khi tải lên.</div><div class="docs">${cards}</div>`,
       onSave: can(v.mod, h.ID ? 'sua' : 'them') && (!h.ID || mine(h['Tên nhân viên'])) ? async o => { const list = dm.filter(x => pend[x.ten]).map(x => ({ ten: x.ten, nhom: x.nhom, dataUrl: pend[x.ten] }));
         if (list.length) toast(`Đang tải ${list.length} ảnh lên…`);
-        await api('saveLoan', kind, { ...o, 'Tên Khách hàng': String(o['Tên Khách hàng'] || '').trim().toUpperCase(), ID: h.ID }, list); toast(h.ID ? 'Đã cập nhật hồ sơ' : 'Đã thêm hồ sơ'); load(); } : null,
+        await api('saveLoan', kind, { ...o, 'Tên Khách hàng': normName(o['Tên Khách hàng']), ID: h.ID }, list); toast(h.ID ? 'Đã cập nhật hồ sơ' : 'Đã thêm hồ sơ'); load(); } : null,
       onDelete: h.ID && can(v.mod, 'xoa') && mine(h['Tên nhân viên']) ? async () => bgDelLoan(h.ID, h['Tên Khách hàng']) : null });
     d.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const i = +inp.dataset.i;
       const url = await shrink(f); pend[dm[i].ten] = url; const box = $('#doc' + i); box.classList.add('has'); box.querySelector('.ph').innerHTML = `<img alt="" src="${url}">`; });
