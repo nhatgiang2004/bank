@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.5'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.6'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.6', '08/12/2026', 'Quà tặng TKBĐ: nút Xoá nằm ngay trên dòng cạnh In phiếu/Sửa, vẫn hỏi xác nhận trước khi xoá'],
   ['1.12.5', '08/12/2026', 'Thêm khổ in "Giấy A5 nằm dọc" (148×210 mm) cho phiếu nhận quà: logo xếp trên quốc hiệu, chữ tự co giãn lấp đầy trang'],
   ['1.12.4', '08/12/2026', 'Quà tặng: cảnh báo ngay khi số sổ tiết kiệm đã có trong danh sách nhận quà (tên, ngày, quà của bản trùng), bấm Lưu thì hỏi Tiếp tục hay Không'],
   ['1.12.3', '08/12/2026', 'Ô tên khách hàng: tên không dấu hiện nhiều gợi ý tên có dấu để chọn (tên trùng trong dữ liệu xếp trước)'],
@@ -635,6 +636,7 @@ const mine = v => S.user.admin || String(v || '').startsWith(S.user.MNV) || Stri
 /* ================= BIỂU TƯỢNG ================= */
 const IC = {
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   print:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
   out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>',
@@ -991,10 +993,13 @@ R['qua-tang'] = v => {
         <td class="nw">${dmy(x['Ngày gửi'])}</td>
         <td>${esc(x['Loại quà tặng'])}<small>${esc(x['Tên chương trình'])}</small></td>
         <td><div class="tags"><span class="tag ${x['Trạng thái'] === 'Đã nhận' ? 't-ok' : 't-no'}">${esc(x['Trạng thái'] || 'Chưa nhận')}</span>${x['File in'] === 'OK' ? '<span class="tag t-x">Đã in</span>' : ''}</div></td>
-        <td class="act"><button class="ghost sm ic" data-p="${i}" title="In phiếu">${svg('print')}<span>In phiếu</span></button>${can(v.mod, 'sua') && mine(x['Tên đăng nhập']) ? `<button class="ghost sm ic" data-i="${i}" title="Sửa">${svg('edit')}<span>Sửa</span></button>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(st, r.total)}` : '<div class="card empty">Không tìm thấy khách hàng phù hợp</div>');
+        <td class="act"><button class="ghost sm ic" data-p="${i}" title="In phiếu">${svg('print')}<span>In phiếu</span></button>${can(v.mod, 'sua') && mine(x['Tên đăng nhập']) ? `<button class="ghost sm ic" data-i="${i}" title="Sửa">${svg('edit')}<span>Sửa</span></button>` : ''}${can(v.mod, 'xoa') && mine(x['Tên đăng nhập']) ? `<button class="ghost sm ic" data-x="${i}" title="Xoá" style="color:var(--bad)">${svg('trash')}<span>Xoá</span></button>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(st, r.total)}` : '<div class="card empty">Không tìm thấy khách hàng phù hợp</div>');
       bindPager($('#t'), st, load);
       $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = () => edit(r.rows[b.dataset.i]));
       $('#t').querySelectorAll('[data-p]').forEach(b => b.onclick = () => phieu(r.rows[b.dataset.p], load));
+      $('#t').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.x];
+        if (!(await askYes('Xoá khách nhận quà ' + (x['Tên Khách hàng'] || '') + '?', 'Sổ ' + (x['Sổ sổ thẻ'] || '') + ' – dữ liệu đã xoá sẽ không khôi phục được.'))) return;
+        b.closest('tr').remove(); try { await api('deleteKM', x.ID); toast('Đã xoá'); load(); } catch (e) { fail(e); load(); } });
     } catch (e) { fail(e); }
   };
   ON_DATA = load;
