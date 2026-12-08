@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.11.8'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.0', '08/12/2026', 'Quà tặng TKBĐ: nút "Nhập từ PDF" đọc phiếu xác nhận giao dịch mở sổ tiết kiệm (đọc ngay trên máy, không gửi file đi) và tự điền tên, số sổ, ngày gửi, số tiền, kỳ hạn; nút "Dán từ tab khác" tách thông tin từ nội dung chép ở tab khác'],
   ['1.11.8', '08/12/2026', 'Phiếu A5 trên tờ A4: lề trái rộng hơn (12 mm), chữ to thêm 1 cỡ'],
   ['1.11.7', '08/12/2026', 'Phiếu nhận quà mặc định in trên tờ A4 dọc (phiếu A5 ở nửa trên, lật giấy in tiếp nửa dưới); trang in khai báo cứng 210×297 mm'],
   ['1.11.6', '08/12/2026', 'Hộp xem trước khi in ghi rõ số bản và khổ/chiều giấy mà hộp thoại in sẽ dùng'],
@@ -939,7 +940,7 @@ R['qua-tang'] = v => {
     <div class="dr" title="Ngày gửi"><span>Gửi</span><input type="date" id="f1" value="${st.from}" aria-label="Gửi từ ngày"><i>→</i><input type="date" id="f2" value="${st.to}" aria-label="Đến ngày"></div>
     <select id="f3" aria-label="Quà tặng"><option value="">Tất cả quà</option>${S.ref.gifts.map(g => `<option>${esc(g)}</option>`).join('')}</select>
     <select id="f4" aria-label="Trạng thái"><option value="">Mọi trạng thái</option><option>Đã nhận</option><option>Chưa nhận</option></select>
-    ${can(v.mod, 'them') ? '<button id="add">+ Khách nhận quà</button>' : ''}</div><div id="t"></div>`;
+    ${can(v.mod, 'them') ? '<button class="ghost" id="addpaste" title="Chép thông tin khách đang hiển thị ở tab khác (Ctrl+A, Ctrl+C) rồi dán vào app">Dán từ tab khác</button><button class="ghost" id="addpdf" title="Chọn file PDF phiếu xác nhận giao dịch mở sổ tiết kiệm, app tự điền thông tin khách hàng">Nhập từ PDF</button><button id="add">+ Khách nhận quà</button>' : ''}</div><div id="t"></div>`;
   const load = async () => {
     try { const r = await api('listKM', st);
       $('#t').innerHTML = `<div class="stats sm"><div class="stat s-purple"><span>Khách nhận quà</span><b>${money(r.total)}</b><small>theo bộ lọc</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(r.sum)}</b><small>${money(r.sum)} đ</small></div><div class="stat s-blue"><span>Bình quân / khách</span><b>${short(r.total ? r.sum / r.total : 0)}</b><small>tiền gửi mỗi khách</small></div></div>` + (r.rows.length ? `<div class="tbl"><table class="stack km"><thead><tr><th>Khách hàng</th><th class="n">Tiền gửi</th><th>Ngày gửi</th><th>Quà tặng</th><th>Trạng thái</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
@@ -965,6 +966,8 @@ R['qua-tang'] = v => {
   let tq; $('#q').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); st.page = 1; load(); }, 300); };
   ['#f1','#f2','#f3','#f4'].forEach((s, i) => $(s).onchange = e => { st[['from','to','gift','status'][i]] = e.target.value; st.page = 1; load(); });
   if ($('#add')) $('#add').onclick = () => edit();
+  if ($('#addpaste')) $('#addpaste').onclick = () => pasteMoSo(r => { edit(r); toast('Đã điền từ nội dung dán, kiểm tra lại rồi bấm Lưu'); });
+  if ($('#addpdf')) $('#addpdf').onclick = async () => { const r = await pickMoSoPdf(); if (r) { edit(r); toast('Đã điền từ phiếu mở sổ, kiểm tra lại rồi bấm Lưu'); } };
   load();
 };
 
@@ -991,6 +994,103 @@ function renderPhieu(t, x) { const v = fillVals(x);
     <p class="pb">${tplText(t.noidung, v)}</p><div style="display:flex;justify-content:space-between;margin-top:20px">${sigBlock(t.kyten_trai, v)}${sigBlock(t.kyten_phai, v)}</div></div>`; }
 function phieu(x, after, auto) {
   printPreview('Phiếu nhận quà', renderPhieu(tplOf(), x), x.ID ? async () => { await api('markPrinted', x.ID); after && after(); } : null, 'a5l', auto);
+}
+
+/* ---- Đọc PDF "Phiếu xác nhận giao dịch mở sổ tiết kiệm" ngay trên trình duyệt (không gửi file đi đâu) ---- */
+async function inflatePdf_(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Trình duyệt quá cũ, không đọc được PDF. Hãy dùng Chrome hoặc Edge bản mới.');
+  for (const fmt of ['deflate', 'deflate-raw']) { try { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream(fmt))).arrayBuffer()); } catch (e) {} }
+  return new Uint8Array(0);
+}
+const latin1_ = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
+function pdfStr_(s, i) {   // đọc chuỗi (...) hoặc <...> tại vị trí i; trả về [chuỗi byte, vị trí sau]
+  if (s[i] === '<') { const e = s.indexOf('>', i); let h = s.slice(i + 1, e).replace(/\s/g, ''); if (h.length % 2) h += '0'; let o = ''; for (let k = 0; k < h.length; k += 2) o += String.fromCharCode(parseInt(h.substr(k, 2), 16)); return [o, e + 1]; }
+  let o = '', d = 0, k = i + 1;
+  for (; k < s.length; k++) { const c = s[k];
+    if (c === '\\') { const n = s[++k]; const m = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' }[n];
+      if (m) o += m; else if (/[0-7]/.test(n)) { let q = n; while (q.length < 3 && /[0-7]/.test(s[k + 1])) q += s[++k]; o += String.fromCharCode(parseInt(q, 8) & 255); } else if (n === '\r') { if (s[k + 1] === '\n') k++; } else if (n !== '\n') o += n; }
+    else if (c === '(') { d++; o += c; } else if (c === ')') { if (!d) break; d--; o += c; } else o += c; }
+  return [o, k + 1];
+}
+function cmap_(t) {   // ToUnicode CMap → {mã: chữ}
+  const m = {}, u = h => { let o = ''; for (let k = 0; k < h.length; k += 4) o += String.fromCharCode(parseInt(h.substr(k, 4), 16)); return o; };
+  for (const b of t.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for (const x of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g)) m[parseInt(x[1], 16)] = u(x[2]);
+  for (const b of t.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) for (const x of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<[0-9a-fA-F]+>|\[[^\]]*\])/g)) {
+    const a = parseInt(x[1], 16), z = parseInt(x[2], 16);
+    if (x[3][0] === '[') [...x[3].matchAll(/<([0-9a-fA-F]+)>/g)].forEach((y, k) => m[a + k] = u(y[1]));
+    else { const h = x[3].slice(1, -1), base = parseInt(h.slice(-4), 16), pre = u(h.slice(0, -4)); for (let c = a; c <= z; c++) m[c] = pre + String.fromCharCode(base + c - a); } }
+  return m;
+}
+async function pdfLines(buf) {
+  const u8 = new Uint8Array(buf), s = latin1_(u8), objs = {}, streams = {};
+  for (const m of s.matchAll(/(\d+)\s+0\s+obj\b/g)) {
+    const st = m.index + m[0].length, end = s.indexOf('endobj', st), body = s.slice(st, end < 0 ? s.length : end), si = body.search(/stream\r?\n/);
+    objs[m[1]] = si < 0 ? body : body.slice(0, si);
+    if (si >= 0) { const ds = st + si + body.slice(si).match(/stream\r?\n/)[0].length, de = s.indexOf('endstream', ds), ln = objs[m[1]].match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/);
+      let raw = u8.subarray(ds, ln && ds + +ln[1] <= de ? ds + +ln[1] : de); while (raw.length && (raw[raw.length - 1] === 10 || raw[raw.length - 1] === 13)) raw = raw.subarray(0, raw.length - 1);
+      streams[m[1]] = /FlateDecode/.test(objs[m[1]]) ? await inflatePdf_(raw) : raw; } }
+  const fonts = {};   // tên font trong trang → { two: mã 2 byte?, map }
+  for (const fd of s.matchAll(/\/Font\s*<<([^>]*)>>/g)) for (const r of fd[1].matchAll(/\/([^\s\/]+)\s+(\d+)\s+0\s+R/g)) {
+    const o = objs[r[2]] || '', tu = o.match(/\/ToUnicode\s+(\d+)\s+0\s+R/);
+    fonts[r[1]] = { two: /Identity-H|Type0/.test(o), map: tu && streams[tu[1]] ? cmap_(latin1_(streams[tu[1]])) : null }; }
+  const items = [];
+  for (const id in streams) { const t = latin1_(streams[id]); if (!/\bBT\b/.test(t) || !/T[jJ]/.test(t)) continue;
+    let f = null, x = 0, y = 0, lx = 0, ly = 0, sz = 10; const nums = [];
+    const show = raw => { if (!f) return raw; let o = ''; if (f.two) for (let k = 0; k + 1 < raw.length; k += 2) { const c = raw.charCodeAt(k) * 256 + raw.charCodeAt(k + 1); o += f.map && f.map[c] != null ? f.map[c] : ''; }
+      else for (let k = 0; k < raw.length; k++) { const c = raw.charCodeAt(k); o += f.map && f.map[c] != null ? f.map[c] : String.fromCharCode(c); } return o; };
+    const put = txt => { if (txt.trim()) items.push({ x, y, t: txt }); };
+    for (let i = 0; i < t.length;) { const c = t[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '(' || (c === '<' && t[i + 1] !== '<')) { const [r, n] = pdfStr_(t, i); nums.push({ s: r }); i = n; continue; }
+      if (c === '[') { const arr = []; i++; while (i < t.length && t[i] !== ']') { if (t[i] === '(' || t[i] === '<') { const [r, n] = pdfStr_(t, i); arr.push(r); i = n; } else { const m = t.slice(i).match(/^-?[\d.]+/); if (m) { if (+m[0] < -200) arr.push(' '); i += m[0].length; } else i++; } } i++; nums.push({ a: arr }); continue; }
+      if (c === '/') { const m = t.slice(i).match(/^\/[^\s\/\[\]()<>]+/); nums.push({ n: m[0].slice(1) }); i += m[0].length; continue; }
+      const m = t.slice(i).match(/^-?\d*\.?\d+/); if (m) { nums.push(+m[0]); i += m[0].length; continue; }
+      const op = t.slice(i).match(/^[A-Za-z'"*]+/); if (!op) { i++; continue; } i += op[0].length; const a = nums.splice(0);
+      switch (op[0]) {
+        case 'Tf': f = fonts[a[0] && a[0].n] || null; sz = a[1] || sz; break;
+        case 'Tm': x = lx = a[4]; y = ly = a[5]; break;
+        case 'Td': case 'TD': x = lx = lx + a[0]; y = ly = ly + a[1]; break;
+        case 'T*': y = ly = ly - sz * 1.2; x = lx; break;
+        case 'BT': x = lx = 0; y = ly = 0; break;
+        case 'Tj': case "'": case '"': put(show(a[a.length - 1] && a[a.length - 1].s || '')); break;
+        case 'TJ': put((a[0] && a[0].a || []).map(r => r === ' ' ? ' ' : show(r)).join('')); break;
+      } } }
+  items.sort((p, q) => q.y - p.y || p.x - q.x);
+  const lines = []; for (const it of items) { const L = lines.find(l => Math.abs(l.y - it.y) < 3); if (L) L.p.push(it); else lines.push({ y: it.y, p: [it] }); }
+  return lines.map(l => l.p.sort((p, q) => p.x - q.x).map(p => p.t.trim()).join('  '));
+}
+/* Lấy thông tin khách hàng từ phiếu giao dịch mở sổ tiết kiệm (mẫu LPBank / Tiết kiệm bưu điện) */
+function parseMoSo(lines) {
+  const all = lines.join('\n'), get = re => { const m = all.match(re); return m ? m[1].trim() : ''; }, seg = v => v.split(/\s{2,}|\t/)[0].trim();
+  const r = {};
+  const ten = seg(get(/(?:Họ (?:và )?tên khách hàng|Tên khách hàng|Họ tên)\s*[:\t]?\s*([^\n]+)/i)); if (ten) r['Tên Khách hàng'] = ten.toUpperCase();
+  const so = seg(get(/Số sổ(?: tiết kiệm)?\s*[:\t]?\s*([^\n]+)/i)); if (so) r['Sổ sổ thẻ'] = so.includes('.') ? so.split('.').pop() : so;
+  const tien = get(/Số tiền(?: gửi)?\s*[:\t]?\s*([\d.,]+)/i); if (tien) r['Số tiền gửi'] = +tien.replace(/[.,]/g, '');
+  const ng = all.match(/(?:Ngày gửi|Ngày mở sổ|Ngày phát hành|Ngày giao dịch|Ngày)\s*[:\t]?\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i); if (ng) r['Ngày gửi'] = `${ng[3]}-${ng[2].padStart(2, '0')}-${ng[1].padStart(2, '0')}`;
+  const kh = all.match(/Kỳ hạn\s*[:\t]?\s*(\d+)\s*(tháng|ngày|tuần|năm)/i);
+  if (kh) { const want = `${+kh[1]} ${kh[2].toLowerCase()}`, n = v => String(v).toLowerCase().replace(/\s+/g, ' ').trim();
+    r['Kỳ hạn'] = ((S.ref && S.ref.terms) || []).find(t => n(t) === want) || want; }
+  return r;
+}
+/* Dán thông tin chép từ tab khác (trình duyệt không cho web đọc trực tiếp tab khác): Ctrl+A, Ctrl+C ở tab kia rồi dán vào đây */
+function pasteMoSo(onOk) {
+  const d = $('#dlg'); d.style.width = 'min(640px,96vw)';
+  d.innerHTML = `<form method="dialog" style="padding:16px"><h3>Dán thông tin khách hàng</h3>
+    <p class="hint" style="margin:0 0 8px">Ở tab đang hiển thị phiếu/thông tin sổ của khách: bấm <b>Ctrl+A</b> rồi <b>Ctrl+C</b>. Quay lại đây bấm <b>Dán</b> (hoặc Ctrl+V vào ô dưới). App tự tách tên, số sổ, ngày gửi, số tiền, kỳ hạn.</p>
+    <textarea id="pst" rows="9" style="width:100%" placeholder="Dán nội dung vào đây"></textarea>
+    <div class="btns"><button type="button" class="ghost" id="pstc">Đóng</button><button type="button" class="ghost" id="pstv">Dán</button><button type="button" id="psto">Điền vào phiếu</button></div></form>`;
+  d.showModal(); $('#pstc').onclick = () => d.close();
+  $('#pstv').onclick = async () => { try { $('#pst').value = await navigator.clipboard.readText(); } catch (e) { toast('Trình duyệt chưa cho đọc bộ nhớ tạm, hãy bấm vào ô rồi Ctrl+V'); $('#pst').focus(); } };
+  $('#psto').onclick = () => { const r = parseMoSo($('#pst').value.split(/\r?\n/));
+    if (!r['Tên Khách hàng'] && !r['Sổ sổ thẻ']) return toast('Không tìm thấy tên khách hàng hoặc số sổ trong nội dung đã dán');
+    d.close(); onOk(r); };
+}
+async function pickMoSoPdf() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.style.display = 'none'; document.body.appendChild(inp);
+  return new Promise(res => { inp.onchange = async () => { const f = inp.files[0]; inp.remove(); if (!f) return res(null);
+    try { const r = parseMoSo(await pdfLines(await f.arrayBuffer()));
+      if (!r['Tên Khách hàng'] && !r['Sổ sổ thẻ']) throw new Error('Không tìm thấy thông tin khách hàng trong file. Hãy chọn đúng file PDF "Phiếu xác nhận giao dịch mở sổ tiết kiệm".');
+      res(r); } catch (e) { toast(e.message || String(e)); res(null); } }; inp.click(); });
 }
 
 /* ---- Mẫu phiếu nhận quà (Hệ thống) ---- */
