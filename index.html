@@ -62,7 +62,7 @@ header{display:flex;align-items:center;gap:12px;padding:14px max(2.6vw,16px);bac
 header h1{font-size:20px;margin:0;flex:1;font-weight:700;letter-spacing:-.01em}
 header .who{display:flex;gap:10px;align-items:center;font-size:12.5px;color:var(--mute);text-align:right;line-height:1.3}header .who b{color:var(--ink);font-size:13.5px}
 #menuBtn{display:none;background:transparent;color:var(--ink);padding:6px 10px;box-shadow:none;font-size:20px;min-height:40px}
-main{padding:24px max(2.6vw,16px) 64px;max-width:1360px}
+main{padding:24px max(2.6vw,16px) 64px;max-width:none}
 /* Khối nội dung */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh2)}
 .card>b:first-child{font-size:15px;font-weight:650;display:block;margin-bottom:4px}
@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.9.8'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.9.9'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.9.9', '08/12/2026', 'Nội dung các trang trải hết chiều ngang màn hình, không còn khoảng trống bên phải'],
   ['1.9.8', '08/12/2026', 'Bảng lãi suất khi xem vừa khít khung màn hình, không tràn, không cuộn ngang (cả điện thoại)'],
   ['1.9.7', '08/12/2026', 'Bảng lãi suất dùng font Tahoma cỡ 12 khi xem và khi xuất JPG'],
   ['1.9.6', '08/12/2026', 'Dải tiêu đề bảng lãi suất theo mẫu: nền cam LPBank, góc phải nền trắng cắt chéo cho logo Vietnam Post, viền xanh đậm'],
