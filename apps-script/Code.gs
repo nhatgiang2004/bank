@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.13.3';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.13.5';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -321,9 +321,9 @@ function deleteRowByKey_(name, keyCol, key) {
  *    chỉ sửa/xoá được bản ghi do chính mình nhập; không vào được Danh sách nhân viên;
  *    tự đổi được mật khẩu của mình.
  *  - Kiểm soát (ghi "Kiểm soát"; giá trị cũ "kiemsoat" vẫn nhận): quyền chức năng theo 4 cột như Nhân viên, nhưng XEM được số liệu của tất cả nhân viên;
- *    sửa/xoá vẫn chỉ bản ghi do chính mình nhập (KIEMSOAT_SUA_TAT_CA = true thì sửa/xoá được tất cả); không vào Danh sách nhân viên.
+ *    sửa/xoá được bản ghi của mọi nhân viên (KIEMSOAT_SUA_TAT_CA = false thì chỉ bản của mình); không vào Danh sách nhân viên.
  */
-const KIEMSOAT_SUA_TAT_CA = false;
+const KIEMSOAT_SUA_TAT_CA = true;   // Kiểm soát sửa/xoá được bản ghi của mọi nhân viên
 const ADMIN_ONLY = ['DANH SÁCH NHÂN VIÊN'];
 function splitPerm_(s) { return String(s || '').split(',').map(x => x.trim()).filter(Boolean); }
 function expandPerm_(list) {

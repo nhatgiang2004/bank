@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.4'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.5'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.5', '08/12/2026', 'Vai trò Kiểm soát sửa và xoá được dữ liệu của mọi nhân viên (theo các chức năng được tick quyền Sửa/Xoá)'],
   ['1.13.4', '08/12/2026', 'Danh sách nhân viên và các danh mục: nút Xoá ngay trên dòng cạnh Sửa, vẫn hỏi xác nhận'],
   ['1.13.3', '08/12/2026', 'Vai trò Kiểm soát ghi là "Kiểm soát" (bỏ tên kiemsoat; giá trị cũ vẫn được nhận)'],
   ['1.13.2', '08/12/2026', 'Form sửa nhân viên: nút Hiện/Ẩn ở ô mật khẩu'],
@@ -805,7 +806,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.13.3';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.13.5';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -1438,7 +1439,7 @@ const matrix = (sets, ro) => `<table class="mx"><thead><tr><th>Chức năng</th>
   const off = a !== 'xem' && VIEW_ONLY.includes(m); return `<td><input type="checkbox" data-m="${esc(m)}" data-a="${a}" aria-label="${a} ${esc(m)}"${!off && hasP(sets[a] || [], m) ? ' checked' : ''}${off || ro ? ' disabled' : ''}></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
 const isKS = v => ['kiểm soát', 'kiemsoat', 'kiem soat'].includes(String(v || '').normalize('NFC').trim().toLowerCase());
 const ROLE_TEXT = `<div class="role"><b>Admin</b> dùng được mọi chức năng; quản lý nhân viên, mật khẩu và phân quyền; sửa, xoá mọi bản ghi.
-  <b>Kiểm soát</b> dùng các chức năng được tick bên dưới, <b>xem được số liệu của tất cả nhân viên</b>; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên.
+  <b>Kiểm soát</b> dùng các chức năng được tick bên dưới, <b>xem, sửa, xoá được số liệu của tất cả nhân viên</b>; không vào được Danh sách nhân viên.
   <b>Nhân viên</b> chỉ dùng các chức năng được tick bên dưới, chỉ xem số liệu do mình nhập; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên; tự đổi được mật khẩu.</div>`;
 R['nhan-vien'] = tableView('DSNV', { key:'MNV', wide:1, cols:['MNV','Hoten','Chucvu','Phong','SDT','QuyenAppsheet','Trangthai'], labels:{ Hoten:'Họ tên', Chucvu:'Chức vụ', Phong:'Phòng', SDT:'Điện thoại', QuyenAppsheet:'Vai trò', Trangthai:'Trạng thái' },
   fmt:{ QuyenAppsheet: s => `<span class="tag ${s === 'Admin' ? 't-thu' : isKS(s) ? 't-chi' : 't-x'}">${s === 'Admin' ? 'Admin' : isKS(s) ? 'Kiểm soát' : 'Nhân viên'}</span>` },
