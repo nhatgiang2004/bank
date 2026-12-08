@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.9.9'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.10.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.10.0', '08/12/2026', 'Vay cầm cố, Vay hưu trí: nút Sửa (cập nhật thông tin, thêm/thay ảnh giấy tờ) và Xoá ngay trên từng hồ sơ; tên khách tự viết hoa'],
   ['1.9.9', '08/12/2026', 'Nội dung các trang trải hết chiều ngang màn hình, không còn khoảng trống bên phải'],
   ['1.9.8', '08/12/2026', 'Bảng lãi suất khi xem vừa khít khung màn hình, không tràn, không cuộn ngang (cả điện thoại)'],
   ['1.9.7', '08/12/2026', 'Bảng lãi suất dùng font Tahoma cỡ 12 khi xem và khi xuất JPG'],
@@ -1018,10 +1019,13 @@ const loanView = kind => v => {
       $('#main').innerHTML = `<div class="bar"><label class="grow">Tìm khách hàng<input id="q" type="search"></label>${can(v.mod, 'them') ? '<button id="add">+ Hồ sơ mới</button>' : ''}</div>
         <div id="t">${r.rows.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Địa chỉ</th><th>Giấy tờ</th><th>Nhân viên</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr data-s="${esc((x['Tên Khách hàng'] + ' ' + x['Địa chỉ Khách hàng']).toLowerCase())}">
           <td>${dmy(x['Ngày'])}</td><td><b>${esc(x['Tên Khách hàng'])}</b></td><td>${esc(x['Địa chỉ Khách hàng'])}</td><td><span class="tag ${x._docs >= total ? 't-ok' : 't-no'}">${x._docs}/${total}</span></td><td class="hint">${esc(x['Tên nhân viên'])}</td>
-          <td class="act"><button class="ghost sm" data-i="${i}">Mở</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Chưa có hồ sơ nào. Bấm “Hồ sơ mới” để tạo.</div>'}</div>`;
+          <td class="act">${can(v.mod, 'sua') && mine(x['Tên nhân viên']) ? `<button class="ghost sm ic" data-i="${i}" title="Cập nhật hồ sơ, thêm/thay ảnh giấy tờ">${svg('edit')}<span>Sửa</span></button>` : `<button class="ghost sm" data-i="${i}">Xem</button>`}${can(v.mod, 'xoa') && mine(x['Tên nhân viên']) ? `<button class="ghost sm" data-x="${i}" style="color:var(--bad)">Xoá</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Chưa có hồ sơ nào. Bấm “+ Hồ sơ mới” để tạo hồ sơ khách hàng.</div>'}</div>`;
       $('#q').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#t tr[data-s]').forEach(tr => tr.style.display = tr.dataset.s.includes(q) ? '' : 'none'); };
       if ($('#add')) $('#add').onclick = () => open({}, [], r.dm);
-      $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.i]; const full = await api('getLoan', kind, x.ID).catch(fail); if (full) open(full.head, full.docs, r.dm); });
+      $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.i]; b.disabled = true; const full = await api('getLoan', kind, x.ID).catch(fail); b.disabled = false; if (full) open(full.head, full.docs, r.dm); });
+      $('#t').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.x];
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xoá'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Xoá'; } }, 4000); return; }
+        b.disabled = true; try { await api('deleteLoan', kind, x.ID); toast('Đã xoá hồ sơ ' + x['Tên Khách hàng']); load(); } catch (e) { fail(e); b.disabled = false; } });
     } catch (e) { fail(e); }
   };
   const open = (h, docs, dm) => {
@@ -1031,11 +1035,12 @@ const loanView = kind => v => {
       const g = d.nhom !== grp ? `<div class="grp">Nhóm ${esc(d.nhom)}</div>` : ''; grp = d.nhom;
       return `${g}<div class="doc ${ex ? 'has' : ''}" id="doc${i}"><div class="ph" data-f="${ex ? esc(ex['Hình ảnh']) : ''}">${ex ? 'Bấm để xem' : 'Chưa có ảnh'}</div><span>${esc(d.ten)}</span>
         ${can(v.mod, h.ID ? 'sua' : 'them') && (!h.ID || mine(h['Tên nhân viên'])) ? `<label class="ghost sm" style="font-size:12px;color:var(--brand2);cursor:pointer">${ex ? 'Thay ảnh' : 'Chọn / chụp ảnh'}<input type="file" accept="image/*" capture="environment" data-i="${i}" hidden></label>` : ''}</div>`; }).join('');
-    const d = openForm({ title: h.ID ? 'Hồ sơ: ' + h['Tên Khách hàng'] : 'Hồ sơ ' + v.name.toLowerCase() + ' mới', data: h, wide: 1,
+    const d = openForm({ title: h.ID ? 'Cập nhật hồ sơ: ' + h['Tên Khách hàng'] : 'Hồ sơ ' + v.name.toLowerCase() + ' mới', data: h, wide: 1,
       fields: [{ k:'Ngày', type:'date', req:1, def: today() }, { k:'Tên Khách hàng', req:1 }, { k:'Địa chỉ Khách hàng', label:'Địa chỉ', full:1 }],
       extra: `<div class="hint">Giấy tờ (${dm.length} loại theo danh mục). Ảnh được thu nhỏ trước khi tải lên.</div><div class="docs">${cards}</div>`,
       onSave: can(v.mod, h.ID ? 'sua' : 'them') && (!h.ID || mine(h['Tên nhân viên'])) ? async o => { const list = dm.filter(x => pend[x.ten]).map(x => ({ ten: x.ten, nhom: x.nhom, dataUrl: pend[x.ten] }));
-        await api('saveLoan', kind, { ...o, ID: h.ID }, list); toast('Đã lưu hồ sơ'); load(); } : null,
+        if (list.length) toast(`Đang tải ${list.length} ảnh lên…`);
+        await api('saveLoan', kind, { ...o, 'Tên Khách hàng': String(o['Tên Khách hàng'] || '').trim().toUpperCase(), ID: h.ID }, list); toast(h.ID ? 'Đã cập nhật hồ sơ' : 'Đã thêm hồ sơ'); load(); } : null,
       onDelete: h.ID && can(v.mod, 'xoa') && mine(h['Tên nhân viên']) ? async () => { await api('deleteLoan', kind, h.ID); toast('Đã xoá'); load(); } : null });
     d.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const i = +inp.dataset.i;
       const url = await shrink(f); pend[dm[i].ten] = url; const box = $('#doc' + i); box.classList.add('has'); box.querySelector('.ph').innerHTML = `<img alt="" src="${url}">`; });
