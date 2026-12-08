@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.11.7'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.11.8'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.11.8', '08/12/2026', 'Phiếu A5 trên tờ A4: lề trái rộng hơn (12 mm), chữ to thêm 1 cỡ'],
   ['1.11.7', '08/12/2026', 'Phiếu nhận quà mặc định in trên tờ A4 dọc (phiếu A5 ở nửa trên, lật giấy in tiếp nửa dưới); trang in khai báo cứng 210×297 mm'],
   ['1.11.6', '08/12/2026', 'Hộp xem trước khi in ghi rõ số bản và khổ/chiều giấy mà hộp thoại in sẽ dùng'],
   ['1.11.5', '08/12/2026', 'Thêm khổ in "A5 ngang trên giấy A4 dọc": khi máy in nạp giấy A4, phiếu A5 ngang in đúng kích thước ở nửa trên tờ A4 dọc, có đường cắt'],
@@ -1055,7 +1056,7 @@ function printPreview(title, html, onPrinted, page, auto) {
 
 /* Phiếu in: phóng cỡ chữ cho nội dung lấp đầy vùng in của khổ giấy (A5 ngang 204×134 mm, A4 dọc 200×270 mm) mà vẫn vừa 1 trang; 'a5a4' = phiếu A5 ngang đặt ở nửa trên tờ A4 dọc */
 function fitPaper(el, paper) {
-  if (!el) return; const mm = 96 / 25.4, [w, h, max] = paper === 'a5l' ? [204, 134, 30] : paper === 'a5a4' ? [200, 134, 30] : [200, 270, 24];
+  if (!el) return; const mm = 96 / 25.4, [w, h, max] = paper === 'a5l' ? [204, 134, 30] : paper === 'a5a4' ? [193, 134, 30] : [200, 270, 24];
   Object.assign(el.style, { width: w + 'mm', padding: '0', boxSizing: 'border-box', border: '0' });
   const set = f => el.style.setProperty('font-size', f + 'px', 'important'), fits = () => el.scrollHeight <= h * mm;
   let lo = 10, hi = max; while (hi - lo > .25) { const mid = (lo + hi) / 2; set(mid); if (fits()) lo = mid; else hi = mid; }
@@ -1066,9 +1067,13 @@ function fitPaper(el, paper) {
   /* còn trống phía dưới thì giãn khoảng cách dòng cho phiếu lấp đầy trang */
   const lh0 = parseFloat(getComputedStyle(el).lineHeight) / best; let lh = lh0;
   while (lh < 2.1) { el.style.setProperty('line-height', (lh + .05).toFixed(2), 'important'); if (!fits()) break; lh += .05; }
-  el.style.setProperty('line-height', lh.toFixed(2), 'important'); el.style.width = '';
+  el.style.setProperty('line-height', lh.toFixed(2), 'important');
+  if (paper === 'a5a4') {   // chữ to thêm 1 cỡ (1pt), bù bằng cách khép khoảng cách dòng nếu cần
+    set(best + 1.33); while (!fits() && lh > 1.3) { lh -= .05; el.style.setProperty('line-height', lh.toFixed(2), 'important'); }
+  }
+  el.style.width = '';
   /* A5 ngang trên giấy A4 dọc: phiếu đúng khổ 210×148 mm ở nửa trên tờ, có đường cắt nét đứt */
-  if (paper === 'a5a4') Object.assign(el.style, { width: '210mm', height: '148mm', padding: '7mm 5mm', overflow: 'hidden', borderBottom: '0.3mm dashed #888' });
+  if (paper === 'a5a4') Object.assign(el.style, { width: '210mm', height: '148mm', padding: '7mm 5mm 7mm 12mm', overflow: 'hidden', borderBottom: '0.3mm dashed #888' });
 }
 
 /* ---- Báo cáo quà tặng ---- */
