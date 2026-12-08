@@ -187,8 +187,8 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .rhead.rwr::before{content:"";position:absolute;top:0;right:0;bottom:0;width:20%;background:#fff;clip-path:polygon(42.5% 0,100% 0,100% 100%,0 100%)}
 .rhead.rwr .rr{justify-content:center;padding-left:6%}.rhead .rl,.rhead .rr{display:none}.rhead.rlg{grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.rhead.rlg .rl,.rhead.rlg .rr{display:flex}.rhead .rl{justify-content:flex-start}.rhead .rr{justify-content:flex-end}.rhead img{max-height:clamp(44px,7vw,96px);max-width:100%;object-fit:contain}
 .rhead b{color:#c8102e;font-size:clamp(20px,3vw,36px);letter-spacing:.2px}.rhead span{color:#fff;font-weight:700;font-size:clamp(16px,2vw,24px)}
-.rate table{font-size:12pt;min-width:760px;width:100%}.rate th,.rate td{border:1px solid #222;text-align:center;padding:7px 10px;color:#111;background:#fff;position:static}
-.rate th,.paper th{text-transform:none;letter-spacing:0;white-space:normal;color:#111}.rate th{font-weight:700;font-size:12pt;line-height:1.35;vertical-align:middle}.rate td:first-child,.paper td{color:#111}.rate td{font-weight:600;white-space:nowrap}
+.rate table{font-size:min(12pt,2.4vw);width:100%;table-layout:fixed;min-width:0}.rate col.ck{width:19.5%}.rate th,.rate td{border:1px solid #222;text-align:center;padding:clamp(3px,.6vw,7px) clamp(2px,.8vw,10px);color:#111;background:#fff;position:static}
+.rate th,.paper th{text-transform:none;letter-spacing:0;white-space:normal;color:#111}.rate th{font-weight:700;font-size:min(12pt,2.3vw);line-height:1.35;vertical-align:middle}.rate td:first-child,.paper td{color:#111}.rate td{font-weight:600;white-space:normal;overflow-wrap:anywhere}
 .rred{color:#d0021b!important}.rterm{font-weight:700}.rhl{background:#fff200;padding:1px 4px}.rnote{color:#b0101e;font-weight:700;text-align:center;padding:10px;font-size:clamp(14px,1.6vw,18px)}
 .btn-file .b{display:inline-flex;align-items:center;min-height:42px;padding:9px 16px;border-radius:10px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
 .btn-file:focus-within .b{outline:2px solid var(--brand2)}
@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.9.7'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.9.8'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.9.8', '08/12/2026', 'Bảng lãi suất khi xem vừa khít khung màn hình, không tràn, không cuộn ngang (cả điện thoại)'],
   ['1.9.7', '08/12/2026', 'Bảng lãi suất dùng font Tahoma cỡ 12 khi xem và khi xuất JPG'],
   ['1.9.6', '08/12/2026', 'Dải tiêu đề bảng lãi suất theo mẫu: nền cam LPBank, góc phải nền trắng cắt chéo cho logo Vietnam Post, viền xanh đậm'],
   ['1.9.5', '08/12/2026', 'Bảng lãi suất: chọn ảnh hoặc dán link ảnh (logo) hiển thị hai bên tiêu đề, cả trên màn hình và ảnh JPG'],
@@ -1210,7 +1211,7 @@ function rateTable(d) {
     : `<tr><td class="rterm${r.hl.length ? ' rred' : ''}">${esc(r.term)}</td>${['r1','r2','r3','r4'].map((k, i) => `<td>${r[k] === '' ? '' : `<span class="${r.hl.includes(i + 1) ? 'rhl' : ''}">${fmtRate(r[k], k)}</span>`}</td>`).join('')}</tr>`).join('');
   const lg = d.logos || {}, im = u => u ? `<img alt="" src="${esc(logoSrc(u))}">` : '';
   return `<div class="rate"><div class="rhead${lg.left || lg.right ? ' rlg' : ''}${lg.right ? ' rwr' : ''}"><div class="rl">${im(lg.left)}</div><div class="rt"><b>BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN</b><span>(Áp dụng từ ngày ${esc(dmy(d.date))})</span></div><div class="rr">${im(lg.right)}</div></div>
-    <div style="overflow-x:auto"><table><thead><tr><th>Kỳ hạn</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${d.note ? `<div class="rnote">${esc(d.note)}</div>` : ''}</div>`;
+    <div><table><colgroup><col class="ck"><col><col><col><col></colgroup><thead><tr><th>Kỳ hạn</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${d.note ? `<div class="rnote">${esc(d.note)}</div>` : ''}</div>`;
 }
 R['lai-suat'] = async v => {
   let d; try { d = await api('getRates'); } catch (e) { return fail(e); }
