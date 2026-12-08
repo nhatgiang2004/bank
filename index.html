@@ -182,9 +182,9 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .paper .pb{white-space:normal}
 .rate{background:#fff;color:#111;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;font-family:"Be Vietnam Pro",Arial,sans-serif}
 .rhead{background:linear-gradient(90deg,#f4a300,#f7b52b);padding:16px 18px 14px;text-align:center;display:grid;gap:4px;border-bottom:6px solid #1f3f7a}
-.rhead b{color:#c8102e;font-size:clamp(18px,2.6vw,28px);letter-spacing:.2px}.rhead span{color:#fff;font-weight:700;font-size:clamp(15px,1.8vw,20px)}
-.rate table{font-size:15px;min-width:720px}.rate th,.rate td{border:1px solid #222;text-align:center;padding:5px 8px;color:#111;background:#fff;position:static}
-.rate th,.paper th{text-transform:none;letter-spacing:0;white-space:normal;color:#111}.rate th{font-weight:700;font-size:14px;line-height:1.35;vertical-align:middle}.rate td:first-child,.paper td{color:#111}.rate td{font-weight:600;white-space:nowrap}
+.rhead b{color:#c8102e;font-size:clamp(20px,3vw,36px);letter-spacing:.2px}.rhead span{color:#fff;font-weight:700;font-size:clamp(16px,2vw,24px)}
+.rate table{font-size:clamp(15px,1.45vw,20px);min-width:760px;width:100%}.rate th,.rate td{border:1px solid #222;text-align:center;padding:7px 10px;color:#111;background:#fff;position:static}
+.rate th,.paper th{text-transform:none;letter-spacing:0;white-space:normal;color:#111}.rate th{font-weight:700;font-size:clamp(14px,1.3vw,18px);line-height:1.35;vertical-align:middle}.rate td:first-child,.paper td{color:#111}.rate td{font-weight:600;white-space:nowrap}
 .rred{color:#d0021b!important}.rterm{font-weight:700}.rhl{background:#fff200;padding:1px 4px}.rnote{color:#b0101e;font-weight:700;text-align:center;padding:10px;font-size:clamp(14px,1.6vw,18px)}
 .btn-file .b{display:inline-flex;align-items:center;min-height:42px;padding:9px 16px;border-radius:10px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
 .btn-file:focus-within .b{outline:2px solid var(--brand2)}
@@ -290,8 +290,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.9.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.9.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.9.4', '08/12/2026', 'Bảng lãi suất chữ to hơn khi xem trên màn hình và trong ảnh JPG'],
   ['1.9.3', '08/12/2026', 'Ảnh JPG bảng lãi suất xuất khổ ngang 16:9 (3200x1800) như mẫu, bảng trải hết chiều ngang'],
   ['1.9.2', '08/12/2026', 'Bảng lãi suất: nhập từ file PowerPoint (.pptx) và tải bảng thành ảnh PNG (điện thoại mở chia sẻ Zalo/lưu ảnh)'],
   ['1.9.1', '07/12/2026', 'Bố cục màu có màu nền: nền trang nhạt theo tông, menu trái và thanh điều hướng điện thoại màu đậm, đầu trang màu thương hiệu'],
@@ -1293,11 +1294,11 @@ async function rateToPng(d) {
   const F = '"Be Vietnam Pro",Arial,sans-serif', W = 1600, H = 900, S = 2, c0 = Math.round(W * .195), cw = (W - c0) / 4;
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = W * S; cv.height = H * S; g.scale(S, S);
   const wrap = (t, w, font) => { g.font = font; const out = []; let line = ''; String(t).split(' ').forEach(wd => { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > w && line) { out.push(line); line = wd; } else line = tt; }); if (line) out.push(line); return out; };
-  const band = 138, top = band + 12;
-  const heads = ['Kỳ hạn', ...RATE_COLS].map((c, i) => { const [a, b] = c.split('|'); const w = (i ? cw : c0) - 18; return { a: wrap(a, w, `700 21px ${F}`), b: b ? wrap(b, w, `700 20px ${F}`) : [] }; });
-  const hH = Math.max(118, Math.max(...heads.map(h => h.a.length * 27 + h.b.length * 26)) + 16);
-  const noteL = d.note ? wrap(d.note, W - 40, `700 26px ${F}`) : [], noteH = noteL.length ? noteL.length * 32 + 14 : 6;
-  const rH = (H - top - hH - noteH) / Math.max(d.rows.length, 1), fs = Math.max(13, Math.min(24, Math.floor(rH * .72)));
+  const band = 124, top = band + 10;
+  const heads = ['Kỳ hạn', ...RATE_COLS].map((c, i) => { const [a, b] = c.split('|'); const w = (i ? cw : c0) - 18; return { a: wrap(a, w, `700 22px ${F}`), b: b ? wrap(b, w, `700 21px ${F}`) : [] }; });
+  const hH = Math.max(100, Math.max(...heads.map(h => h.a.length * 27 + h.b.length * 26)) + 10);
+  const noteL = d.note ? wrap(d.note, W - 40, `800 28px ${F}`) : [], noteH = noteL.length ? noteL.length * 34 + 10 : 6;
+  const rH = (H - top - hH - noteH) / Math.max(d.rows.length, 1), fs = Math.max(14, Math.min(32, Math.floor(rH * .88)));
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
   const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#f4a300'); gr.addColorStop(1, '#f7b52b'); g.fillStyle = gr; g.fillRect(0, 0, W, band);
   g.fillStyle = '#1f3f7a'; g.fillRect(0, band, W, 12);
@@ -1305,22 +1306,22 @@ async function rateToPng(d) {
   const lg = [INFO.logo, (tplOf() || {}).logoUrl].find(u => /^data:image/.test(u || ''));
   if (lg) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = lg; }); const h = 96, w = Math.min(300, im.width * h / im.height); g.drawImage(im, 28, (band - h) / 2, w, h); } catch (e) {} }
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#c8102e'; g.font = `800 44px ${F}`; g.fillText('BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN', W / 2, 50);
-  g.fillStyle = '#fff'; g.font = `700 30px ${F}`; g.fillText(`(Áp dụng từ ngày ${dmy(d.date)})`, W / 2, 102);
+  g.fillStyle = '#c8102e'; g.font = `800 50px ${F}`; g.fillText('BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN', W / 2, 44);
+  g.fillStyle = '#fff'; g.font = `700 32px ${F}`; g.fillText(`(Áp dụng từ ngày ${dmy(d.date)})`, W / 2, 96);
   const x0 = i => i ? c0 + (i - 1) * cw : 0, wd = i => i ? cw : c0;
   g.strokeStyle = '#222'; g.lineWidth = 1.4;
   heads.forEach((h, i) => { g.strokeRect(x0(i), top, wd(i), hH); const tot = h.a.length * 27 + h.b.length * 26; let y = top + (hH - tot) / 2 + 13;
-    g.fillStyle = '#111'; g.font = `700 21px ${F}`; h.a.forEach(l => { g.fillText(l, x0(i) + wd(i) / 2, y); y += 27; });
-    g.fillStyle = '#d0021b'; g.font = `700 20px ${F}`; h.b.forEach(l => { g.fillText(l, x0(i) + wd(i) / 2, y); y += 26; }); });
+    g.fillStyle = '#111'; g.font = `700 22px ${F}`; h.a.forEach(l => { g.fillText(l, x0(i) + wd(i) / 2, y); y += 27; });
+    g.fillStyle = '#d0021b'; g.font = `700 21px ${F}`; h.b.forEach(l => { g.fillText(l, x0(i) + wd(i) / 2, y); y += 26; }); });
   d.rows.forEach((r, k) => { const y = top + hH + k * rH, cy = y + rH / 2 + 1;
     if (isNKH(r.term)) { g.strokeRect(0, y, c0 + 3 * cw, rH); g.strokeRect(x0(4), y, cw, rH); g.fillStyle = '#111'; g.font = `700 ${fs}px ${F}`; g.textAlign = 'right';
       g.fillText('Tiền gửi tài khoản cá nhân / tiết kiệm không kỳ hạn', c0 + 3 * cw - 14, cy); g.textAlign = 'center'; g.fillText(fmtRate(r.r1, 'r1') || fmtRate(r.r4, 'r4'), x0(4) + cw / 2, cy); return; }
     for (let i = 0; i < 5; i++) { g.strokeRect(x0(i), y, wd(i), rH);
       const t = i ? (r['r' + i] === '' ? '' : fmtRate(r['r' + i], 'r' + i)) : r.term; if (!t) continue;
-      g.font = `700 ${fs}px ${F}`;
+      g.font = `800 ${fs}px ${F}`;
       if (i && r.hl.includes(i)) { const tw = g.measureText(t).width; g.fillStyle = '#fff200'; g.fillRect(x0(i) + wd(i) / 2 - tw / 2 - 4, y + 2, tw + 8, rH - 4); }
       g.fillStyle = !i && r.hl.length ? '#d0021b' : '#111'; g.fillText(t, x0(i) + wd(i) / 2, cy); } });
-  if (noteL.length) { let y = top + hH + d.rows.length * rH + 22; g.fillStyle = '#b0101e'; g.font = `700 26px ${F}`; noteL.forEach(l => { g.fillText(l, W / 2, y); y += 32; }); }
+  if (noteL.length) { let y = top + hH + d.rows.length * rH + 21; g.fillStyle = '#b0101e'; g.font = `800 28px ${F}`; noteL.forEach(l => { g.fillText(l, W / 2, y); y += 34; }); }
   const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .95));
   const name = 'bang-lai-suat-' + String(d.date || today()).split('-').reverse().join('-') + '.jpg', file = new File([blob], name, { type: 'image/jpeg' });
   // điện thoại: mở bảng chia sẻ (Zalo, lưu ảnh…); máy tính: tải file về
