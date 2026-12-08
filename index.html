@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.1'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.2'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.2', '08/12/2026', 'Form sửa nhân viên: nút Hiện/Ẩn ở ô mật khẩu'],
   ['1.13.1', '08/12/2026', 'Thêm vai trò Kiểm soát (kiemsoat) trong Danh sách nhân viên: dùng chức năng theo quyền được tick, xem được số liệu của tất cả nhân viên, chỉ sửa/xoá bản ghi của mình'],
   ['1.13.0', '08/12/2026', 'Phân quyền xem dữ liệu: Admin xem số liệu của tất cả nhân viên; tài khoản khác chỉ thấy số liệu do chính mình nhập (Phát sinh, Quà tặng, Báo cáo, Trang chủ, Vay cầm cố, Vay hưu trí, ảnh hồ sơ) – lọc ngay trên máy chủ'],
   ['1.12.8', '08/12/2026', 'Lấy tự động: hướng dẫn chọn thư mục cha của Downloads (Chrome chặn chọn thẳng Downloads), tự tìm phiếu cả trong thư mục con; thêm kéo thả file PDF vào màn Quà tặng'],
@@ -1440,7 +1441,9 @@ R['nhan-vien'] = tableView('DSNV', { key:'MNV', wide:1, cols:['MNV','Hoten','Chu
   note: 'Vai trò User là Nhân viên. Bấm Sửa để tick quyền từng chức năng.',
   extra: r => `<div class="grp">Phân quyền</div>${ROLE_TEXT}<div class="btns" style="justify-content:flex-start"><button type="button" class="ghost sm" data-tpl="std">Áp dụng mẫu nhân viên</button><button type="button" class="ghost sm" data-tpl="all">Chọn tất cả</button><button type="button" class="ghost sm" data-tpl="none">Bỏ chọn hết</button></div>
     <div id="mxw" style="overflow-x:auto">${matrix(r.MNV ? Object.fromEntries(ACTS.map(([a, col]) => [a, splitP(r[col])])) : TEMPLATE)}</div>`,
-  bind: (d, r) => { const mk = d.querySelector('[name="MK"]'); if (mk) { mk.value = ''; mk.required = !r.MNV; mk.type = 'password'; }
+  bind: (d, r) => { const mk = d.querySelector('[name="MK"]'); if (mk) { mk.value = ''; mk.required = !r.MNV; mk.type = 'password'; mk.autocomplete = 'new-password';
+      const w = document.createElement('span'); w.className = 'pw'; mk.parentNode.insertBefore(w, mk); w.appendChild(mk);
+      w.insertAdjacentHTML('beforeend', '<button type="button" class="pwt" aria-label="Hiện mật khẩu">Hiện</button>'); bindPw(w); }
     const role = d.querySelector('[name="QuyenAppsheet"]'), w = d.querySelector('#mxw');
     const sync = () => { const adm = role.value === 'Admin'; w.style.opacity = adm ? .45 : 1; w.querySelectorAll('input').forEach(i => { if (!(i.dataset.a !== 'xem' && VIEW_ONLY.includes(i.dataset.m))) i.disabled = adm; }); };
     role.onchange = sync; sync();
