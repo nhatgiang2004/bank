@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.10.2'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.10.3'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.10.3', '08/12/2026', 'Sửa lỗi cập nhật bản ghi vừa nhập: mã bản ghi luôn bắt đầu bằng chữ để Google Sheet không tự đổi thành số; tìm bản ghi chắc chắn hơn; báo lỗi rõ ràng'],
   ['1.10.2', '08/12/2026', 'Xoá tức thì: bản ghi biến mất ngay khi bấm Đồng ý xoá, máy chủ xoá ở nền, lỗi thì báo và khôi phục'],
   ['1.10.1', '08/12/2026', 'Lưu và xoá nhanh hơn ở mọi màn nhập: máy chủ chỉ ghi đúng dòng thay đổi, không đọc lại cả sheet; trình duyệt chỉ nhận dòng vừa đổi. Xoá có hộp hỏi Đồng ý / Không'],
   ['1.10.0', '08/12/2026', 'Vay cầm cố, Vay hưu trí: nút Sửa (cập nhật thông tin, thêm/thay ảnh giấy tờ) và Xoá ngay trên từng hồ sơ; tên khách tự viết hoa'],
@@ -397,7 +398,7 @@ function DEFAULT_ICON() { const t = THEMES[INFO.theme] || THEMES.lpb;
 applyTheme(INFO.theme);
 setIcons();
 
-const API_TIMEOUT = { readRatesImage: 150000, saveLoan: 120000, bootstrap: 60000 };
+const API_TIMEOUT = { readRatesImage: 150000, saveLoan: 120000, bootstrap: 60000, saveKM: 120000, saveTKBD: 120000, saveTable: 90000, deleteKM: 120000, deleteTKBD: 120000, deleteLoan: 120000, deleteTable: 90000, markPrinted: 90000 };
 /* Chạy ngoài Apps Script (GitHub Pages): gọi link web app /exec qua fetch. Link lấy từ ?api=…, file config.js, hoặc ô "Kết nối dữ liệu thật" */
 let API_URL = '';
 const DEMO = () => !LIVE && !API_URL;
@@ -754,7 +755,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.10.1';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.10.3';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';

@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.10.1';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.10.3';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -203,7 +203,10 @@ function ymd_(v) {
   if (d) return d[3] + '-' + ('0' + d[2]).slice(-2) + '-' + ('0' + d[1]).slice(-2);
   return s.slice(0, 10);
 }
-function newId_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 8); }
+// mã luôn bắt đầu bằng chữ cái: tránh Google Sheet tự đổi mã kiểu "01234567" hay "12e45678" thành số (làm không tìm lại được bản ghi)
+function newId_() { const h = Utilities.getUuid().replace(/-/g, ''); return 'abcdef'.charAt(parseInt(h.charAt(8), 16) % 6) + h.slice(1, 8); }
+const sameKey_ = (a, b) => { const x = String(a === null || a === undefined ? '' : a).trim(), y = String(b === null || b === undefined ? '' : b).trim();
+  return x === y || (x !== '' && y !== '' && !isNaN(x) && !isNaN(y) && Number(x) === Number(y)); };
 function num_(v) {
   if (typeof v === 'number') return v;
   return Number(String(v || '').replace(/[^\d,-]/g, '').replace(',', '.')) || 0;
@@ -230,17 +233,18 @@ function locate_(sh, name, keyCol, key, mustExist) {
     const vals = pass ? readVals_(name) : values_(name), kIdx = vals[0].map(h => String(h).trim()).indexOf(keyCol);
     if (kIdx < 0) return { vals, kIdx, rowNum: -1 };
     let rowNum = -1;
-    if (key !== undefined && key !== '') for (let i = 1; i < vals.length; i++) if (String(vals[i][kIdx]) === String(key)) { rowNum = i + 1; break; }
+    if (key !== undefined && key !== '') for (let i = 1; i < vals.length; i++) if (sameKey_(vals[i][kIdx], key)) { rowNum = i + 1; break; }
     if (rowNum < 0) { if (pass || !mustExist) return { vals, kIdx, rowNum }; continue; }   // bản ghi phải có mà không thấy trong đệm: đọc lại sheet cho chắc
     const raw = sh.getRange(rowNum, 1, 1, vals[0].length).getValues()[0];
-    if (String(fmtCell_(raw[kIdx])) === String(key)) return { vals, kIdx, rowNum, raw };
+    if (sameKey_(fmtCell_(raw[kIdx]), key)) return { vals, kIdx, rowNum, raw };
   }
   return { vals: values_(name), kIdx: -1, rowNum: -1 };
 }
 function writeRow_(name, keyCol, rec, originalKey) {
   const sh = sheet_(name);
   const lookup = originalKey !== undefined && originalKey !== '' ? originalKey : rec[keyCol];
-  const loc = locate_(sh, name, keyCol, lookup, originalKey !== undefined && originalKey !== ''), vals = loc.vals.slice();
+  const must = originalKey !== undefined && originalKey !== '', loc = locate_(sh, name, keyCol, lookup, must), vals = loc.vals.slice();
+  if (must && loc.rowNum < 0) throw new Error('Không tìm thấy bản ghi cần sửa (' + lookup + '), có thể đã bị xoá hoặc sửa trực tiếp trên Google Sheet. Hãy tải lại trang rồi thử lại.');
   const headers = vals[0].map(h => String(h).trim());
   const dateCols = /ngày|ngaysinh|thời gian/i;
   const build = (old) => headers.map((h, j) => {
@@ -370,7 +374,7 @@ function own_(p, row, field) {
   const v = String(row[field] || '');
   if (v.indexOf(p.MNV) !== 0 && v !== p.Hoten) throw new Error('Nhân viên chỉ được sửa/xoá bản ghi do chính mình nhập');
 }
-function findRow_(name, id) { return readTable_(name, 'ID').rows.find(r => String(r.ID) === String(id)); }
+function findRow_(name, id) { return readTable_(name, 'ID').rows.find(r => sameKey_(r.ID, id)); }
 
 function changePassword(token, oldPass, newPass) {
   const p = auth_(token);
