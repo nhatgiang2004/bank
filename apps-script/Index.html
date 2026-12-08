@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.5'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.6'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.6', '08/12/2026', 'Màn đăng nhập gọn hơn: bỏ dòng "Dữ liệu thật qua Google Apps Script · Đổi kết nối" và "Kiểm tra máy chủ"'],
   ['1.13.5', '08/12/2026', 'Vai trò Kiểm soát sửa và xoá được dữ liệu của mọi nhân viên (theo các chức năng được tick quyền Sửa/Xoá)'],
   ['1.13.4', '08/12/2026', 'Danh sách nhân viên và các danh mục: nút Xoá ngay trên dòng cạnh Sửa, vẫn hỏi xác nhận'],
   ['1.13.3', '08/12/2026', 'Vai trò Kiểm soát ghi là "Kiểm soát" (bỏ tên kiemsoat; giá trị cũ vẫn được nhận)'],
@@ -700,8 +701,7 @@ function renderLogin() {
       <label class="chk"><input type="checkbox" id="lr">Ghi nhớ đăng nhập (30 ngày)</label>
       <button id="lb">Đăng nhập</button>
       ${DEMO() ? '<div class="demo"><b>Bản xem thử, dữ liệu mẫu</b>. Admin: <b>NV0001</b> / <b>demo</b> · Nhân viên: <b>NV0003</b> / <b>demo</b>. <a href="#" id="apc">Kết nối dữ liệu thật</a></div>' : ''}
-      ${!LIVE && API_URL ? '<div class="foot conn">Dữ liệu thật qua Google Apps Script · <a href="#" id="apc">Đổi kết nối</a></div>' : ''}
-      <div class="foot">Phiên bản ${APP_VERSION}${DEMO() ? '' : ' · <a href="#" id="diag">Kiểm tra máy chủ</a>'}</div><div class="foot" id="diagOut" role="status"></div>
+      <div class="foot">Phiên bản ${APP_VERSION}</div>
     </form></section></div>`;
   bindPw($('#lf'));
   const last = store.get('lpb_u'); if (last) { $('#lu').value = last; $('#lr').checked = true; }
