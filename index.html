@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.10.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.10.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.10.4', '08/12/2026', 'Nhập khách nhận quà xong tự mở phiếu A5 ngang và bật ngay hộp thoại in'],
   ['1.10.3', '08/12/2026', 'Sửa lỗi cập nhật bản ghi vừa nhập: mã bản ghi luôn bắt đầu bằng chữ để Google Sheet không tự đổi thành số; tìm bản ghi chắc chắn hơn; báo lỗi rõ ràng'],
   ['1.10.2', '08/12/2026', 'Xoá tức thì: bản ghi biến mất ngay khi bấm Đồng ý xoá, máy chủ xoá ở nền, lỗi thì báo và khôi phục'],
   ['1.10.1', '08/12/2026', 'Lưu và xoá nhanh hơn ở mọi màn nhập: máy chủ chỉ ghi đúng dòng thay đổi, không đọc lại cả sheet; trình duyệt chỉ nhận dòng vừa đổi. Xoá có hộp hỏi Đồng ý / Không'],
@@ -925,7 +926,7 @@ R['qua-tang'] = v => {
     fields: [{ k:'Tên Khách hàng', req:1, full:1 }, { k:'Sổ sổ thẻ', label:'Số sổ/thẻ', req:1 }, { k:'Ngày gửi', type:'date', req:1, def: today() },
       { k:'Số tiền gửi', money:1, req:1, full:1 }, { k:'Kỳ hạn', opts: S.ref.terms, req:1, def:'12 tháng' }, { k:'Loại quà tặng', opts: S.ref.gifts, req:1 },
       { k:'Tên chương trình', opts: progs, full:1, def: active && active.name }, { k:'Trạng thái', opts:['Đã nhận','Chưa nhận'], def:'Đã nhận' }],
-    onSave: async o => { const id = await api('saveKM', { ...o, ID: x.ID }); toast('Đã lưu'); load(); if (!x.ID) setTimeout(() => phieu({ ...o, ID: id, 'Tên Khách hàng': o['Tên Khách hàng'].toUpperCase() }, load), 60); },
+    onSave: async o => { const id = await api('saveKM', { ...o, ID: x.ID }); toast('Đã lưu'); load(); if (!x.ID) setTimeout(() => phieu({ ...o, ID: id, 'Tên Khách hàng': o['Tên Khách hàng'].toUpperCase() }, load, true), 60); },
     onDelete: x.ID && can(v.mod, 'xoa') ? async () => { await api('deleteKM', x.ID); toast('Đã xoá'); load(); } : null });
   let tq; $('#q').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); st.page = 1; load(); }, 300); };
   ['#f1','#f2','#f3','#f4'].forEach((s, i) => $(s).onchange = e => { st[['from','to','gift','status'][i]] = e.target.value; st.page = 1; load(); });
@@ -954,8 +955,8 @@ function renderPhieu(t, x) { const v = fillVals(x);
   return `<div class="paper" style="font-size:${+t.coChu || 15}px"><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:start">
     <div style="text-align:left;min-width:auto">${lg}${dv}</div><div class="c" style="line-height:1.5;min-width:auto">${qh}</div><div></div></div><h4>${tplText(t.tieude, v)}</h4>
     <p class="pb">${tplText(t.noidung, v)}</p><div style="display:flex;justify-content:space-between;margin-top:20px">${sigBlock(t.kyten_trai, v)}${sigBlock(t.kyten_phai, v)}</div></div>`; }
-function phieu(x, after) {
-  printPreview('Phiếu nhận quà', renderPhieu(tplOf(), x), x.ID ? async () => { await api('markPrinted', x.ID); after && after(); } : null, 'a5l');
+function phieu(x, after, auto) {
+  printPreview('Phiếu nhận quà', renderPhieu(tplOf(), x), x.ID ? async () => { await api('markPrinted', x.ID); after && after(); } : null, 'a5l', auto);
 }
 
 /* ---- Mẫu phiếu nhận quà (Hệ thống) ---- */
@@ -992,7 +993,7 @@ R['mau-phieu'] = v => {
     try { await api('saveReceiptTemplate', tpl); S.ref.phieu = tpl; store.set(refKey(), S.ref); toast('Đã lưu mẫu phiếu'); } catch (e) { fail(e); } $('#tsave').disabled = false; };
 };
 /* page: '' (A4 dọc mặc định) hoặc 'a5l' (A5 nằm ngang, dùng cho phiếu nhận quà) */
-function printPreview(title, html, onPrinted, page) {
+function printPreview(title, html, onPrinted, page, auto) {
   const d = $('#dlg'); d.style.width = 'min(900px,96vw)';
   let pg = document.getElementById('pgsz'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgsz'; document.head.appendChild(pg); }
   pg.textContent = page === 'a5l' ? '@page{size:A5 landscape;margin:7mm 10mm}@media print{#printArea .paper{padding:0;font-size:15px!important;line-height:1.6}#printArea .paper h4{margin:8px 0}}' : '@page{size:A4 portrait;margin:12mm}';
@@ -1003,6 +1004,7 @@ function printPreview(title, html, onPrinted, page) {
     try { window.print(); } catch (e) {} $('#printArea').style.display = 'none';
     if (DEMO()) toast('Bản xem thử không in được; khi chạy trên Google Apps Script nút này sẽ mở hộp thoại in');
     if (onPrinted) { try { await onPrinted(); } catch (e) {} } };
+  if (auto) setTimeout(() => { if ($('#pp') && d.open) $('#pp').click(); }, 350);   // nhập xong: tự bật hộp thoại in
 }
 
 /* ---- Báo cáo quà tặng ---- */
