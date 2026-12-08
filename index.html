@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.10.1'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.10.2'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.10.2', '08/12/2026', 'Xoá tức thì: bản ghi biến mất ngay khi bấm Đồng ý xoá, máy chủ xoá ở nền, lỗi thì báo và khôi phục'],
   ['1.10.1', '08/12/2026', 'Lưu và xoá nhanh hơn ở mọi màn nhập: máy chủ chỉ ghi đúng dòng thay đổi, không đọc lại cả sheet; trình duyệt chỉ nhận dòng vừa đổi. Xoá có hộp hỏi Đồng ý / Không'],
   ['1.10.0', '08/12/2026', 'Vay cầm cố, Vay hưu trí: nút Sửa (cập nhật thông tin, thêm/thay ảnh giấy tờ) và Xoá ngay trên từng hồ sơ; tên khách tự viết hoa'],
   ['1.9.9', '08/12/2026', 'Nội dung các trang trải hết chiều ngang màn hình, không còn khoảng trống bên phải'],
@@ -456,6 +457,15 @@ function api(fn, ...args) {
   if (AUTH_WAIT && !/^(login|publicInfo|ping|warm)$/.test(fn)) return AUTH_WAIT.then(() => api(fn, ...args));
   // Báo cáo/lọc: tính ngay trên máy từ bản sao dữ liệu (như AppSheet), không chờ máy chủ
   if (LOCAL_FNS[fn] && !LDB.off) return ldbReady().then(() => JSON.parse(JSON.stringify(LOCAL_FNS[fn](...args))), e => { if (LDB.off) return api_(fn, ...args); throw e; });
+  // Xoá: bỏ ngay trên máy và vẽ lại tức thì, máy chủ xoá ở nền; lỗi thì báo và tải lại dữ liệu đúng
+  const OPT_DEL = { deleteKM: 'TKBD_DATA_KM', deleteTKBD: 'DATAS_TKBD' };
+  if (OPT_DEL[fn] && !LDB.off && LDB.ok && LDB.T[OPT_DEL[fn]]) {
+    const T = LDB.T[OPT_DEL[fn]], i = T.findIndex(x => String(x.ID) === String(args[0])), old = i >= 0 ? T[i] : null;
+    if (i >= 0) T.splice(i, 1);
+    MEMO.clear(); BG_WRITES++;
+    api_(fn, ...args).then(() => { BG_WRITES--; }, e => { BG_WRITES--; if (old) T.push(old); fail(e); ldbSync(true).catch(() => {}).then(() => { if (ON_DATA) ON_DATA(); }); });
+    return Promise.resolve(true);
+  }
   if (WRITE_FNS.indexOf(fn) >= 0 && !LDB.off) { MEMO.clear(); return api_(fn, ...args).then(async v => { if (!SYNC_NEXT.got) { try { await ldbSync(true); } catch (e) {} } SYNC_NEXT.got = false; return v; }); }
   if (READ_FNS.indexOf(fn) >= 0) {
     const k = fn + JSON.stringify(args), hit = MEMO.get(k);
@@ -470,6 +480,8 @@ function api(fn, ...args) {
    Tải các bảng Phát sinh và Quà tặng về trình duyệt MỘT lần (lưu cả vào máy), sau đó mọi lọc, tìm kiếm, báo cáo, số liệu Trang chủ
    đều tính ngay trên máy. Ở nền cứ 1 phút hỏi máy chủ "có gì mới không" (rất nhẹ); có thay đổi thì tải lại và vẽ lại màn hình đang xem.
    Thao tác ghi nhận về luôn dữ liệu mới trong cùng lệnh gọi. */
+let BG_WRITES = 0;   // số thao tác đang ghi ở nền
+window.addEventListener('beforeunload', e => { if (BG_WRITES > 0) { e.preventDefault(); e.returnValue = ''; } });
 const LOCAL_FNS = {}, WRITE_FNS = ['saveTKBD', 'deleteTKBD', 'saveKM', 'deleteKM', 'markPrinted'], SYNC_NEXT = { got: false };
 const LDB = { gen: '', t: 0, T: {}, ok: false, off: false }, LDB_FRESH = 60000;
 let LDB_P = null, ON_DATA = null;
@@ -1031,7 +1043,7 @@ const loanView = kind => v => {
   const load = async () => {
     try { const r = await api('listLoans', kind); const total = r.dm.length;
       $('#main').innerHTML = `<div class="bar"><label class="grow">Tìm khách hàng<input id="q" type="search"></label>${can(v.mod, 'them') ? '<button id="add">+ Hồ sơ mới</button>' : ''}</div>
-        <div id="t">${r.rows.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Địa chỉ</th><th>Giấy tờ</th><th>Nhân viên</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr data-s="${esc((x['Tên Khách hàng'] + ' ' + x['Địa chỉ Khách hàng']).toLowerCase())}">
+        <div id="t">${r.rows.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Địa chỉ</th><th>Giấy tờ</th><th>Nhân viên</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr data-id="${esc(x.ID)}" data-s="${esc((x['Tên Khách hàng'] + ' ' + x['Địa chỉ Khách hàng']).toLowerCase())}">
           <td>${dmy(x['Ngày'])}</td><td><b>${esc(x['Tên Khách hàng'])}</b></td><td>${esc(x['Địa chỉ Khách hàng'])}</td><td><span class="tag ${x._docs >= total ? 't-ok' : 't-no'}">${x._docs}/${total}</span></td><td class="hint">${esc(x['Tên nhân viên'])}</td>
           <td class="act">${can(v.mod, 'sua') && mine(x['Tên nhân viên']) ? `<button class="ghost sm ic" data-i="${i}" title="Cập nhật hồ sơ, thêm/thay ảnh giấy tờ">${svg('edit')}<span>Sửa</span></button>` : `<button class="ghost sm" data-i="${i}">Xem</button>`}${can(v.mod, 'xoa') && mine(x['Tên nhân viên']) ? `<button class="ghost sm" data-x="${i}" style="color:var(--bad)">Xoá</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Chưa có hồ sơ nào. Bấm “+ Hồ sơ mới” để tạo hồ sơ khách hàng.</div>'}</div>`;
       $('#q').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#t tr[data-s]').forEach(tr => tr.style.display = tr.dataset.s.includes(q) ? '' : 'none'); };
@@ -1039,9 +1051,12 @@ const loanView = kind => v => {
       $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.i]; b.disabled = true; const full = await api('getLoan', kind, x.ID).catch(fail); b.disabled = false; if (full) open(full.head, full.docs, r.dm); });
       $('#t').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.x];
         if (!(await askYes(`Có đồng ý xoá hồ sơ ${x['Tên Khách hàng']} không?`, 'Hồ sơ và các ảnh giấy tờ đi kèm sẽ bị xoá.'))) return;
-        b.disabled = true; b.textContent = 'Đang xoá…'; try { await api('deleteLoan', kind, x.ID); toast('Đã xoá hồ sơ ' + x['Tên Khách hàng']); load(); } catch (e) { fail(e); b.disabled = false; } });
+        bgDelLoan(x.ID, x['Tên Khách hàng']); });
     } catch (e) { fail(e); }
   };
+  // xoá hồ sơ: bỏ khỏi danh sách ngay, máy chủ xoá ở nền (kèm các dòng ảnh), lỗi thì báo và tải lại
+  const bgDelLoan = (id, name) => { const tr = document.querySelector(`#t tr[data-id="${CSS.escape(String(id))}"]`); if (tr) tr.remove(); toast('Đã xoá hồ sơ ' + (name || ''));
+    BG_WRITES++; api('deleteLoan', kind, id).then(() => { BG_WRITES--; }, e => { BG_WRITES--; fail(e); load(); }); };
   const open = (h, docs, dm) => {
     const pend = {};   // ảnh mới chọn: tên -> dataUrl
     let grp = null;
@@ -1055,7 +1070,7 @@ const loanView = kind => v => {
       onSave: can(v.mod, h.ID ? 'sua' : 'them') && (!h.ID || mine(h['Tên nhân viên'])) ? async o => { const list = dm.filter(x => pend[x.ten]).map(x => ({ ten: x.ten, nhom: x.nhom, dataUrl: pend[x.ten] }));
         if (list.length) toast(`Đang tải ${list.length} ảnh lên…`);
         await api('saveLoan', kind, { ...o, 'Tên Khách hàng': String(o['Tên Khách hàng'] || '').trim().toUpperCase(), ID: h.ID }, list); toast(h.ID ? 'Đã cập nhật hồ sơ' : 'Đã thêm hồ sơ'); load(); } : null,
-      onDelete: h.ID && can(v.mod, 'xoa') && mine(h['Tên nhân viên']) ? async () => { await api('deleteLoan', kind, h.ID); toast('Đã xoá'); load(); } : null });
+      onDelete: h.ID && can(v.mod, 'xoa') && mine(h['Tên nhân viên']) ? async () => bgDelLoan(h.ID, h['Tên Khách hàng']) : null });
     d.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const i = +inp.dataset.i;
       const url = await shrink(f); pend[dm[i].ten] = url; const box = $('#doc' + i); box.classList.add('has'); box.querySelector('.ph').innerHTML = `<img alt="" src="${url}">`; });
     d.querySelectorAll('.ph[data-f]').forEach(p => p.onclick = async () => { if (!p.dataset.f || p.querySelector('img')) return; p.textContent = 'Đang tải…';
