@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.9.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.9.5';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -70,8 +70,8 @@ function doGet(e) {
 // Trang https://<tài khoản>.github.io/bank gửi POST {fn, args} tới link /exec này; mọi hàm vẫn tự kiểm tra token và quyền như khi chạy trong Apps Script.
 const API_FNS = ['syncData', 'warm', 'login', 'logout', 'changePassword', 'ping', 'bootstrap', 'listTable', 'saveTable', 'deleteTable', 'listTKBD', 'saveTKBD', 'deleteTKBD',
   'listKM', 'saveKM', 'markPrinted', 'deleteKM', 'reportGifts', 'dashboard', 'listLoans', 'getLoan', 'saveLoan', 'deleteLoan', 'getImage', 'docSo',
-  'getRates', 'saveRates', 'readRatesImage', 'saveReceiptTemplate', 'publicInfo', 'saveAppInfo'];
-const API_MAP_ = () => ({ syncData, warm, login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
+  'getRates', 'saveRates', 'saveRateLogos', 'readRatesImage', 'saveReceiptTemplate', 'publicInfo', 'saveAppInfo'];
+const API_MAP_ = () => ({ saveRateLogos, syncData, warm, login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
   listKM, saveKM, markPrinted, deleteKM, reportGifts, dashboard, listLoans, getLoan, saveLoan, deleteLoan, getImage, docSo,
   getRates, saveRates, readRatesImage, saveReceiptTemplate, publicInfo, saveAppInfo });
 let API_MODE_ = false;
@@ -722,7 +722,18 @@ function getRates(token) {
         hl: String(r[6] || '').split(/[,\s]+/).map(Number).filter(n => n >= 1 && n <= 4) });
     }
   }
-  return { legacy, date, note, rows };
+  return { legacy, date, note, rows, logos: { left: (getConfig_('LOGO_LS_TRAI') || {}).src || '', right: (getConfig_('LOGO_LS_PHAI') || {}).src || '' } };
+}
+/** Ảnh hiển thị hai bên tiêu đề bảng lãi suất: link https:// (kể cả Google Drive) hoặc ảnh tải lên (đã thu nhỏ). */
+function saveRateLogos(token, lg) {
+  const p = auth_(token, 'BẢNG LÃI SUẤT', 'sua');
+  [['left', 'LOGO_LS_TRAI'], ['right', 'LOGO_LS_PHAI']].forEach(([k, key]) => {
+    const v = String((lg || {})[k] || '').trim();
+    if (v && !/^https:\/\//i.test(v) && !/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/i.test(v)) throw new Error('Ảnh phải là link https:// hoặc ảnh tải lên');
+    if (v.length > 47000) throw new Error('Ảnh quá lớn, hãy chọn ảnh nhỏ hơn hoặc dán link');
+    setConfig_(key, { src: v }, p.MNV + ' - ' + p.Hoten);
+  });
+  return true;
 }
 
 /** Ghi đè toàn bộ sheet LAI_SUAT_TKBD bằng bảng mới. */

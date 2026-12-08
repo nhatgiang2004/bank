@@ -182,6 +182,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .paper .pb{white-space:normal}
 .rate{background:#fff;color:#111;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2);overflow:hidden;font-family:"Be Vietnam Pro",Arial,sans-serif}
 .rhead{background:linear-gradient(90deg,#f4a300,#f7b52b);padding:16px 18px 14px;text-align:center;display:grid;gap:4px;border-bottom:6px solid #1f3f7a}
+.rhead .rt{display:grid;gap:4px}.rhead .rl,.rhead .rr{display:none}.rhead.rlg{grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.rhead.rlg .rl,.rhead.rlg .rr{display:flex}.rhead .rl{justify-content:flex-start}.rhead .rr{justify-content:flex-end}.rhead img{max-height:clamp(44px,7vw,96px);max-width:100%;object-fit:contain}
 .rhead b{color:#c8102e;font-size:clamp(20px,3vw,36px);letter-spacing:.2px}.rhead span{color:#fff;font-weight:700;font-size:clamp(16px,2vw,24px)}
 .rate table{font-size:clamp(15px,1.45vw,20px);min-width:760px;width:100%}.rate th,.rate td{border:1px solid #222;text-align:center;padding:7px 10px;color:#111;background:#fff;position:static}
 .rate th,.paper th{text-transform:none;letter-spacing:0;white-space:normal;color:#111}.rate th{font-weight:700;font-size:clamp(14px,1.3vw,18px);line-height:1.35;vertical-align:middle}.rate td:first-child,.paper td{color:#111}.rate td{font-weight:600;white-space:nowrap}
@@ -290,8 +291,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.9.4'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.9.5'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.9.5', '08/12/2026', 'Bảng lãi suất: chọn ảnh hoặc dán link ảnh (logo) hiển thị hai bên tiêu đề, cả trên màn hình và ảnh JPG'],
   ['1.9.4', '08/12/2026', 'Bảng lãi suất chữ to hơn khi xem trên màn hình và trong ảnh JPG'],
   ['1.9.3', '08/12/2026', 'Ảnh JPG bảng lãi suất xuất khổ ngang 16:9 (3200x1800) như mẫu, bảng trải hết chiều ngang'],
   ['1.9.2', '08/12/2026', 'Bảng lãi suất: nhập từ file PowerPoint (.pptx) và tải bảng thành ảnh PNG (điện thoại mở chia sẻ Zalo/lưu ảnh)'],
@@ -719,7 +721,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.9.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.9.5';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -1160,11 +1162,10 @@ R['cau-hinh'] = v => {
 };
 /* Logo tải lên: thu nhỏ còn tối đa 256px, PNG giữ nền trong suốt */
 /* Ảnh phải nhỏ hơn ~40.000 ký tự để vừa một ô Google Sheet (giới hạn 50.000): thử PNG, rồi JPEG nền trắng, giảm dần cỡ và chất lượng */
-function shrinkLogo(file) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { URL.revokeObjectURL(img.src);
+function shrinkLogo(file, sizes = [256, 200, 160, 128, 96], LIM = 40000) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { URL.revokeObjectURL(img.src);
   const draw = (max, bg) => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
     const g = c.getContext('2d'); if (bg) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } g.drawImage(img, 0, 0, c.width, c.height); return c; };
-  const LIM = 40000;
-  for (const max of [256, 200, 160, 128, 96]) { const u = draw(max).toDataURL('image/png'); if (u.length <= LIM) return res(u);
+  for (const max of sizes) { const u = draw(max).toDataURL('image/png'); if (u.length <= LIM) return res(u);
     const c = draw(max, 1); for (const q of [.9, .8, .7, .6]) { const j = c.toDataURL('image/jpeg', q); if (j.length <= LIM) return res(j); } }
   rej(new Error('Ảnh logo quá lớn, hãy chọn ảnh khác hoặc dán link ảnh')); };
   img.onerror = () => rej(new Error('Không đọc được file ảnh này')); img.src = URL.createObjectURL(file); }); }
@@ -1202,13 +1203,14 @@ function rateTable(d) {
   const head = RATE_COLS.map(c => { const [a, b] = c.split('|'); return `<th>${esc(a)}${b ? `<br><span class="rred">${esc(b)}</span>` : ''}</th>`; }).join('');
   const body = d.rows.map(r => isNKH(r.term) ? `<tr><td colspan="4" class="rterm" style="text-align:right">Tiền gửi tài khoản cá nhân / tiết kiệm không kỳ hạn</td><td>${fmtRate(r.r1, 'r1') || fmtRate(r.r4, 'r4')}</td></tr>`
     : `<tr><td class="rterm${r.hl.length ? ' rred' : ''}">${esc(r.term)}</td>${['r1','r2','r3','r4'].map((k, i) => `<td>${r[k] === '' ? '' : `<span class="${r.hl.includes(i + 1) ? 'rhl' : ''}">${fmtRate(r[k], k)}</span>`}</td>`).join('')}</tr>`).join('');
-  return `<div class="rate"><div class="rhead"><b>BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN</b><span>(Áp dụng từ ngày ${esc(dmy(d.date))})</span></div>
+  const lg = d.logos || {}, im = u => u ? `<img alt="" src="${esc(logoSrc(u))}">` : '';
+  return `<div class="rate"><div class="rhead${lg.left || lg.right ? ' rlg' : ''}"><div class="rl">${im(lg.left)}</div><div class="rt"><b>BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN</b><span>(Áp dụng từ ngày ${esc(dmy(d.date))})</span></div><div class="rr">${im(lg.right)}</div></div>
     <div style="overflow-x:auto"><table><thead><tr><th>Kỳ hạn</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${d.note ? `<div class="rnote">${esc(d.note)}</div>` : ''}</div>`;
 }
 R['lai-suat'] = async v => {
   let d; try { d = await api('getRates'); } catch (e) { return fail(e); }
   const ed = can(v.mod, 'sua');
-  $('#main').innerHTML = `<div class="bar">${ed ? `<label class="btn-file"><span class="b">Nhập từ PowerPoint</span><input type="file" id="rppt" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden></label><label class="btn-file"><span class="b" style="background:var(--card);color:var(--ink);border:1px solid var(--line2)">Nhập từ ảnh</span><input type="file" id="rimg" accept="image/*" hidden></label><button class="ghost" id="redit">Sửa bảng</button><button class="ghost" id="rpaste">Dán từ Excel</button>` : ''}<button class="ghost" id="rpng">Tải ảnh JPG</button><button class="ghost" id="rprint">In</button></div>
+  $('#main').innerHTML = `<div class="bar">${ed ? `<label class="btn-file"><span class="b">Nhập từ PowerPoint</span><input type="file" id="rppt" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden></label><label class="btn-file"><span class="b" style="background:var(--card);color:var(--ink);border:1px solid var(--line2)">Nhập từ ảnh</span><input type="file" id="rimg" accept="image/*" hidden></label><button class="ghost" id="rlogo">Ảnh trên bảng</button><button class="ghost" id="redit">Sửa bảng</button><button class="ghost" id="rpaste">Dán từ Excel</button>` : ''}<button class="ghost" id="rpng">Tải ảnh JPG</button><button class="ghost" id="rprint">In</button></div>
     ${d.legacy ? `<div class="card" style="margin-bottom:12px;background:var(--hl)"><b>Sheet LAI_SUAT_TKBD đang theo cấu trúc cũ (2 cột lãi).</b> ${ed ? `<button class="sm" id="rmig" style="margin-left:8px">Chuyển sang cấu trúc mới và nạp bảng 19/11/2026</button>` : 'Admin cần chuyển sang cấu trúc mới.'}</div>` : ''}
     ${rateTable(d)}`;
   $('#rprint').onclick = () => printPreview('In bảng lãi suất', rateTable(d));
@@ -1219,6 +1221,7 @@ R['lai-suat'] = async v => {
       if (r.img) { toast('Slide là ảnh chụp bảng, đang đọc ảnh (20–60 giây)…'); const url = await shrink(r.img, 2400); const x = await api('readRatesImage', url); return rateEditor(x, 'Kết quả đọc ảnh trong PowerPoint, kiểm tra từng ô rồi bấm Ghi đè', url); }
       rateEditor(r, `Đọc được ${r.rows.length} dòng từ ${f.name}, kiểm tra rồi bấm Ghi đè`); } catch (er) { fail(er); } };
   $('#redit').onclick = () => rateEditor(d, 'Sửa bảng lãi suất');
+  $('#rlogo').onclick = () => rateLogoDlg(d);
   if ($('#rmig')) $('#rmig').onclick = () => rateEditor(JSON.parse(JSON.stringify(RATE_SEED)), 'Bảng lãi suất 19/11/2026 (kiểm tra rồi bấm Ghi đè)');
   $('#rimg').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = '';
     toast('Đang đọc ảnh bảng lãi suất, khoảng 20–60 giây…');
@@ -1287,6 +1290,31 @@ async function ratesFromPptx(file, cur) {
   const nt = /(dịch vụ gửi tkbđ[^.]*\.?)/i.exec(all);
   return { date, note: nt ? nt[1].trim() : (cur && cur.note) || '', rows };
 }
+/* ---- Ảnh (logo) hai bên tiêu đề bảng lãi suất: chọn file ảnh hoặc dán link ---- */
+function rateLogoDlg(d) {
+  const dl = $('#dlg'); dl.style.width = 'min(640px,96vw)'; const lg = { left: '', right: '', ...(d.logos || {}) };
+  const slot = (k, name) => `<div class="card" style="padding:12px;display:grid;gap:8px"><b>${name}</b>
+    <div style="display:flex;gap:10px;align-items:center;min-height:64px;background:linear-gradient(90deg,#f4a300,#f7b52b);border-radius:8px;padding:8px"><img id="lp_${k}" alt="" style="max-height:56px;max-width:240px;object-fit:contain;display:none"><span class="hint" id="ln_${k}" style="color:#5a2e00">Chưa có ảnh</span></div>
+    <label>Link ảnh (https:// hoặc link Google Drive)<input id="lu_${k}" placeholder="https://drive.google.com/file/d/…/view"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn-file"><span class="b" style="background:var(--card);color:var(--ink);border:1px solid var(--line2)">Chọn ảnh từ máy</span><input type="file" id="lf_${k}" accept="image/*" hidden></label><button type="button" class="ghost" id="lc_${k}">Bỏ ảnh</button></div></div>`;
+  dl.innerHTML = `<form method="dialog" id="lgf" style="display:grid;gap:12px"><h3>Ảnh hiển thị trên bảng lãi suất</h3><p class="hint" style="margin:0">Ví dụ logo ngân hàng bên trái, logo bưu điện bên phải. Ảnh hiện cả khi xem và trong ảnh JPG tải về. Ảnh PNG nền trong suốt sẽ đẹp nhất.</p>
+    <div class="grid2">${slot('left', 'Bên trái')}${slot('right', 'Bên phải')}</div><div class="btns"><button type="button" class="ghost" id="lgc">Huỷ</button><button id="lgs">Lưu ảnh</button></div></form>`;
+  dl.showModal(); $('#lgc').onclick = () => dl.close();
+  const show = k => { const v = lg[k], i = $('#lp_' + k); i.style.display = v ? '' : 'none'; if (v) i.src = logoSrc(v); $('#ln_' + k).textContent = v ? '' : 'Chưa có ảnh'; $('#lu_' + k).value = /^data:/.test(v) ? '' : v; };
+  ['left', 'right'].forEach(k => { show(k);
+    $('#lu_' + k).oninput = e => { lg[k] = e.target.value.trim(); show(k); };
+    $('#lf_' + k).onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = ''; try { lg[k] = await shrinkLogo(f, [640, 512, 400, 320, 256], 45000); show(k); } catch (er) { fail(er); } };
+    $('#lc_' + k).onclick = () => { lg[k] = ''; show(k); }; });
+  $('#lgf').onsubmit = async e => { e.preventDefault(); $('#lgs').disabled = true;
+    try { await api('saveRateLogos', { left: lg.left, right: lg.right }); MEMO.clear(); toast('Đã lưu ảnh trên bảng lãi suất'); dl.close(); route(); } catch (er) { fail(er); $('#lgs').disabled = false; } };
+}
+/* Nạp ảnh để vẽ lên canvas: ảnh tải lên dùng ngay; link Google Drive lấy qua máy chủ (tránh bị trình duyệt chặn); link khác cần cho phép CORS */
+async function loadImg_(u) {
+  if (!u) return null;
+  let src = u; const m = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{20,})/);
+  if (m) { try { src = await api('getImage', m[1]); } catch (e) { return null; } }
+  return new Promise(res => { const i = new Image(); if (!/^data:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+}
 /* ---- Xuất bảng lãi suất thành ảnh PNG (vẽ trên canvas, chạy được cả trên điện thoại) ---- */
 async function rateToPng(d) {
   try { await document.fonts.ready; } catch (e) {}
@@ -1303,8 +1331,10 @@ async function rateToPng(d) {
   const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#f4a300'); gr.addColorStop(1, '#f7b52b'); g.fillStyle = gr; g.fillRect(0, 0, W, band);
   g.fillStyle = '#1f3f7a'; g.fillRect(0, band, W, 12);
   // logo bên trái (nếu đã tải ảnh logo lên ở Cấu hình / Mẫu phiếu)
-  const lg = [INFO.logo, (tplOf() || {}).logoUrl].find(u => /^data:image/.test(u || ''));
-  if (lg) { try { const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = lg; }); const h = 96, w = Math.min(300, im.width * h / im.height); g.drawImage(im, 28, (band - h) / 2, w, h); } catch (e) {} }
+  const lgs = d.logos || {}, [iL, iR] = await Promise.all([loadImg_(lgs.left), loadImg_(lgs.right)]);
+  const drawLg = (im, right) => { if (!im) return; let h = band - 24, w = im.width * h / im.height; if (w > 300) { w = 300; h = im.height * w / im.width; } g.drawImage(im, right ? W - 26 - w : 26, (band - h) / 2, w, h); };
+  drawLg(iL, 0); drawLg(iR, 1);
+  if ((lgs.left && !iL) || (lgs.right && !iR)) toast('Có ảnh không tải được vào file JPG (link không cho phép). Hãy dùng link Google Drive hoặc chọn ảnh từ máy.', 1);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#c8102e'; g.font = `800 50px ${F}`; g.fillText('BẢNG LÃI SUẤT TIẾT KIỆM BƯU ĐIỆN', W / 2, 44);
   g.fillStyle = '#fff'; g.font = `700 32px ${F}`; g.fillText(`(Áp dụng từ ngày ${dmy(d.date)})`, W / 2, 96);
@@ -1384,7 +1414,7 @@ const Demo = LIVE ? null : (() => {
   const demoImg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#e6ecf3"/><rect x="18" y="22" width="124" height="76" rx="6" fill="#fff" stroke="#9fb2c8"/><circle cx="48" cy="58" r="14" fill="#c6d3e2"/><path d="M72 48h54M72 60h46M72 72h34" stroke="#9fb2c8" stroke-width="5"/></svg>');
   const user = r => { const admin = r.QuyenAppsheet === 'Admin'; const sp = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).filter(m => m !== 'DANH SÁCH NHÂN VIÊN'); return { MNV: r.MNV, Hoten: r.Hoten, Chucvu: r.Chucvu, Phong: r.Phong, admin, role: admin ? 'Admin' : 'Nhân viên', xem: admin ? ALL : sp(r.Quyenxem), them: admin ? ALL : sp(r.Quyenthem), sua: admin ? ALL : sp(r.Quyensua), xoa: admin ? ALL : sp(r.Quyenxoa) }; };
   let me = null; const DS = store.get('lpb_demo') || {}; let RATES = DS.rates || null, PHIEU = DS.phieu || null, DINFO = DS.info || { logo: '', tenApp: '', donVi: '', theme: 'lpb' };
-  const keep = () => { try { store.set('lpb_demo', { rates: RATES, phieu: PHIEU, info: DINFO }); } catch (e) {} };   // bản xem thử: giữ cấu hình, mẫu phiếu, lãi suất sau khi tải lại
+  const keep = () => { try { store.set('lpb_demo', { rates: RATES, phieu: PHIEU, info: DINFO, logos: DS.logos }); } catch (e) {} };   // bản xem thử: giữ cấu hình, mẫu phiếu, lãi suất sau khi tải lại
   const filt = (rows, f, dk) => rows.filter(r => (!f.from || r[dk] >= f.from) && (!f.to || r[dk] <= f.to));
   const pg = (rows, f) => rows.slice((f.page - 1) * f.size, f.page * f.size);
   return {
@@ -1417,7 +1447,8 @@ const Demo = LIVE ? null : (() => {
     saveReceiptTemplate(_, t) { PHIEU = t; keep(); return true; },
     publicInfo() { return { ...DINFO, version: APP_VERSION }; },
     saveAppInfo(_, i) { DINFO = i; keep(); return { ...i, version: APP_VERSION }; },
-    getRates() { return RATES || (RATES = JSON.parse(JSON.stringify(RATE_SEED))); },
+    getRates() { return { ...(RATES || (RATES = JSON.parse(JSON.stringify(RATE_SEED)))), logos: DS.logos || { left: '', right: '' } }; },
+    saveRateLogos(_, l) { DS.logos = l; try { store.set('lpb_demo', { ...store.get('lpb_demo'), logos: l }); } catch (e) {} return true; },
     saveRates(_, d) { RATES = d; keep(); return d.rows.length; },
     readRatesImage() { const r = JSON.parse(JSON.stringify(RATE_SEED)); r.note += ' (bản xem thử: dữ liệu mẫu, không đọc ảnh thật)'; return r; },
     listTable(_, n) { return { headers: T[n].headers, rows: T[n].rows }; },
