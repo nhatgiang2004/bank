@@ -166,7 +166,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .grp{grid-column:1/-1;font-weight:600;font-size:13px;margin-top:6px}
 .empty{padding:36px;text-align:center;color:var(--mute)}
 .paper{background:#fff;color:#000;padding:28px 34px;font:15px/1.7 "Times New Roman",serif;border:1px solid var(--line)}
-.paper .c{text-align:center}.paper h4{text-align:center;font-size:19px;margin:14px 0}.paper table{font-size:13px}.paper th,.paper td{border:1px solid #444;padding:4px 6px;color:#000;background:#fff;position:static}
+.paper .c{text-align:center}.paper h4{text-align:center;font-size:1.27em;margin:.9em 0}.paper table{font-size:13px}.paper th,.paper td{border:1px solid #444;padding:4px 6px;color:#000;background:#fff;position:static}
 .paper .sig{display:flex;justify-content:flex-end;text-align:center;margin-top:20px}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;position:static}#printArea .paper{border:0;box-shadow:none;aspect-ratio:auto;max-width:none;overflow:visible}body{background:#fff}}
 #printArea{display:none}
@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.11.1'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.11.2'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.11.2', '08/12/2026', 'Phiếu nhận quà khi in tự phóng cỡ chữ cho lấp đầy khổ giấy (A5 ngang hoặc A4 dọc), không còn bị thu nhỏ giữa tờ'],
   ['1.11.1', '08/12/2026', 'Hộp xem trước khi in có chọn khổ giấy: A5 in ngang (mặc định phiếu quà) hoặc A4 in dọc; máy nhớ lựa chọn lần trước'],
   ['1.11.0', '08/12/2026', 'Lưu tức thì ở Phát sinh và Quà tặng: bấm Lưu là hiện ngay và in ngay, máy chủ ghi ở nền theo hàng đợi; máy chủ chỉ ghi nhật ký thay đổi nhỏ thay vì ghi lại cả bảng vào bộ nhớ đệm'],
   ['1.10.4', '08/12/2026', 'Nhập khách nhận quà xong tự mở phiếu A5 ngang và bật ngay hộp thoại in'],
@@ -1026,7 +1027,7 @@ function printPreview(title, html, onPrinted, page, auto) {
   let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5l' : 'a4p');
   let pg = document.getElementById('pgsz'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgsz'; document.head.appendChild(pg); }
   const apply = () => {
-    pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:7mm 10mm}@media print{#printArea .paper{padding:0;font-size:15px!important;line-height:1.6}#printArea .paper h4{margin:8px 0}}' : '@page{size:A4 portrait;margin:12mm}';
+    pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:6mm 9mm}@media print{#printArea .paper{padding:0;line-height:1.6}#printArea .paper h4{margin:.5em 0}}' : '@page{size:A4 portrait;margin:12mm}@media print{#printArea .paper{padding:0}}';
     $('#pvw').innerHTML = paper === 'a5l' ? `<div class="a5l">${html}</div>` : html;
   };
   d.innerHTML = `<form method="dialog" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${esc(title)}</h3>
@@ -1037,10 +1038,20 @@ function printPreview(title, html, onPrinted, page, auto) {
   $('#psz').onchange = () => { paper = $('#psz').value; localStorage.setItem(KEY, paper); apply(); };
   d.showModal(); $('#pc').onclick = () => d.close();
   $('#pp').onclick = async () => { $('#printArea').innerHTML = html; $('#printArea').style.display = 'block';
+    if (page === 'a5l') fitPaper($('#printArea .paper'), paper);
     try { window.print(); } catch (e) {} $('#printArea').style.display = 'none';
     if (DEMO()) toast('Bản xem thử không in được; khi chạy trên Google Apps Script nút này sẽ mở hộp thoại in');
     if (onPrinted) { try { await onPrinted(); } catch (e) {} } };
   if (auto) setTimeout(() => { if ($('#pp') && d.open) $('#pp').click(); }, 350);   // nhập xong: tự bật hộp thoại in
+}
+
+/* Phiếu in: phóng cỡ chữ cho nội dung lấp đầy vùng in của khổ giấy (A5 ngang 192×136 mm, A4 dọc 186×273 mm) mà vẫn vừa 1 trang */
+function fitPaper(el, paper) {
+  if (!el) return; const mm = 96 / 25.4, [w, h, max] = paper === 'a5l' ? [192, 134, 30] : [186, 270, 24];
+  Object.assign(el.style, { width: w + 'mm', padding: '0', boxSizing: 'border-box', border: '0' });
+  const fits = () => el.scrollHeight <= h * mm;
+  let lo = 10, hi = max; while (hi - lo > .25) { const mid = (lo + hi) / 2; el.style.setProperty('font-size', mid + 'px', 'important'); if (fits()) lo = mid; else hi = mid; }
+  el.style.setProperty('font-size', lo + 'px', 'important'); el.style.width = '';
 }
 
 /* ---- Báo cáo quà tặng ---- */
