@@ -76,7 +76,7 @@ main{padding:24px max(2.6vw,16px) 64px;max-width:none}
 .kpi.main{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}.kpi.main span{color:var(--onBrandMute)}
 .kpi.main::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:#ffffff14}
 .kpi.main b{color:var(--acc)}
-.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--sh2)}
+.tbl.sc th{z-index:3;box-shadow:0 1px 0 var(--line)}@media(min-width:761px){.tbl.sc{max-height:calc(100vh - 250px);overflow:auto}}.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--sh2)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-weight:600;font-size:11.5px;color:var(--mute);background:var(--th);position:sticky;top:0;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 th,td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.6'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.7'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.7', '08/12/2026', 'Quà tặng, Phát sinh TKBĐ, Vay cầm cố, Vay hưu trí: cuộn danh sách giữ nguyên dòng tiêu đề; nút Xoá (biểu tượng thùng rác) ngay trên dòng cạnh Sửa'],
   ['1.12.6', '08/12/2026', 'Quà tặng TKBĐ: nút Xoá nằm ngay trên dòng cạnh In phiếu/Sửa, vẫn hỏi xác nhận trước khi xoá'],
   ['1.12.5', '08/12/2026', 'Thêm khổ in "Giấy A5 nằm dọc" (148×210 mm) cho phiếu nhận quà: logo xếp trên quốc hiệu, chữ tự co giãn lấp đầy trang'],
   ['1.12.4', '08/12/2026', 'Quà tặng: cảnh báo ngay khi số sổ tiết kiệm đã có trong danh sách nhận quà (tên, ngày, quà của bản trùng), bấm Lưu thì hỏi Tiếp tục hay Không'],
@@ -958,11 +959,14 @@ R['phat-sinh'] = v => {
         <div class="stat s-orange"><span>Tổng chi</span><b>${money(r.chi)}</b><small>đồng trong kỳ lọc</small></div>
         <div class="stat ${dlt >= 0 ? 's-green' : 's-red'}"><span>Chênh lệch thu − chi</span><b>${money(dlt)}</b><small>${dlt >= 0 ? 'Thu nhiều hơn chi' : 'Chi nhiều hơn thu'}</small></div>
         <div class="stat s-purple"><span>Số giao dịch</span><b>${money(r.total)}</b><small>phát sinh trong kỳ</small></div>`;
-      $('#t').innerHTML = r.rows.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Ngày nhập</th><th>Dạng</th><th class="n">Tổng tiền</th><th>Thành chữ</th><th>Người nhập</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
+      $('#t').innerHTML = r.rows.length ? `<div class="tbl sc"><table class="stack"><thead><tr><th>Ngày nhập</th><th>Dạng</th><th class="n">Tổng tiền</th><th>Thành chữ</th><th>Người nhập</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
         <td>${dmy(x['Ngày nhập'])}</td><td><span class="tag ${x['Dạng NX'] === 'THU' ? 't-thu' : x['Dạng NX'] === 'CHI' ? 't-chi' : 't-x'}">${esc(x['Dạng NX'])}</span></td><td class="n">${money(x['Tổng tiền'])}</td>
-        <td class="hint">${esc(x['Thành chữ'])}</td><td class="hint">${esc(x['Tên đăng nhập'])}</td><td class="act">${can(v.mod, 'sua') && mine(x['Tên đăng nhập']) ? `<button class="ghost sm" data-i="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(st, r.total)}` : '<div class="card empty">Không có phát sinh trong khoảng này</div>';
+        <td class="hint">${esc(x['Thành chữ'])}</td><td class="hint">${esc(x['Tên đăng nhập'])}</td><td class="act">${can(v.mod, 'sua') && mine(x['Tên đăng nhập']) ? `<button class="ghost sm ic" data-i="${i}" title="Sửa">${svg('edit')}<span>Sửa</span></button>` : ''}${can(v.mod, 'xoa') && mine(x['Tên đăng nhập']) ? `<button class="ghost sm ic" data-x="${i}" title="Xoá" style="color:var(--bad)">${svg('trash')}<span>Xoá</span></button>` : ''}</td></tr>`).join('')}</tbody></table></div>${pager(st, r.total)}` : '<div class="card empty">Không có phát sinh trong khoảng này</div>';
       bindPager($('#t'), st, load);
       $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = () => edit(r.rows[b.dataset.i]));
+      $('#t').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.x];
+        if (!(await askYes('Xoá phát sinh ngày ' + dmy(x['Ngày nhập']) + '?', (x['Dạng NX'] || '') + ' ' + money(x['Tổng tiền'] || 0) + ' đồng – dữ liệu đã xoá sẽ không khôi phục được.'))) return;
+        b.closest('tr').remove(); try { await api('deleteTKBD', x.ID); toast('Đã xoá'); load(); } catch (e) { fail(e); load(); } });
     } catch (e) { fail(e); }
   };
   ON_DATA = load;
@@ -987,7 +991,7 @@ R['qua-tang'] = v => {
     ${can(v.mod, 'them') ? '<button class="ghost" id="addauto" title="Đọc file phiếu mở sổ PDF mới nhất trong thư mục tải về và điền sẵn (giữ Shift khi bấm để chọn lại thư mục)">Lấy tự động</button><button class="ghost" id="addpaste" title="Chép thông tin khách đang hiển thị ở tab khác (Ctrl+A, Ctrl+C) rồi dán vào app">Dán từ tab khác</button><button class="ghost" id="addpdf" title="Chọn file PDF phiếu xác nhận giao dịch mở sổ tiết kiệm, app tự điền thông tin khách hàng">Nhập từ PDF</button><button id="add">+ Khách nhận quà</button>' : ''}</div><div id="t"></div>`;
   const load = async () => {
     try { const r = await api('listKM', st);
-      $('#t').innerHTML = `<div class="stats sm"><div class="stat s-purple"><span>Khách nhận quà</span><b>${money(r.total)}</b><small>theo bộ lọc</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(r.sum)}</b><small>${money(r.sum)} đ</small></div><div class="stat s-blue"><span>Bình quân / khách</span><b>${short(r.total ? r.sum / r.total : 0)}</b><small>tiền gửi mỗi khách</small></div></div>` + (r.rows.length ? `<div class="tbl"><table class="stack km"><thead><tr><th>Khách hàng</th><th class="n">Tiền gửi</th><th>Ngày gửi</th><th>Quà tặng</th><th>Trạng thái</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
+      $('#t').innerHTML = `<div class="stats sm"><div class="stat s-purple"><span>Khách nhận quà</span><b>${money(r.total)}</b><small>theo bộ lọc</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(r.sum)}</b><small>${money(r.sum)} đ</small></div><div class="stat s-blue"><span>Bình quân / khách</span><b>${short(r.total ? r.sum / r.total : 0)}</b><small>tiền gửi mỗi khách</small></div></div>` + (r.rows.length ? `<div class="tbl sc"><table class="stack km"><thead><tr><th>Khách hàng</th><th class="n">Tiền gửi</th><th>Ngày gửi</th><th>Quà tặng</th><th>Trạng thái</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
         <td><b>${esc(x['Tên Khách hàng'])}</b><small>Sổ ${esc(x['Sổ sổ thẻ'])}</small></td>
         <td class="n"><b>${money(x['Số tiền gửi'])}</b><small>${esc(x['Kỳ hạn'])}</small></td>
         <td class="nw">${dmy(x['Ngày gửi'])}</td>
@@ -1295,9 +1299,9 @@ const loanView = kind => v => {
   const load = async () => {
     try { const r = await api('listLoans', kind); const total = r.dm.length;
       $('#main').innerHTML = `<div class="bar"><label class="grow">Tìm khách hàng<input id="q" type="search"></label>${can(v.mod, 'them') ? '<button id="add">+ Hồ sơ mới</button>' : ''}</div>
-        <div id="t">${r.rows.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Địa chỉ</th><th>Giấy tờ</th><th>Nhân viên</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr data-id="${esc(x.ID)}" data-s="${esc((x['Tên Khách hàng'] + ' ' + x['Địa chỉ Khách hàng']).toLowerCase())}">
+        <div id="t">${r.rows.length ? `<div class="tbl sc"><table class="stack"><thead><tr><th>Ngày</th><th>Khách hàng</th><th>Địa chỉ</th><th>Giấy tờ</th><th>Nhân viên</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr data-id="${esc(x.ID)}" data-s="${esc((x['Tên Khách hàng'] + ' ' + x['Địa chỉ Khách hàng']).toLowerCase())}">
           <td>${dmy(x['Ngày'])}</td><td><b>${esc(x['Tên Khách hàng'])}</b></td><td>${esc(x['Địa chỉ Khách hàng'])}</td><td><span class="tag ${x._docs >= total ? 't-ok' : 't-no'}">${x._docs}/${total}</span></td><td class="hint">${esc(x['Tên nhân viên'])}</td>
-          <td class="act">${can(v.mod, 'sua') && mine(x['Tên nhân viên']) ? `<button class="ghost sm ic" data-i="${i}" title="Cập nhật hồ sơ, thêm/thay ảnh giấy tờ">${svg('edit')}<span>Sửa</span></button>` : `<button class="ghost sm" data-i="${i}">Xem</button>`}${can(v.mod, 'xoa') && mine(x['Tên nhân viên']) ? `<button class="ghost sm" data-x="${i}" style="color:var(--bad)">Xoá</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Chưa có hồ sơ nào. Bấm “+ Hồ sơ mới” để tạo hồ sơ khách hàng.</div>'}</div>`;
+          <td class="act">${can(v.mod, 'sua') && mine(x['Tên nhân viên']) ? `<button class="ghost sm ic" data-i="${i}" title="Cập nhật hồ sơ, thêm/thay ảnh giấy tờ">${svg('edit')}<span>Sửa</span></button>` : `<button class="ghost sm" data-i="${i}">Xem</button>`}${can(v.mod, 'xoa') && mine(x['Tên nhân viên']) ? `<button class="ghost sm ic" data-x="${i}" title="Xoá" style="color:var(--bad)">${svg('trash')}<span>Xoá</span></button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">Chưa có hồ sơ nào. Bấm “+ Hồ sơ mới” để tạo hồ sơ khách hàng.</div>'}</div>`;
       $('#q').oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll('#t tr[data-s]').forEach(tr => tr.style.display = tr.dataset.s.includes(q) ? '' : 'none'); };
       if ($('#add')) $('#add').onclick = () => open({}, [], r.dm);
       $('#t').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const x = r.rows[b.dataset.i]; b.disabled = true; const full = await api('getLoan', kind, x.ID).catch(fail); b.disabled = false; if (full) open(full.head, full.docs, r.dm); });
