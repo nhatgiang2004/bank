@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.10.3';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.11.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -131,12 +131,13 @@ function fmtCell_(v) {
 // Mỗi sheet đọc một lần rồi lưu đệm (CacheService). Mọi thao tác ghi qua app tăng "thế hệ" để bỏ đệm cũ ngay.
 // Sửa trực tiếp trên Google Sheet sẽ hiện trong app sau tối đa CACHE_TTL_ giây.
 const CACHE_REF_ = ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DM_VAYCAMCO', 'DM_VAYHUUTRI'];
-const CACHE_TTL_ = name => CACHE_REF_.indexOf(name) >= 0 ? 900 : 360;
+// Bảng số liệu giữ đệm 6 giờ: ghi qua app được cập nhật ngay; sửa tay trên Google Sheet được trình kích hoạt 5 phút (caiTangToc) phát hiện
+const CACHE_TTL_ = name => name === 'DATAS_TKBD' || name === 'TKBD_DATA_KM' ? 21600 : CACHE_REF_.indexOf(name) >= 0 ? 900 : 360;
 // Mỗi bảng có "thế hệ" riêng: ghi vào bảng nào chỉ làm mới đệm của bảng đó (trước đây ghi một dòng là bỏ đệm mọi bảng).
 let GENS_, VALS_ = {}, PATCHES_ = [];
 function gens_() { return GENS_ || (GENS_ = PropertiesService.getScriptProperties().getProperties()); }
 function tgen_(name) { const g = gens_(); return (g.CACHE_GEN || '1') + '-' + (g['G_' + name] || '0'); }
-function gen_() { return tgen_('DATAS_TKBD') + '.' + tgen_('TKBD_DATA_KM'); }   // thế hệ dữ liệu gửi về trình duyệt
+function gen_() { return sgen_('DATAS_TKBD') + '.' + sgen_('TKBD_DATA_KM'); }   // thế hệ dữ liệu gửi về trình duyệt
 const newGen_ = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function touch_(name) {
   const v = newGen_(), ps = PropertiesService.getScriptProperties();
@@ -144,9 +145,31 @@ function touch_(name) {
   else { ps.setProperty('CACHE_GEN', v); GENS_ = null; VALS_ = {}; }
 }
 /** Sau khi ghi: lưu bản đã sửa của bảng vào đệm với thế hệ mới (không phải đọc lại cả sheet lần sau). */
-function commitVals_(name, vals) {
-  touch_(name); VALS_[name] = vals;
-  bigPut_('v' + tgen_(name) + '_' + name, JSON.stringify(vals), CACHE_TTL_(name));
+// Sau mỗi lần ghi chỉ lưu thêm "nhật ký thay đổi" nhỏ vào đệm (thay vì ghi lại cả bảng hàng MB). Đọc = bản gốc + nhật ký.
+function commitVals_(name, vals, op) {
+  VALS_[name] = vals;
+  const lock = LockService.getScriptLock(); let locked = false; try { locked = lock.tryLock(5000); } catch (e) {}
+  try {
+    const c = CacheService.getScriptCache(), dk = 'dl_' + name + '_' + tgen_(name);
+    let list = []; try { list = JSON.parse(c.get(dk) || '[]'); } catch (e) {}
+    list.push(op); const js = JSON.stringify(list);
+    if (list.length > 300 || js.length > 90000) storeVals_(name, vals);   // nhật ký dài: gộp vào bản gốc mới
+    else { c.put(dk, js, CACHE_TTL_(name)); bumpSync_(name); }
+  } finally { if (locked) lock.releaseLock(); }
+}
+function bumpSync_(name) { const v = newGen_(); PropertiesService.getScriptProperties().setProperty('S_' + name, v); gens_()['S_' + name] = v; }
+function sgen_(name) { return tgen_(name) + '~' + (gens_()['S_' + name] || '0'); }
+function applyLog_(name, v) {
+  let list = []; try { list = JSON.parse(CacheService.getScriptCache().get('dl_' + name + '_' + tgen_(name)) || '[]'); } catch (e) {}
+  list.forEach(op => {
+    const k = v[0].map(h => String(h).trim()).indexOf(op.k); if (k < 0) return;
+    const ids = [op.old, op.id].filter(x => x !== undefined && x !== ''), hit = i => v[i] && ids.some(x => sameKey_(v[i][k], x));
+    const find = () => { if (op.i > 0 && hit(op.i)) return op.i; for (let i = 1; i < v.length; i++) if (hit(i)) return i; return -1; };
+    const i = find();
+    if (op.o === 'd') { if (i > 0) v.splice(i, 1); return; }
+    if (i > 0) v[i] = op.r; else if (op.i > 0 && op.i < v.length && v[op.i].every(c => c === '' || c === null)) v[op.i] = op.r; else v.push(op.r);
+  });
+  return v;
 }
 /** Lưu đệm chuỗi lớn: cắt thành nhiều mảnh 30.000 ký tự (mỗi mục CacheService tối đa 100KB). */
 function bigGet_(key) {
@@ -172,10 +195,11 @@ function bigPut_(key, json, ttl) {
 function values_(name) {
   if (VALS_[name]) return VALS_[name];
   const key = 'v' + tgen_(name) + '_' + name, hit = bigGet_(key);
-  if (hit) { try { return (VALS_[name] = JSON.parse(hit)); } catch (e) {} }
-  return readVals_(name, key);
+  if (hit) { try { return (VALS_[name] = applyLog_(name, JSON.parse(hit))); } catch (e) {} }
+  return readVals_(name);
 }
-function readVals_(name, key) {
+/** Đọc thẳng từ sheet, làm bản gốc mới cho đệm (bỏ nhật ký cũ). */
+function readVals_(name, noStore) {
   const sh = sheet_(name);
   const raw = sh.getDataRange().getValues();
   // bỏ cột trống ở cuối dòng tiêu đề và dòng trống hoàn toàn ở cuối bảng
@@ -183,8 +207,11 @@ function readVals_(name, key) {
   let h = raw.length; while (h > 1 && raw[h - 1].slice(0, w).every(c => c === '' || c === null)) h--;
   const vals = [];
   for (let i = 0; i < h; i++) { const r = raw[i], o = new Array(w); for (let j = 0; j < w; j++) o[j] = fmtCell_(r[j]); vals.push(o); }
-  VALS_[name] = vals;
-  bigPut_(key || 'v' + tgen_(name) + '_' + name, JSON.stringify(vals), CACHE_TTL_(name));
+  return noStore ? vals : storeVals_(name, vals);
+}
+function storeVals_(name, vals) {
+  touch_(name); VALS_[name] = vals;
+  bigPut_('v' + tgen_(name) + '_' + name, JSON.stringify(vals), CACHE_TTL_(name));
   return vals;
 }
 function toDate_(s) {
@@ -204,6 +231,8 @@ function ymd_(v) {
   return s.slice(0, 10);
 }
 // mã luôn bắt đầu bằng chữ cái: tránh Google Sheet tự đổi mã kiểu "01234567" hay "12e45678" thành số (làm không tìm lại được bản ghi)
+/** Mã do trình duyệt tạo sẵn (để hiện và in ngay trước khi máy chủ ghi xong): dùng nếu đúng dạng và chưa trùng. */
+function clientId_(name, id) { return /^[a-f][0-9a-f]{7}$/.test(String(id || '')) && !findRow_(name, id) ? String(id) : newId_(); }
 function newId_() { const h = Utilities.getUuid().replace(/-/g, ''); return 'abcdef'.charAt(parseInt(h.charAt(8), 16) % 6) + h.slice(1, 8); }
 const sameKey_ = (a, b) => { const x = String(a === null || a === undefined ? '' : a).trim(), y = String(b === null || b === undefined ? '' : b).trim();
   return x === y || (x !== '' && y !== '' && !isNaN(x) && !isNaN(y) && Number(x) === Number(y)); };
@@ -269,7 +298,7 @@ function writeRow_(name, keyCol, rec, originalKey) {
     else { sh.appendRow(row); idx = vals.length; }
   }
   const f = row.map(fmtCell_); vals[idx] = f;
-  commitVals_(name, vals);
+  commitVals_(name, vals, { o: 'p', k: keyCol, id: rec[keyCol] !== undefined && rec[keyCol] !== '' ? rec[keyCol] : lookup, old: lookup, i: idx, r: f });
   const o = {}; headers.forEach((h, j) => { if (h) o[h] = f[j]; });
   PATCHES_.push({ t: name, op: 'put', key: keyCol, old: lookup, row: o });
   return true;
@@ -279,7 +308,7 @@ function deleteRowByKey_(name, keyCol, key) {
   if (loc.rowNum < 0) throw new Error('Không tìm thấy bản ghi ' + key);
   sh.deleteRow(loc.rowNum);
   const vals = loc.vals.slice(); vals.splice(loc.rowNum - 1, 1);
-  commitVals_(name, vals);
+  commitVals_(name, vals, { o: 'd', k: keyCol, id: key, i: loc.rowNum - 1 });
   PATCHES_.push({ t: name, op: 'del', key: keyCol, old: key });
   return true;
 }
@@ -396,7 +425,8 @@ function warm() {
 /** Chạy định kỳ (trình kích hoạt 5 phút): đọc sẵn các sheet vào bộ nhớ đệm để người dùng mở app không phải chờ. */
 function giuAmDuLieu() {
   ['Home', 'DSNV', 'TKBD_QUA_TANG', 'CHUONG_TRINH', 'Thang_gui', 'CAU_HINH', 'DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => {
-    try { VALS_ = {}; const c = CacheService.getScriptCache(); c.remove('v' + tgen_(n) + '_' + n); c.remove('s' + tgen_(n) + '_' + n); values_(n); } catch (e) {}
+    // so bản đệm với sheet: chỉ làm mới khi có sửa trực tiếp trên Google Sheet (để trình duyệt không phải tải lại vô ích)
+    try { VALS_ = {}; const cur = JSON.stringify(values_(n)), fresh = readVals_(n, true); if (JSON.stringify(fresh) !== cur) storeVals_(n, fresh); } catch (e) {}
   });
   ['DATAS_TKBD', 'TKBD_DATA_KM'].forEach(n => { try { pack_(n); } catch (e) {} });   // gói sẵn dữ liệu gửi về trình duyệt
 }
@@ -501,17 +531,17 @@ function listTKBD(token, f) {
   return { total: rows.length, thu, chi, rows: page_(rows, f) };
 }
 function saveTKBD(token, rec) {
-  const p = auth_(token, 'PHÁT SINH TKBD', rec.ID ? 'sua' : 'them');
+  const isNew = !rec.ID || rec._new, p = auth_(token, 'PHÁT SINH TKBD', isNew ? 'them' : 'sua');
   const out = {
     'Ngày nhập': rec['Ngày nhập'], 'Dạng NX': rec['Dạng NX'], 'Tổng tiền': num_(rec['Tổng tiền']),
     'Thành chữ': docSo(num_(rec['Tổng tiền'])),
   };
-  if (!rec.ID) {
-    out.ID = newId_();
+  if (isNew) {
+    out.ID = clientId_('DATAS_TKBD', rec.ID);
     out['Dấu thời gian'] = new Date();
     out['Tên đăng nhập'] = p.MNV + ' - ' + p.Hoten;
   } else { own_(p, findRow_('DATAS_TKBD', rec.ID), 'Tên đăng nhập'); out.ID = rec.ID; }
-  writeRow_('DATAS_TKBD', 'ID', out, rec.ID);
+  writeRow_('DATAS_TKBD', 'ID', out, isNew ? undefined : rec.ID);
   return out.ID;
 }
 function deleteTKBD(token, id) { own_(auth_(token, 'PHÁT SINH TKBD', 'xoa'), findRow_('DATAS_TKBD', id), 'Tên đăng nhập'); return deleteRowByKey_('DATAS_TKBD', 'ID', id); }
@@ -536,7 +566,7 @@ function listKM(token, f) {
   return { total: rows.length, sum, rows: page_(rows, f) };
 }
 function saveKM(token, rec) {
-  const p = auth_(token, 'QUÀ TẶNG TKBD', rec.ID ? 'sua' : 'them');
+  const isNew = !rec.ID || rec._new, p = auth_(token, 'QUÀ TẶNG TKBD', isNew ? 'them' : 'sua');
   const amt = num_(rec['Số tiền gửi']);
   const d = toDate_(rec['Ngày gửi']);
   const out = {
@@ -548,11 +578,11 @@ function saveKM(token, rec) {
   out.Key = out['Tên Khách hàng'] + ' - Tiền gửi ' + amt + ' - Kỳ hạn ' + out['Kỳ hạn'] + ' - Ngày gửi ' +
     (d instanceof Date ? d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear() : '');
   if (!out['Sổ sổ thẻ']) throw new Error('Thiếu số sổ/thẻ');
-  if (!rec.ID) {
+  if (isNew) {
     // chặn trùng sổ
     const dup = readTable_('TKBD_DATA_KM', 'ID').rows.find(r => String(r['Sổ sổ thẻ']) === String(out['Sổ sổ thẻ']) && ymd_(r['Ngày gửi']) === ymd_(rec['Ngày gửi']));
     if (dup) throw new Error('Sổ ' + out['Sổ sổ thẻ'] + ' đã nhận quà ngày này (' + dup['Tên Khách hàng'] + ')');
-    out.ID = newId_();
+    out.ID = clientId_('TKBD_DATA_KM', rec.ID);
     out['Dấu thời gian'] = new Date();
     out['Tên đăng nhập'] = p.MNV + ' - ' + p.Hoten;
   } else {
@@ -561,7 +591,7 @@ function saveKM(token, rec) {
     out['Ngày cập nhật'] = new Date();
   }
   if (rec['File in']) out['File in'] = rec['File in'];
-  writeRow_('TKBD_DATA_KM', 'ID', out, rec.ID);
+  writeRow_('TKBD_DATA_KM', 'ID', out, isNew ? undefined : rec.ID);
   return out.ID;
 }
 function markPrinted(token, id) {
@@ -587,9 +617,9 @@ function reportGifts(token, from, to) {
 // Bảng được nén theo cột (cột lặp nhiều giá trị thì gửi danh mục + chỉ số), bỏ các cột tự tính lại được, để gói dữ liệu nhỏ.
 const SYNC_DROP_ = ['Thành chữ', 'Key', 'Ngày cập nhật'];
 function pack_(name) {
-  const key = 's' + tgen_(name) + '_' + name, hit = bigGet_(key);
+  const key = 's' + sgen_(name) + '_' + name, hit = bigGet_(key);
   if (hit) return hit;
-  const m = values_(name), h = m[0].map(x => String(x).trim()), cols = [], hs = [];
+  const m = values_(name), h = m[0].map(x => String(x).trim()), cols = [], hs = [], key2 = 's' + sgen_(name) + '_' + name;   // đọc sheet có thể đổi thế hệ
   h.forEach((hd, j) => {
     if (!hd || SYNC_DROP_.indexOf(hd) >= 0) return;
     const col = []; for (let i = 1; i < m.length; i++) col.push(m[i][j] === null ? '' : m[i][j]);
@@ -598,7 +628,7 @@ function pack_(name) {
     hs.push(hd); cols.push(d.length * 3 < col.length ? { d, i: idx } : col);
   });
   const json = JSON.stringify({ h: hs, n: m.length - 1, c: cols });
-  bigPut_(key, json, CACHE_TTL_(name));
+  bigPut_(key2, json, CACHE_TTL_(name));
   return json;
 }
 function syncData(token, have) {
@@ -607,7 +637,7 @@ function syncData(token, have) {
   const t = {};
   if (x.indexOf('PHÁT SINH TKBD') >= 0 || x.indexOf('DASHBOARD') >= 0) t.DATAS_TKBD = JSON.parse(pack_('DATAS_TKBD'));
   if (x.indexOf('QUÀ TẶNG TKBD') >= 0 || x.indexOf('BÁO CÁO QUÀ TẶNG') >= 0 || x.indexOf('DASHBOARD') >= 0) t.TKBD_DATA_KM = JSON.parse(pack_('TKBD_DATA_KM'));
-  return { gen: g, tables: t };
+  return { gen: gen_(), tables: t };
 }
 
 // ===== DASHBOARD =====

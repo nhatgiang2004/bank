@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.10.4'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.11.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.11.0', '08/12/2026', 'Lưu tức thì ở Phát sinh và Quà tặng: bấm Lưu là hiện ngay và in ngay, máy chủ ghi ở nền theo hàng đợi; máy chủ chỉ ghi nhật ký thay đổi nhỏ thay vì ghi lại cả bảng vào bộ nhớ đệm'],
   ['1.10.4', '08/12/2026', 'Nhập khách nhận quà xong tự mở phiếu A5 ngang và bật ngay hộp thoại in'],
   ['1.10.3', '08/12/2026', 'Sửa lỗi cập nhật bản ghi vừa nhập: mã bản ghi luôn bắt đầu bằng chữ để Google Sheet không tự đổi thành số; tìm bản ghi chắc chắn hơn; báo lỗi rõ ràng'],
   ['1.10.2', '08/12/2026', 'Xoá tức thì: bản ghi biến mất ngay khi bấm Đồng ý xoá, máy chủ xoá ở nền, lỗi thì báo và khôi phục'],
@@ -459,14 +460,37 @@ function api(fn, ...args) {
   if (AUTH_WAIT && !/^(login|publicInfo|ping|warm)$/.test(fn)) return AUTH_WAIT.then(() => api(fn, ...args));
   // Báo cáo/lọc: tính ngay trên máy từ bản sao dữ liệu (như AppSheet), không chờ máy chủ
   if (LOCAL_FNS[fn] && !LDB.off) return ldbReady().then(() => JSON.parse(JSON.stringify(LOCAL_FNS[fn](...args))), e => { if (LDB.off) return api_(fn, ...args); throw e; });
-  // Xoá: bỏ ngay trên máy và vẽ lại tức thì, máy chủ xoá ở nền; lỗi thì báo và tải lại dữ liệu đúng
-  const OPT_DEL = { deleteKM: 'TKBD_DATA_KM', deleteTKBD: 'DATAS_TKBD' };
-  if (OPT_DEL[fn] && !LDB.off && LDB.ok && LDB.T[OPT_DEL[fn]]) {
-    const T = LDB.T[OPT_DEL[fn]], i = T.findIndex(x => String(x.ID) === String(args[0])), old = i >= 0 ? T[i] : null;
-    if (i >= 0) T.splice(i, 1);
-    MEMO.clear(); BG_WRITES++;
-    api_(fn, ...args).then(() => { BG_WRITES--; }, e => { BG_WRITES--; if (old) T.push(old); fail(e); ldbSync(true).catch(() => {}).then(() => { if (ON_DATA) ON_DATA(); }); });
-    return Promise.resolve(true);
+  // Lưu / xoá / đánh dấu đã in ở Phát sinh và Quà tặng: sửa ngay bản sao trên máy, vẽ lại tức thì, máy chủ ghi ở nền theo hàng đợi.
+  // Lỗi thì báo, hoàn tác và tải lại dữ liệu đúng.
+  const opt = OPT_TBL[fn];
+  if (opt && !LDB.off && LDB.ok && LDB.T[opt] && (fn.indexOf('save') < 0 || verNum(INFO.version) >= verNum('1.11.0'))) {
+    const T = LDB.T[opt]; let send = args, undo, ret = true;
+    if (fn === 'deleteKM' || fn === 'deleteTKBD') {
+      const i = T.findIndex(x => String(x.ID) === String(args[0])), old = i >= 0 ? T[i] : null; if (i >= 0) T.splice(i, 1);
+      undo = () => { if (old) T.push(old); };
+    } else if (fn === 'markPrinted') {
+      const r = T.find(x => String(x.ID) === String(args[0])), was = r && r['File in']; if (r) r['File in'] = 'OK';
+      undo = () => { if (r) r['File in'] = was; };
+    } else {
+      const rec = args[0], isNew = !rec.ID, i = isNew ? -1 : T.findIndex(x => String(x.ID) === String(rec.ID)), old = i >= 0 ? T[i] : null;
+      const d = new Date(), stamp = today() + ' ' + d.toTimeString().slice(0, 8), who = S.user.MNV + ' - ' + S.user.Hoten;
+      let row;
+      if (fn === 'saveKM') {
+        if (!String(rec['Sổ sổ thẻ'] || '').trim()) return Promise.reject(new Error('Thiếu số sổ/thẻ'));
+        if (isNew) { const dup = T.find(x => String(x['Sổ sổ thẻ']) === String(rec['Sổ sổ thẻ']) && ymdL(x['Ngày gửi']) === ymdL(rec['Ngày gửi']));
+          if (dup) return Promise.reject(new Error('Sổ ' + rec['Sổ sổ thẻ'] + ' đã nhận quà ngày này (' + dup['Tên Khách hàng'] + ')')); }
+        row = { ...(old || {}), 'Tên Khách hàng': String(rec['Tên Khách hàng'] || '').trim().toUpperCase(), 'Sổ sổ thẻ': rec['Sổ sổ thẻ'], 'Số tiền gửi': numL(rec['Số tiền gửi']), 'Kỳ hạn': rec['Kỳ hạn'],
+          'Ngày gửi': rec['Ngày gửi'], 'Loại quà tặng': rec['Loại quà tặng'], 'Trạng thái': rec['Trạng thái'] || 'Đã nhận', 'Tên chương trình': rec['Tên chương trình'] };
+      } else row = { ...(old || {}), 'Ngày nhập': rec['Ngày nhập'], 'Dạng NX': rec['Dạng NX'], 'Tổng tiền': numL(rec['Tổng tiền']) };
+      if (isNew) Object.assign(row, { ID: newIdL(), 'Dấu thời gian': stamp, 'Tên đăng nhập': who, _row: 0 }); else row['Ngày cập nhật'] = stamp;
+      if (i >= 0) T[i] = row; else T.push(row);
+      send = [{ ...rec, ID: row.ID, ...(isNew ? { _new: 1 } : {}) }]; ret = row.ID;
+      undo = () => { const j = T.indexOf(row); if (j >= 0) { if (old) T[j] = old; else T.splice(j, 1); } };
+    }
+    MEMO.clear(); ldbSave(); BG_WRITES++;
+    BGQ = BGQ.then(() => api_(fn, ...send)).then(() => { BG_WRITES--; ldbSave(); }, e => { BG_WRITES--; undo(); ldbSave(); fail(new Error('Chưa lưu được lên máy chủ: ' + ((e && e.message) || e)));
+      if (ON_DATA && !document.querySelector('dialog[open]')) ON_DATA(); });
+    return Promise.resolve(ret);
   }
   if (WRITE_FNS.indexOf(fn) >= 0 && !LDB.off) { MEMO.clear(); return api_(fn, ...args).then(async v => { if (!SYNC_NEXT.got) { try { await ldbSync(true); } catch (e) {} } SYNC_NEXT.got = false; return v; }); }
   if (READ_FNS.indexOf(fn) >= 0) {
@@ -482,7 +506,9 @@ function api(fn, ...args) {
    Tải các bảng Phát sinh và Quà tặng về trình duyệt MỘT lần (lưu cả vào máy), sau đó mọi lọc, tìm kiếm, báo cáo, số liệu Trang chủ
    đều tính ngay trên máy. Ở nền cứ 1 phút hỏi máy chủ "có gì mới không" (rất nhẹ); có thay đổi thì tải lại và vẽ lại màn hình đang xem.
    Thao tác ghi nhận về luôn dữ liệu mới trong cùng lệnh gọi. */
-let BG_WRITES = 0;   // số thao tác đang ghi ở nền
+let BG_WRITES = 0, BGQ = Promise.resolve();   // số thao tác đang ghi ở nền và hàng đợi ghi (giữ đúng thứ tự: lưu xong mới đánh dấu in, xoá…)
+const OPT_TBL = { saveKM: 'TKBD_DATA_KM', deleteKM: 'TKBD_DATA_KM', markPrinted: 'TKBD_DATA_KM', saveTKBD: 'DATAS_TKBD', deleteTKBD: 'DATAS_TKBD' };
+const newIdL = () => 'abcdef'[Math.floor(Math.random() * 6)] + Array.from({ length: 7 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 window.addEventListener('beforeunload', e => { if (BG_WRITES > 0) { e.preventDefault(); e.returnValue = ''; } });
 const LOCAL_FNS = {}, WRITE_FNS = ['saveTKBD', 'deleteTKBD', 'saveKM', 'deleteKM', 'markPrinted'], SYNC_NEXT = { got: false };
 const LDB = { gen: '', t: 0, T: {}, ok: false, off: false }, LDB_FRESH = 60000;
@@ -756,7 +782,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.10.3';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.11.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
