@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.2'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.3'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.3', '08/12/2026', 'Ô tên khách hàng: tên không dấu hiện nhiều gợi ý tên có dấu để chọn (tên trùng trong dữ liệu xếp trước)'],
   ['1.12.2', '08/12/2026', 'Quà tặng: nút "Lấy tự động" đọc ngay file phiếu mở sổ PDF mới nhất trong thư mục tải về và điền vào phiếu (chọn thư mục 1 lần, Chrome/Edge)'],
   ['1.12.1', '08/12/2026', 'Chuẩn hoá họ tên khách hàng ở mọi form: bỏ khoảng trắng thừa, Unicode dựng sẵn, VIẾT HOA; tên không dấu (vd từ PDF) có gợi ý tên có dấu học từ dữ liệu khách đã nhập'],
   ['1.12.0', '08/12/2026', 'Quà tặng TKBĐ: nút "Nhập từ PDF" đọc phiếu xác nhận giao dịch mở sổ tiết kiệm (đọc ngay trên máy, không gửi file đi) và tự điền tên, số sổ, ngày gửi, số tiền, kỳ hạn; nút "Dán từ tab khác" tách thông tin từ nội dung chép ở tab khác'],
@@ -858,7 +859,7 @@ function viewErr(e) { const m = (e && e.message) || String(e); const el = $('#ma
    accentName: tên KHÔNG DẤU (vd từ phiếu PDF) → gợi ý có dấu, học từ tên khách đã có trong dữ liệu (ưu tiên trùng cả họ tên), thiếu thì dùng bảng âm tiết hay gặp. */
 const normName = v => String(v || '').normalize('NFC').replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase();
 const unaccent = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
-const NAME_SYL = 'NGUYỄN TRẦN LÊ PHẠM HOÀNG HUỲNH PHAN VŨ VÕ ĐẶNG BÙI ĐỖ HỒ NGÔ DƯƠNG LÝ TRỊNH ĐINH LƯƠNG ĐÀO MAI CAO TRƯƠNG LÂM HÀ QUÁCH TẠ TÔ ĐOÀN LƯU VƯƠNG THÁI KHỔNG DOÃN ÔNG TRIỆU NGHIÊM PHÙNG LẠI CHU THIỀU KIỀU LỤC VĂN THỊ HỮU ĐỨC MINH QUANG THANH THÀNH HỒNG HẰNG HƯƠNG HUỆ HIỀN HIỀN HIẾU HẢI HÀO HẠNH HÒA HÒA HUY HÙNG HƯNG HƯỜNG HỢP KHÁNH KIÊN KIM LAN LIÊN LINH LONG LỘC LỢI LUYẾN LÝ MẠNH MỸ NAM NGA NGÂN NGỌC NHÂN NHUNG OANH PHONG PHƯƠNG PHƯỢNG QUÝ QUỲNH SƠN TÂM TÂN THẢO THẮNG THÚY THỦY THƯ THƯƠNG TIẾN TOÀN TRANG TRÍ TRUNG TÚ TUẤN TÙNG TUYẾT UYÊN VÂN VIỆT VINH XUÂN YẾN ANH BÌNH CHÍNH CÔNG CƯỜNG DŨNG DUNG DUY ĐẠT ĐIỆP GIANG HẠ HIỆP HOA HOÀI HUẤN HUYỀN KHOA LẬP LUÂN NGHĨA NHẬT PHÚ PHÚC QUÂN QUỐC SANG SÁNG THẮM THÂN THIỆN THỊNH THU TÌNH TƯỜNG VIÊN VŨ XUYẾN ĐÔNG ĐỊNH ÁNH NHÀN SEN THẢNH'.split(' ');
+const NAME_SYL = 'NGUYỄN TRẦN LÊ PHẠM HOÀNG HUỲNH PHAN VŨ VÕ ĐẶNG BÙI ĐỖ HỒ NGÔ DƯƠNG LÝ TRỊNH ĐINH LƯƠNG ĐÀO MAI CAO TRƯƠNG LÂM HÀ QUÁCH TẠ TÔ ĐOÀN LƯU VƯƠNG THÁI KHỔNG DOÃN ÔNG TRIỆU NGHIÊM PHÙNG LẠI CHU THIỀU KIỀU LỤC VĂN THỊ HỮU ĐỨC MINH QUANG THANH THÀNH HỒNG HẰNG HƯƠNG HUỆ HIỀN HIỀN HIẾU HẢI HÀO HẠNH HÒA HÒA HUY HÙNG HƯNG HƯỜNG HỢP KHÁNH KIÊN KIM LAN LIÊN LINH LONG LỘC LỢI LUYẾN LÝ MẠNH MỸ NAM NGA NGÂN NGỌC NHÂN NHUNG OANH PHONG PHƯƠNG PHƯỢNG QUÝ QUỲNH SƠN TÂM TÂN THẢO THẮNG THÚY THỦY THƯ THƯƠNG TIẾN TOÀN TRANG TRÍ TRUNG TÚ TUẤN TÙNG TUYẾT UYÊN VÂN VIỆT VINH XUÂN YẾN ANH BÌNH CHÍNH CÔNG CƯỜNG DŨNG DUNG DUY ĐẠT ĐIỆP GIANG HẠ HIỆP HOA HOÀI HUẤN HUYỀN KHOA LẬP LUÂN NGHĨA NHẬT PHÚ PHÚC QUÂN QUỐC SANG SÁNG THẮM THÂN THIỆN THỊNH THU TÌNH TƯỜNG VIÊN VŨ XUYẾN ĐÔNG ĐỊNH ÁNH NHÀN SEN THẢNH HÓA HỌA THÁI TRÂM TUYỀN THỦY THÙY THUY THÚY LY LÝ LỆ LÊ LỄ HIỂN HIẾN HUYỆN HƯỚNG HƯƠNG HỒ HÔ HỔ TÚ TƯ TỨ TỪ TỬ TÚC TRÚC CÚC HỘI HỢI HÀ HÃ VI VY VỸ YÊN YẾN DIỄM DIỆU DIỆP NGÂN NGẦN BẢO BẠCH ĐẠI ĐÀI CHÂU CHÂN CHIẾN CHIÊN HÙNG HƯNG KHẢI KHẢ LỘC LỘ LUÂN LUẬN PHƯỚC PHƯỚC PHƯỚNG SỸ SĨ TƯỞNG TƯỢNG TRƯỜNG TRƯƠNG THƯỜNG THƯỢNG VỊNH VĨNH'.split(' ');
 let NAME_IDX = null;
 function nameIdx() {
   if (NAME_IDX && NAME_IDX.n === (LDB.gen || '')) return NAME_IDX;
@@ -866,20 +867,26 @@ function nameIdx() {
   NAME_SYL.forEach(w => add(syl, unaccent(w), w, 1));
   Object.values(LDB.T || {}).forEach(rows => rows.forEach(r => { const n = normName(r['Tên Khách hàng']); if (!n || n === unaccent(n)) return;
     add(full, unaccent(n), n, 1); n.split(' ').forEach(w => add(syl, unaccent(w), w, 3)); }));
-  const best = m => { const o = {}; for (const k in m) o[k] = Object.entries(m[k]).sort((a, b) => b[1] - a[1])[0][0]; return o; };
-  return NAME_IDX = { n: LDB.gen || '', full: best(full), syl: best(syl) };
+  const rank = m => { const o = {}; for (const k in m) { const e = Object.entries(m[k]).sort((a, b) => b[1] - a[1]), t = e.reduce((x, y) => x + y[1], 0); o[k] = e.map(([v, c]) => [v, c / t]); } return o; };
+  return NAME_IDX = { n: LDB.gen || '', full: rank(full), syl: rank(syl) };
 }
-function accentName(v) {
-  const n = normName(v); if (!n || n !== unaccent(n)) return '';   // đã có dấu → giữ nguyên
-  const ix = nameIdx(); if (ix.full[n]) return ix.full[n];
-  const g = n.split(' ').map(w => ix.syl[w] || w).join(' '); return g !== n ? g : '';
+/* Tên không dấu → danh sách tên có dấu xếp theo khả năng: trùng cả họ tên trong dữ liệu trước, rồi ghép âm tiết hay gặp nhất */
+function accentNames(v, k = 6) {
+  const n = normName(v); if (!n || n !== unaccent(n)) return [];
+  const ix = nameIdx(), out = (ix.full[n] || []).map(x => x[0]);
+  let beam = [['', 1]];
+  for (const w of n.split(' ')) { const opts = (ix.syl[w] || [[w, 1]]).slice(0, 4);
+    beam = beam.flatMap(([s, p]) => opts.map(([o, q]) => [(s ? s + ' ' : '') + o, p * q])).sort((a, b) => b[1] - a[1]).slice(0, 12); }
+  beam.forEach(([s]) => { if (s !== n && !out.includes(s)) out.push(s); });
+  return out.slice(0, k);
 }
+function accentName(v) { return accentNames(v, 1)[0] || ''; }
 function bindNameField(el) {   // gắn vào ô Tên khách hàng: tự chuẩn hoá khi rời ô, gợi ý tên có dấu
   if (!el || el.dataset.nm) return; el.dataset.nm = 1;
   const sg = document.createElement('div'); sg.className = 'msug'; el.insertAdjacentElement('afterend', sg);
-  const show = () => { const a = accentName(el.value); sg.innerHTML = a ? `<button type="button" title="Bấm để dùng tên có dấu">Có dấu: ${esc(a)}</button>` : ''; };
+  const show = () => { const L = accentNames(el.value); sg.innerHTML = L.length ? '<small style="align-self:center;color:var(--mut)">Chọn tên có dấu:</small>' + L.map(a => `<button type="button" data-n="${esc(a)}">${esc(a)}</button>`).join('') : ''; };
   sg.onmousedown = e => e.preventDefault();   // giữ con trỏ ở ô tên để nút gợi ý không bị vẽ lại trước khi bấm
-  sg.onclick = e => { if (!e.target.closest('button')) return; el.value = accentName(el.value) || el.value; show(); };
+  sg.onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return; el.value = b.dataset.n; show(); };
   el.addEventListener('blur', () => { el.value = normName(el.value); show(); }); el.addEventListener('input', show);
   if (el.value) { el.value = normName(el.value); show(); }
 }
