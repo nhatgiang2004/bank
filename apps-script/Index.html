@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.1', '08/12/2026', 'Thêm vai trò Kiểm soát (kiemsoat) trong Danh sách nhân viên: dùng chức năng theo quyền được tick, xem được số liệu của tất cả nhân viên, chỉ sửa/xoá bản ghi của mình'],
   ['1.13.0', '08/12/2026', 'Phân quyền xem dữ liệu: Admin xem số liệu của tất cả nhân viên; tài khoản khác chỉ thấy số liệu do chính mình nhập (Phát sinh, Quà tặng, Báo cáo, Trang chủ, Vay cầm cố, Vay hưu trí, ảnh hồ sơ) – lọc ngay trên máy chủ'],
   ['1.12.8', '08/12/2026', 'Lấy tự động: hướng dẫn chọn thư mục cha của Downloads (Chrome chặn chọn thẳng Downloads), tự tìm phiếu cả trong thư mục con; thêm kéo thả file PDF vào màn Quà tặng'],
   ['1.12.7', '08/12/2026', 'Quà tặng, Phát sinh TKBĐ, Vay cầm cố, Vay hưu trí: cuộn danh sách giữ nguyên dòng tiêu đề; nút Xoá (biểu tượng thùng rác) ngay trên dòng cạnh Sửa'],
@@ -634,7 +635,7 @@ function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.classNa
 const fail = e => { const m = (e && e.message) || String(e); toast(m, 1); if (/hết hạn/.test(m)) logout(); };
 const can = (mod, act) => S.user && (S.user[act || 'xem'] || []).includes(mod);
 /* Nhân viên chỉ sửa/xoá bản ghi do mình nhập; Admin sửa tất cả */
-const mine = v => S.user.admin || String(v || '').startsWith(S.user.MNV) || String(v || '') === S.user.Hoten;
+const mine = v => S.user.admin || S.user.editAll || String(v || '').startsWith(S.user.MNV) || String(v || '') === S.user.Hoten;
 
 /* ================= BIỂU TƯỢNG ================= */
 const IC = {
@@ -801,7 +802,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.13.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.13.1';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -1430,11 +1431,12 @@ const hasP = (list, m) => list.some(p => m === p || m.indexOf(p) === 0);
 const matrix = (sets, ro) => `<table class="mx"><thead><tr><th>Chức năng</th>${ACTS.map(a => `<th>${a[2]}</th>`).join('')}</tr></thead><tbody>${STAFF_MODS.map(m => `<tr><td>${esc(VIEWS.find(v => v.mod === m).name)}</td>${ACTS.map(([a]) => {
   const off = a !== 'xem' && VIEW_ONLY.includes(m); return `<td><input type="checkbox" data-m="${esc(m)}" data-a="${a}" aria-label="${a} ${esc(m)}"${!off && hasP(sets[a] || [], m) ? ' checked' : ''}${off || ro ? ' disabled' : ''}></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
 const ROLE_TEXT = `<div class="role"><b>Admin</b> dùng được mọi chức năng; quản lý nhân viên, mật khẩu và phân quyền; sửa, xoá mọi bản ghi.
-  <b>Nhân viên</b> chỉ dùng các chức năng được tick bên dưới; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên; tự đổi được mật khẩu.</div>`;
+  <b>Kiểm soát</b> (kiemsoat) dùng các chức năng được tick bên dưới, <b>xem được số liệu của tất cả nhân viên</b>; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên.
+  <b>Nhân viên</b> chỉ dùng các chức năng được tick bên dưới, chỉ xem số liệu do mình nhập; chỉ sửa, xoá bản ghi do chính mình nhập; không vào được Danh sách nhân viên; tự đổi được mật khẩu.</div>`;
 R['nhan-vien'] = tableView('DSNV', { key:'MNV', wide:1, cols:['MNV','Hoten','Chucvu','Phong','SDT','QuyenAppsheet','Trangthai'], labels:{ Hoten:'Họ tên', Chucvu:'Chức vụ', Phong:'Phòng', SDT:'Điện thoại', QuyenAppsheet:'Vai trò', Trangthai:'Trạng thái' },
-  fmt:{ QuyenAppsheet: s => `<span class="tag ${s === 'Admin' ? 't-thu' : 't-x'}">${s === 'Admin' ? 'Admin' : 'Nhân viên'}</span>` },
+  fmt:{ QuyenAppsheet: s => `<span class="tag ${s === 'Admin' ? 't-thu' : /^kiemsoat$/i.test(String(s).trim()) ? 't-chi' : 't-x'}">${s === 'Admin' ? 'Admin' : /^kiemsoat$/i.test(String(s).trim()) ? 'Kiểm soát' : 'Nhân viên'}</span>` },
   fields:[{k:'MNV',label:'Mã NV',req:1},{k:'Hoten',label:'Họ tên',req:1},{k:'Ngaysinh',label:'Ngày sinh',type:'date'},{k:'Gioitinh',label:'Giới tính',opts:['Nam','Nữ']},{k:'SDT',label:'Điện thoại'},{k:'Email'},
-    {k:'Phong',label:'Phòng'},{k:'Chucvu',label:'Chức vụ'},{k:'QuyenAppsheet',label:'Vai trò',opts:['Admin','User'],def:'User'},{k:'MK',label:'Mật khẩu (để trống nếu không đổi)'},{k:'Trangthai',label:'Trạng thái',opts:['1. Đang làm','2. Nghỉ việc'],def:'1. Đang làm'},{k:'Ghichu',label:'Ghi chú'}],
+    {k:'Phong',label:'Phòng'},{k:'Chucvu',label:'Chức vụ'},{k:'QuyenAppsheet',label:'Vai trò',opts:['Admin','kiemsoat','User'],def:'User'},{k:'MK',label:'Mật khẩu (để trống nếu không đổi)'},{k:'Trangthai',label:'Trạng thái',opts:['1. Đang làm','2. Nghỉ việc'],def:'1. Đang làm'},{k:'Ghichu',label:'Ghi chú'}],
   note: 'Vai trò User là Nhân viên. Bấm Sửa để tick quyền từng chức năng.',
   extra: r => `<div class="grp">Phân quyền</div>${ROLE_TEXT}<div class="btns" style="justify-content:flex-start"><button type="button" class="ghost sm" data-tpl="std">Áp dụng mẫu nhân viên</button><button type="button" class="ghost sm" data-tpl="all">Chọn tất cả</button><button type="button" class="ghost sm" data-tpl="none">Bỏ chọn hết</button></div>
     <div id="mxw" style="overflow-x:auto">${matrix(r.MNV ? Object.fromEntries(ACTS.map(([a, col]) => [a, splitP(r[col])])) : TEMPLATE)}</div>`,

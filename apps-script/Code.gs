@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.13.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.13.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -320,7 +320,10 @@ function deleteRowByKey_(name, keyCol, key) {
  *  - User (Nhân viên): chỉ dùng các mục được tick trong 4 cột Quyenxem/Quyenthem/Quyensua/Quyenxoa;
  *    chỉ sửa/xoá được bản ghi do chính mình nhập; không vào được Danh sách nhân viên;
  *    tự đổi được mật khẩu của mình.
+ *  - kiemsoat (Kiểm soát): quyền chức năng theo 4 cột như Nhân viên, nhưng XEM được số liệu của tất cả nhân viên;
+ *    sửa/xoá vẫn chỉ bản ghi do chính mình nhập (KIEMSOAT_SUA_TAT_CA = true thì sửa/xoá được tất cả); không vào Danh sách nhân viên.
  */
+const KIEMSOAT_SUA_TAT_CA = false;
 const ADMIN_ONLY = ['DANH SÁCH NHÂN VIÊN'];
 function splitPerm_(s) { return String(s || '').split(',').map(x => x.trim()).filter(Boolean); }
 function expandPerm_(list) {
@@ -330,10 +333,11 @@ function expandPerm_(list) {
   return Array.from(out).filter(m => ADMIN_ONLY.indexOf(m) < 0);
 }
 function profile_(nv) {
-  const isAdmin = String(nv.QuyenAppsheet) === 'Admin';
+  const isAdmin = String(nv.QuyenAppsheet) === 'Admin', ks = String(nv.QuyenAppsheet).trim().toLowerCase() === 'kiemsoat';
   return {
     MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, admin: isAdmin,
-    role: isAdmin ? 'Admin' : 'Nhân viên',
+    viewAll: isAdmin || ks, editAll: isAdmin || (ks && KIEMSOAT_SUA_TAT_CA),
+    role: isAdmin ? 'Admin' : ks ? 'Kiểm soát' : 'Nhân viên',
     xem: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxem)),
     them: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenthem)),
     sua: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyensua)),
@@ -399,14 +403,14 @@ function logout() { return true; }
 
 /** Nhân viên chỉ sửa/xoá bản ghi do mình nhập. Admin thì được tất cả. */
 function own_(p, row, field) {
-  if (p.admin || !row) return;
+  if (p.admin || p.editAll || !row) return;
   const v = String(row[field] || '');
   if (v.indexOf(p.MNV) !== 0 && v !== p.Hoten) throw new Error('Nhân viên chỉ được sửa/xoá bản ghi do chính mình nhập');
 }
 /** Phân quyền xem: Admin xem tất cả; tài khoản khác chỉ xem bản ghi do chính mình nhập. */
-function isMine_(p, v) { if (p.admin) return true; v = String(v || ''); return (!!p.MNV && v.indexOf(p.MNV) === 0) || (!!p.Hoten && v === p.Hoten); }
+function isMine_(p, v) { if (p.admin || p.viewAll) return true; v = String(v || ''); return (!!p.MNV && v.indexOf(p.MNV) === 0) || (!!p.Hoten && v === p.Hoten); }
 const OWNER_COL_ = { DATAS_TKBD: 'Tên đăng nhập', TKBD_DATA_KM: 'Tên đăng nhập' };
-function ugen_(p, g) { return p.admin ? g : g + '|' + p.MNV; }   // thế hệ dữ liệu riêng từng nhân viên (dữ liệu đã lọc khác nhau)
+function ugen_(p, g) { return p.admin || p.viewAll ? g : g + '|' + p.MNV; }   // thế hệ dữ liệu riêng từng nhân viên (dữ liệu đã lọc khác nhau)
 function findRow_(name, id) { return readTable_(name, 'ID').rows.find(r => sameKey_(r.ID, id)); }
 
 function changePassword(token, oldPass, newPass) {
@@ -623,7 +627,7 @@ function reportGifts(token, from, to) {
 // Bảng được nén theo cột (cột lặp nhiều giá trị thì gửi danh mục + chỉ số), bỏ các cột tự tính lại được, để gói dữ liệu nhỏ.
 const SYNC_DROP_ = ['Thành chữ', 'Key', 'Ngày cập nhật'];
 function pack_(name, p) {
-  const who = p && !p.admin ? '_' + p.MNV : '', key = 's' + sgen_(name) + '_' + name + who, hit = bigGet_(key);
+  const who = p && !p.admin && !p.viewAll ? '_' + p.MNV : '', key = 's' + sgen_(name) + '_' + name + who, hit = bigGet_(key);
   if (hit) return hit;
   let m = values_(name); const h = m[0].map(x => String(x).trim()), cols = [], hs = [], key2 = 's' + sgen_(name) + '_' + name + who;   // đọc sheet có thể đổi thế hệ
   if (who) { const oc = h.indexOf(OWNER_COL_[name]); m = [m[0]].concat(m.slice(1).filter(r => isMine_(p, oc >= 0 ? r[oc] : ''))); }   // nhân viên: chỉ dòng của mình
