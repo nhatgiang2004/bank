@@ -129,7 +129,7 @@ dialog form{padding:24px;display:grid;gap:14px}
 dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px;align-items:start}
 .fields label{display:grid;gap:5px;font-size:13px;font-weight:500;color:var(--ink2)}.fields .full{grid-column:1/-1}
-.hint{font-size:13px;color:var(--mute)}.paper.pv>div:first-child{display:flex!important;flex-direction:column;align-items:center!important;gap:6px;text-align:center}.paper.pv>div:first-child>div{text-align:center!important}.paper.pv>div:first-child>div:last-child{display:none}.paper.pv .logo-img{margin:0 auto}.a5l.a5p .paper{aspect-ratio:148/210;max-width:520px}.a5l.a5p .paper>div:first-child{display:flex!important;flex-direction:column;align-items:center!important}.a5l.a5p .paper>div:first-child>div{text-align:center!important}.a5l.a5p .logo-img{margin:0 auto}.a5l.a5p .paper>div:first-child>div:last-child{display:none}.dupw{color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px;font-weight:500}.dupw:empty{display:none}.msug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.msug:empty{display:none}.msug button{padding:5px 10px;font-size:13px;border-radius:999px;background:var(--tint,#eef3fb);color:var(--brand);border:1px solid var(--line2);font-weight:600;min-height:0}.words{font-size:13px;color:var(--brand2);font-style:italic}
+.hint{font-size:13px;color:var(--mute)}.paper.pv>div:first-child{display:flex!important;flex-direction:column;align-items:center!important;gap:6px;text-align:center}.paper.pv>div:first-child>div{text-align:center!important}.paper.pv>div:first-child>div:last-child{display:none}.paper.pv .logo-img{margin:0 auto}.a5l.a5p .paper{aspect-ratio:148/210;max-width:520px}.a5l.a5p .paper>div:first-child{display:flex!important;flex-direction:column;align-items:center!important}.a5l.a5p .paper>div:first-child>div{text-align:center!important}.a5l.a5p .logo-img{margin:0 auto}.a5l.a5p .paper>div:first-child>div:last-child{display:none}#main.drop{outline:3px dashed var(--acc,#f6a800);outline-offset:-8px;border-radius:12px}.dupw{color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:13px;font-weight:500}.dupw:empty{display:none}.msug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.msug:empty{display:none}.msug button{padding:5px 10px;font-size:13px;border-radius:999px;background:var(--tint,#eef3fb);color:var(--brand);border:1px solid var(--line2);font-weight:600;min-height:0}.words{font-size:13px;color:var(--brand2);font-style:italic}
 .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
 .upd{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;padding:12px max(2.6vw,16px);background:var(--hl);border-bottom:1px solid var(--tint2);font-size:13.5px}
 .upd ul{margin:4px 0 0;padding-left:18px;color:var(--ink2)}
@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.7'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.8'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.8', '08/12/2026', 'Lấy tự động: hướng dẫn chọn thư mục cha của Downloads (Chrome chặn chọn thẳng Downloads), tự tìm phiếu cả trong thư mục con; thêm kéo thả file PDF vào màn Quà tặng'],
   ['1.12.7', '08/12/2026', 'Quà tặng, Phát sinh TKBĐ, Vay cầm cố, Vay hưu trí: cuộn danh sách giữ nguyên dòng tiêu đề; nút Xoá (biểu tượng thùng rác) ngay trên dòng cạnh Sửa'],
   ['1.12.6', '08/12/2026', 'Quà tặng TKBĐ: nút Xoá nằm ngay trên dòng cạnh In phiếu/Sửa, vẫn hỏi xác nhận trước khi xoá'],
   ['1.12.5', '08/12/2026', 'Thêm khổ in "Giấy A5 nằm dọc" (148×210 mm) cho phiếu nhận quà: logo xếp trên quốc hiệu, chữ tự co giãn lấp đầy trang'],
@@ -1020,6 +1021,12 @@ R['qua-tang'] = v => {
   ['#f1','#f2','#f3','#f4'].forEach((s, i) => $(s).onchange = e => { st[['from','to','gift','status'][i]] = e.target.value; st.page = 1; load(); });
   if ($('#add')) $('#add').onclick = () => edit();
   if ($('#addauto')) $('#addauto').onclick = async e => { try { const { r, info } = await autoMoSo(e.shiftKey); edit(r); toast('Đã điền từ ' + info + '. Kiểm tra lại rồi bấm Lưu'); } catch (er) { if (er && er.name !== 'AbortError') toast(er.message || String(er)); } };
+  if ($('#addpdf')) {   // kéo thả file PDF phiếu mở sổ (vd từ thanh tải xuống của Chrome) vào màn này
+    const m = $('#main'); m.ondragover = e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); m.classList.add('drop'); } };
+    m.ondragleave = e => { if (e.target === m) m.classList.remove('drop'); };
+    m.ondrop = async e => { m.classList.remove('drop'); const f = [...e.dataTransfer.files].find(x => /\.pdf$/i.test(x.name) || x.type === 'application/pdf'); if (!f) return; e.preventDefault();
+      try { edit(await moSoFromFile(f)); toast('Đã điền từ ' + f.name + '. Kiểm tra lại rồi bấm Lưu'); } catch (er) { toast(er.message || String(er)); } };
+  }
   if ($('#addpaste')) $('#addpaste').onclick = () => pasteMoSo(r => { edit(r); toast('Đã điền từ nội dung dán, kiểm tra lại rồi bấm Lưu'); });
   if ($('#addpdf')) $('#addpdf').onclick = async () => { const r = await pickMoSoPdf(); if (r) { edit(r); toast('Đã điền từ phiếu mở sổ, kiểm tra lại rồi bấm Lưu'); } };
   load();
@@ -1151,28 +1158,43 @@ function pasteMoSo(onOk) {
 const fsDb_ = () => new Promise((res, rej) => { const r = indexedDB.open('lpb_fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const fsGet_ = async k => { const db = await fsDb_(); return new Promise(res => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); };
 const fsPut_ = async (k, v) => { const db = await fsDb_(); return new Promise(res => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = res; }); };
+function askDir_() { return new Promise(res => {   // hộp hướng dẫn + nút chọn thư mục (nút bấm cho Chrome quyền mở hộp chọn)
+  let c = document.getElementById('cfm'); if (!c) { c = document.createElement('dialog'); c.id = 'cfm'; document.body.appendChild(c); }
+  c.style.width = 'min(480px,94vw)';
+  c.innerHTML = `<form method="dialog" style="padding:20px;display:grid;gap:10px"><h3 style="margin:0">Chọn thư mục chứa phiếu PDF tải về</h3>
+    <p class="hint" style="margin:0">Chrome <b>không cho chọn thẳng thư mục Downloads</b> (báo "chứa tệp hệ thống"). Hãy chọn <b>thư mục bên ngoài nó</b>, ví dụ Downloads nằm ở <b>D:\\Documents\\Downloads</b> thì chọn <b>D:\\Documents</b>. Nếu Chrome vẫn chặn thì chọn ổ <b>D:\\</b>. App sẽ tự tìm phiếu mới nhất trong cả các thư mục con, file vẫn để nguyên trong Downloads. Chỉ cần chọn 1 lần.</p>
+    <p class="hint" style="margin:0">Cách khác không cần chọn thư mục: <b>kéo file PDF</b> từ thanh tải xuống của Chrome <b>thả vào màn Quà tặng</b>.</p>
+    <div class="btns"><button type="button" class="ghost" id="cfN">Huỷ</button><button type="button" id="cfY">Chọn thư mục</button></div></form>`;
+  const done = v => { c.close(); res(v); };
+  c.querySelector('#cfY').onclick = () => done(true); c.querySelector('#cfN').onclick = () => done(false); c.oncancel = e => { e.preventDefault(); done(false); };
+  c.showModal(); }); }
+async function moSoFromFile(f) {
+  const r = parseMoSo(await pdfLines(await f.arrayBuffer()));
+  if (!r['Tên Khách hàng'] && !r['Sổ sổ thẻ']) throw new Error('File "' + f.name + '" không phải phiếu xác nhận giao dịch mở sổ tiết kiệm.');
+  return r;
+}
 async function autoMoSo(pickNew) {
-  if (!window.showDirectoryPicker) throw new Error('Trình duyệt này chưa hỗ trợ "Lấy tự động". Hãy mở app bằng Chrome hoặc Edge trên máy tính (link github.io), hoặc dùng nút "Nhập từ PDF".');
+  if (!window.showDirectoryPicker) throw new Error('Trình duyệt này chưa hỗ trợ "Lấy tự động". Hãy mở app bằng Chrome hoặc Edge trên máy tính (link github.io), hoặc kéo thả file PDF vào màn Quà tặng.');
   let dir = pickNew ? null : await fsGet_('dir');
   if (dir && (await dir.queryPermission({ mode: 'read' })) !== 'granted' && (await dir.requestPermission({ mode: 'read' })) !== 'granted') dir = null;
-  if (!dir) { toast('Chọn thư mục chứa file phiếu PDF tải về (thường là Downloads / Tải xuống). Chỉ cần chọn 1 lần.');
-    dir = await window.showDirectoryPicker({ id: 'lpb-mo-so', mode: 'read', startIn: 'downloads' }); await fsPut_('dir', dir); }
-  let best = null;
-  for await (const [name, h] of dir.entries()) { if (h.kind !== 'file' || !/\.pdf$/i.test(name)) continue;
+  if (!dir) { if (!(await askDir_())) { const e = new Error('huỷ'); e.name = 'AbortError'; throw e; }
+    dir = await window.showDirectoryPicker({ id: 'lpb-mo-so', mode: 'read', startIn: 'documents' }); await fsPut_('dir', dir); }
+  let best = null; const t0 = Date.now();
+  const scan = async (d, depth) => { for await (const [name, h] of d.entries()) { if (Date.now() - t0 > 8000) return;
+    if (h.kind === 'directory') { if (depth < 2 && !/^[.$]|^(node_modules|AppData|Windows)$/i.test(name)) try { await scan(h, depth + 1); } catch (e) {} continue; }
+    if (!/\.pdf$/i.test(name)) continue;
     const f = await h.getFile(), pri = /phieu|giao_dich|mo_so/i.test(name) ? 1 : 0;
-    if (!best || pri > best.pri || (pri === best.pri && f.lastModified > best.f.lastModified)) best = { f, pri }; }
-  if (!best) throw new Error('Không thấy file PDF nào trong thư mục "' + dir.name + '". Hãy tải phiếu về máy (nút tải xuống trên tab PDF) rồi bấm lại.');
-  const r = parseMoSo(await pdfLines(await best.f.arrayBuffer()));
-  if (!r['Tên Khách hàng'] && !r['Sổ sổ thẻ']) throw new Error('File mới nhất "' + best.f.name + '" không phải phiếu mở sổ tiết kiệm.');
+    if (!best || pri > best.pri || (pri === best.pri && f.lastModified > best.f.lastModified)) best = { f, pri }; } };
+  await scan(dir, 0);
+  if (!best) throw new Error('Không thấy file PDF nào trong thư mục "' + dir.name + '" và các thư mục con. Hãy tải phiếu về máy rồi bấm lại (giữ Shift khi bấm để chọn thư mục khác).');
+  const r = await moSoFromFile(best.f);
   const mins = Math.round((Date.now() - best.f.lastModified) / 60000);
   return { r, info: `${best.f.name} (tải về ${mins < 1 ? 'vừa xong' : mins < 60 ? mins + ' phút trước' : Math.round(mins / 60) + ' giờ trước'})` };
 }
 async function pickMoSoPdf() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.style.display = 'none'; document.body.appendChild(inp);
   return new Promise(res => { inp.onchange = async () => { const f = inp.files[0]; inp.remove(); if (!f) return res(null);
-    try { const r = parseMoSo(await pdfLines(await f.arrayBuffer()));
-      if (!r['Tên Khách hàng'] && !r['Sổ sổ thẻ']) throw new Error('Không tìm thấy thông tin khách hàng trong file. Hãy chọn đúng file PDF "Phiếu xác nhận giao dịch mở sổ tiết kiệm".');
-      res(r); } catch (e) { toast(e.message || String(e)); res(null); } }; inp.click(); });
+    try { res(await moSoFromFile(f)); } catch (e) { toast(e.message || String(e)); res(null); } }; inp.click(); });
 }
 
 /* ---- Mẫu phiếu nhận quà (Hệ thống) ---- */
