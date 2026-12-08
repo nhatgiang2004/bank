@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.11.4'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.11.5'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.11.5', '08/12/2026', 'Thêm khổ in "A5 ngang trên giấy A4 dọc": khi máy in nạp giấy A4, phiếu A5 ngang in đúng kích thước ở nửa trên tờ A4 dọc, có đường cắt'],
   ['1.11.4', '08/12/2026', 'Phiếu in: lề hai bên còn 3 mm (A5) / 5 mm (A4); tự chỉnh cỡ chữ để bớt dòng bị rớt; logo trên phiếu to hơn (cao gấp 5 lần cỡ chữ)'],
   ['1.11.3', '08/12/2026', 'Phiếu in: lề trái/phải hẹp lại, nội dung giãn rộng sang hai bên nên ít dòng hơn'],
   ['1.11.2', '08/12/2026', 'Phiếu nhận quà khi in tự phóng cỡ chữ cho lấp đầy khổ giấy (A5 ngang hoặc A4 dọc), không còn bị thu nhỏ giữa tờ'],
@@ -1026,14 +1027,16 @@ R['mau-phieu'] = v => {
 function printPreview(title, html, onPrinted, page, auto) {
   const d = $('#dlg'); d.style.width = 'min(900px,96vw)';
   const KEY = 'lpb_paper_' + title;   // nhớ khổ giấy đã chọn lần trước trên máy này
-  let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5l' : 'a4p');
+  let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5l' : 'a4p'); if (page !== 'a5l' && paper === 'a5a4') paper = 'a4p';
   let pg = document.getElementById('pgsz'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgsz'; document.head.appendChild(pg); }
   const apply = () => {
-    pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:6mm 3mm}@media print{#printArea .paper{padding:0;line-height:1.6}#printArea .paper h4{margin:.5em 0}}' : '@page{size:A4 portrait;margin:12mm 5mm}@media print{#printArea .paper{padding:0}}';
-    $('#pvw').innerHTML = paper === 'a5l' ? `<div class="a5l">${html}</div>` : html;
+    pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:6mm 3mm}@media print{#printArea .paper{padding:0;line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
+      : paper === 'a5a4' ? '@page{size:A4 portrait;margin:0}@media print{#printArea .paper{line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
+      : '@page{size:A4 portrait;margin:12mm 5mm}@media print{#printArea .paper{padding:0}}';
+    $('#pvw').innerHTML = paper !== 'a4p' ? `<div class="a5l">${html}</div>` : html;
   };
   d.innerHTML = `<form method="dialog" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${esc(title)}</h3>
-    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5l">A5 in ngang</option><option value="a4p">A4 in dọc</option></select></label></div>
+    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5l">A5 in ngang (giấy A5)</option><option value="a5a4">A5 ngang trên giấy A4 dọc (nửa trên tờ)</option><option value="a4p">A4 in dọc</option></select></label></div>
     <div id="pvw" style="max-height:65vh;overflow:auto;margin-top:10px"></div>
     <div class="btns"><button type="button" class="ghost" id="pc">Đóng</button><button type="button" id="pp">In</button></div></form>`;
   $('#psz').value = paper; apply();
@@ -1047,9 +1050,9 @@ function printPreview(title, html, onPrinted, page, auto) {
   if (auto) setTimeout(() => { if ($('#pp') && d.open) $('#pp').click(); }, 350);   // nhập xong: tự bật hộp thoại in
 }
 
-/* Phiếu in: phóng cỡ chữ cho nội dung lấp đầy vùng in của khổ giấy (A5 ngang 204×134 mm, A4 dọc 200×270 mm) mà vẫn vừa 1 trang */
+/* Phiếu in: phóng cỡ chữ cho nội dung lấp đầy vùng in của khổ giấy (A5 ngang 204×134 mm, A4 dọc 200×270 mm) mà vẫn vừa 1 trang; 'a5a4' = phiếu A5 ngang đặt ở nửa trên tờ A4 dọc */
 function fitPaper(el, paper) {
-  if (!el) return; const mm = 96 / 25.4, [w, h, max] = paper === 'a5l' ? [204, 134, 30] : [200, 270, 24];
+  if (!el) return; const mm = 96 / 25.4, [w, h, max] = paper === 'a5l' ? [204, 134, 30] : paper === 'a5a4' ? [200, 134, 30] : [200, 270, 24];
   Object.assign(el.style, { width: w + 'mm', padding: '0', boxSizing: 'border-box', border: '0' });
   const set = f => el.style.setProperty('font-size', f + 'px', 'important'), fits = () => el.scrollHeight <= h * mm;
   let lo = 10, hi = max; while (hi - lo > .25) { const mid = (lo + hi) / 2; set(mid); if (fits()) lo = mid; else hi = mid; }
@@ -1061,6 +1064,8 @@ function fitPaper(el, paper) {
   const lh0 = parseFloat(getComputedStyle(el).lineHeight) / best; let lh = lh0;
   while (lh < 2.1) { el.style.setProperty('line-height', (lh + .05).toFixed(2), 'important'); if (!fits()) break; lh += .05; }
   el.style.setProperty('line-height', lh.toFixed(2), 'important'); el.style.width = '';
+  /* A5 ngang trên giấy A4 dọc: phiếu đúng khổ 210×148 mm ở nửa trên tờ, có đường cắt nét đứt */
+  if (paper === 'a5a4') Object.assign(el.style, { width: '210mm', height: '148mm', padding: '7mm 5mm', overflow: 'hidden', borderBottom: '0.3mm dashed #888' });
 }
 
 /* ---- Báo cáo quà tặng ---- */
