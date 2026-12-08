@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.11.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.11.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.11.1', '08/12/2026', 'Hộp xem trước khi in có chọn khổ giấy: A5 in ngang (mặc định phiếu quà) hoặc A4 in dọc; máy nhớ lựa chọn lần trước'],
   ['1.11.0', '08/12/2026', 'Lưu tức thì ở Phát sinh và Quà tặng: bấm Lưu là hiện ngay và in ngay, máy chủ ghi ở nền theo hàng đợi; máy chủ chỉ ghi nhật ký thay đổi nhỏ thay vì ghi lại cả bảng vào bộ nhớ đệm'],
   ['1.10.4', '08/12/2026', 'Nhập khách nhận quà xong tự mở phiếu A5 ngang và bật ngay hộp thoại in'],
   ['1.10.3', '08/12/2026', 'Sửa lỗi cập nhật bản ghi vừa nhập: mã bản ghi luôn bắt đầu bằng chữ để Google Sheet không tự đổi thành số; tìm bản ghi chắc chắn hơn; báo lỗi rõ ràng'],
@@ -1018,13 +1019,22 @@ R['mau-phieu'] = v => {
   $('#tsave').onclick = async () => { const tpl = read(); $('#tsave').disabled = true;
     try { await api('saveReceiptTemplate', tpl); S.ref.phieu = tpl; store.set(refKey(), S.ref); toast('Đã lưu mẫu phiếu'); } catch (e) { fail(e); } $('#tsave').disabled = false; };
 };
-/* page: '' (A4 dọc mặc định) hoặc 'a5l' (A5 nằm ngang, dùng cho phiếu nhận quà) */
+/* page: khổ mặc định '' (A4 dọc) hoặc 'a5l' (A5 ngang, phiếu nhận quà); người dùng đổi được trong hộp xem trước, máy nhớ lựa chọn */
 function printPreview(title, html, onPrinted, page, auto) {
   const d = $('#dlg'); d.style.width = 'min(900px,96vw)';
+  const KEY = 'lpb_paper_' + title;   // nhớ khổ giấy đã chọn lần trước trên máy này
+  let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5l' : 'a4p');
   let pg = document.getElementById('pgsz'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgsz'; document.head.appendChild(pg); }
-  pg.textContent = page === 'a5l' ? '@page{size:A5 landscape;margin:7mm 10mm}@media print{#printArea .paper{padding:0;font-size:15px!important;line-height:1.6}#printArea .paper h4{margin:8px 0}}' : '@page{size:A4 portrait;margin:12mm}';
-  d.innerHTML = `<form method="dialog" style="padding:16px"><h3>${esc(title)}${page === 'a5l' ? ' <span class="tag t-x">Khổ A5 ngang</span>' : ''}</h3><div style="max-height:65vh;overflow:auto">${page === 'a5l' ? `<div class="a5l">${html}</div>` : html}</div>
+  const apply = () => {
+    pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:7mm 10mm}@media print{#printArea .paper{padding:0;font-size:15px!important;line-height:1.6}#printArea .paper h4{margin:8px 0}}' : '@page{size:A4 portrait;margin:12mm}';
+    $('#pvw').innerHTML = paper === 'a5l' ? `<div class="a5l">${html}</div>` : html;
+  };
+  d.innerHTML = `<form method="dialog" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${esc(title)}</h3>
+    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5l">A5 in ngang</option><option value="a4p">A4 in dọc</option></select></label></div>
+    <div id="pvw" style="max-height:65vh;overflow:auto;margin-top:10px"></div>
     <div class="btns"><button type="button" class="ghost" id="pc">Đóng</button><button type="button" id="pp">In</button></div></form>`;
+  $('#psz').value = paper; apply();
+  $('#psz').onchange = () => { paper = $('#psz').value; localStorage.setItem(KEY, paper); apply(); };
   d.showModal(); $('#pc').onclick = () => d.close();
   $('#pp').onclick = async () => { $('#printArea').innerHTML = html; $('#printArea').style.display = 'block';
     try { window.print(); } catch (e) {} $('#printArea').style.display = 'none';
