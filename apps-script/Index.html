@@ -294,8 +294,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.12.1'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.12.2'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.12.2', '08/12/2026', 'Quà tặng: nút "Lấy tự động" đọc ngay file phiếu mở sổ PDF mới nhất trong thư mục tải về và điền vào phiếu (chọn thư mục 1 lần, Chrome/Edge)'],
   ['1.12.1', '08/12/2026', 'Chuẩn hoá họ tên khách hàng ở mọi form: bỏ khoảng trắng thừa, Unicode dựng sẵn, VIẾT HOA; tên không dấu (vd từ PDF) có gợi ý tên có dấu học từ dữ liệu khách đã nhập'],
   ['1.12.0', '08/12/2026', 'Quà tặng TKBĐ: nút "Nhập từ PDF" đọc phiếu xác nhận giao dịch mở sổ tiết kiệm (đọc ngay trên máy, không gửi file đi) và tự điền tên, số sổ, ngày gửi, số tiền, kỳ hạn; nút "Dán từ tab khác" tách thông tin từ nội dung chép ở tab khác'],
   ['1.11.8', '08/12/2026', 'Phiếu A5 trên tờ A4: lề trái rộng hơn (12 mm), chữ to thêm 1 cỡ'],
@@ -972,7 +973,7 @@ R['qua-tang'] = v => {
     <div class="dr" title="Ngày gửi"><span>Gửi</span><input type="date" id="f1" value="${st.from}" aria-label="Gửi từ ngày"><i>→</i><input type="date" id="f2" value="${st.to}" aria-label="Đến ngày"></div>
     <select id="f3" aria-label="Quà tặng"><option value="">Tất cả quà</option>${S.ref.gifts.map(g => `<option>${esc(g)}</option>`).join('')}</select>
     <select id="f4" aria-label="Trạng thái"><option value="">Mọi trạng thái</option><option>Đã nhận</option><option>Chưa nhận</option></select>
-    ${can(v.mod, 'them') ? '<button class="ghost" id="addpaste" title="Chép thông tin khách đang hiển thị ở tab khác (Ctrl+A, Ctrl+C) rồi dán vào app">Dán từ tab khác</button><button class="ghost" id="addpdf" title="Chọn file PDF phiếu xác nhận giao dịch mở sổ tiết kiệm, app tự điền thông tin khách hàng">Nhập từ PDF</button><button id="add">+ Khách nhận quà</button>' : ''}</div><div id="t"></div>`;
+    ${can(v.mod, 'them') ? '<button class="ghost" id="addauto" title="Đọc file phiếu mở sổ PDF mới nhất trong thư mục tải về và điền sẵn (giữ Shift khi bấm để chọn lại thư mục)">Lấy tự động</button><button class="ghost" id="addpaste" title="Chép thông tin khách đang hiển thị ở tab khác (Ctrl+A, Ctrl+C) rồi dán vào app">Dán từ tab khác</button><button class="ghost" id="addpdf" title="Chọn file PDF phiếu xác nhận giao dịch mở sổ tiết kiệm, app tự điền thông tin khách hàng">Nhập từ PDF</button><button id="add">+ Khách nhận quà</button>' : ''}</div><div id="t"></div>`;
   const load = async () => {
     try { const r = await api('listKM', st);
       $('#t').innerHTML = `<div class="stats sm"><div class="stat s-purple"><span>Khách nhận quà</span><b>${money(r.total)}</b><small>theo bộ lọc</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(r.sum)}</b><small>${money(r.sum)} đ</small></div><div class="stat s-blue"><span>Bình quân / khách</span><b>${short(r.total ? r.sum / r.total : 0)}</b><small>tiền gửi mỗi khách</small></div></div>` + (r.rows.length ? `<div class="tbl"><table class="stack km"><thead><tr><th>Khách hàng</th><th class="n">Tiền gửi</th><th>Ngày gửi</th><th>Quà tặng</th><th>Trạng thái</th><th></th></tr></thead><tbody>${r.rows.map((x, i) => `<tr>
@@ -998,6 +999,7 @@ R['qua-tang'] = v => {
   let tq; $('#q').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); st.page = 1; load(); }, 300); };
   ['#f1','#f2','#f3','#f4'].forEach((s, i) => $(s).onchange = e => { st[['from','to','gift','status'][i]] = e.target.value; st.page = 1; load(); });
   if ($('#add')) $('#add').onclick = () => edit();
+  if ($('#addauto')) $('#addauto').onclick = async e => { try { const { r, info } = await autoMoSo(e.shiftKey); edit(r); toast('Đã điền từ ' + info + '. Kiểm tra lại rồi bấm Lưu'); } catch (er) { if (er && er.name !== 'AbortError') toast(er.message || String(er)); } };
   if ($('#addpaste')) $('#addpaste').onclick = () => pasteMoSo(r => { edit(r); toast('Đã điền từ nội dung dán, kiểm tra lại rồi bấm Lưu'); });
   if ($('#addpdf')) $('#addpdf').onclick = async () => { const r = await pickMoSoPdf(); if (r) { edit(r); toast('Đã điền từ phiếu mở sổ, kiểm tra lại rồi bấm Lưu'); } };
   load();
@@ -1116,6 +1118,27 @@ function pasteMoSo(onOk) {
   $('#psto').onclick = () => { const r = parseMoSo($('#pst').value.split(/\r?\n/));
     if (!r['Tên Khách hàng'] && !r['Sổ sổ thẻ']) return toast('Không tìm thấy tên khách hàng hoặc số sổ trong nội dung đã dán');
     d.close(); onOk(r); };
+}
+/* "Lấy tự động": trình duyệt không cho web đọc tab khác (kể cả tab xem PDF), nên app đọc thẳng file phiếu PDF mới nhất
+   trong thư mục tải về (Downloads). Lần đầu chọn thư mục 1 lần, Chrome/Edge nhớ quyền; các lần sau bấm là lấy ngay. */
+const fsDb_ = () => new Promise((res, rej) => { const r = indexedDB.open('lpb_fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const fsGet_ = async k => { const db = await fsDb_(); return new Promise(res => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); };
+const fsPut_ = async (k, v) => { const db = await fsDb_(); return new Promise(res => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = res; }); };
+async function autoMoSo(pickNew) {
+  if (!window.showDirectoryPicker) throw new Error('Trình duyệt này chưa hỗ trợ "Lấy tự động". Hãy mở app bằng Chrome hoặc Edge trên máy tính (link github.io), hoặc dùng nút "Nhập từ PDF".');
+  let dir = pickNew ? null : await fsGet_('dir');
+  if (dir && (await dir.queryPermission({ mode: 'read' })) !== 'granted' && (await dir.requestPermission({ mode: 'read' })) !== 'granted') dir = null;
+  if (!dir) { toast('Chọn thư mục chứa file phiếu PDF tải về (thường là Downloads / Tải xuống). Chỉ cần chọn 1 lần.');
+    dir = await window.showDirectoryPicker({ id: 'lpb-mo-so', mode: 'read', startIn: 'downloads' }); await fsPut_('dir', dir); }
+  let best = null;
+  for await (const [name, h] of dir.entries()) { if (h.kind !== 'file' || !/\.pdf$/i.test(name)) continue;
+    const f = await h.getFile(), pri = /phieu|giao_dich|mo_so/i.test(name) ? 1 : 0;
+    if (!best || pri > best.pri || (pri === best.pri && f.lastModified > best.f.lastModified)) best = { f, pri }; }
+  if (!best) throw new Error('Không thấy file PDF nào trong thư mục "' + dir.name + '". Hãy tải phiếu về máy (nút tải xuống trên tab PDF) rồi bấm lại.');
+  const r = parseMoSo(await pdfLines(await best.f.arrayBuffer()));
+  if (!r['Tên Khách hàng'] && !r['Sổ sổ thẻ']) throw new Error('File mới nhất "' + best.f.name + '" không phải phiếu mở sổ tiết kiệm.');
+  const mins = Math.round((Date.now() - best.f.lastModified) / 60000);
+  return { r, info: `${best.f.name} (tải về ${mins < 1 ? 'vừa xong' : mins < 60 ? mins + ' phút trước' : Math.round(mins / 60) + ' giờ trước'})` };
 }
 async function pickMoSoPdf() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.style.display = 'none'; document.body.appendChild(inp);
