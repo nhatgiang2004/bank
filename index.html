@@ -164,6 +164,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .split .pwt.eye{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--mute);border:0}.split .pwt.eye svg{width:22px;height:22px}.split .pw input{padding-right:56px}
 .split label.chk{font-size:14.5px;font-weight:500}.split label.chk input{width:20px;height:20px}
 .split button#lb{min-height:56px;border-radius:14px;font-size:16px;font-weight:800;letter-spacing:.08em;border:0;background:linear-gradient(110deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#000));box-shadow:0 10px 24px -10px color-mix(in srgb,var(--brand) 70%,transparent);display:flex;align-items:center;justify-content:center;gap:12px}.split button#lb .arr{width:20px;height:20px}
+.gic{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;margin-right:.35em;vertical-align:-.2em;flex:none}.gic svg{width:.8em;height:.8em}.gic.gm{background:#dbeafe;color:#1d4ed8}.gic.gf{background:#fce7f3;color:#be185d}
 .foot{font-size:12px;color:var(--mute);text-align:center}
 @media(max-width:820px){.split{grid-template-columns:1fr}.split .side{padding:28px 22px;gap:14px}.split .pitch p,.split ul{display:none}.split .pitch h2{font-size:22px}.split .side::before{width:300px;height:300px;border-width:36px;right:-120px;top:-120px}.split .side::after{display:none}}
 .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -302,8 +303,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.14.1'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.14.2'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.14.2', '09/12/2026', 'Biểu tượng giới tính (Nam/Nữ) trước tên người đăng nhập ở Trang chủ, menu và thanh trên cùng'],
   ['1.14.1', '09/12/2026', 'Thông tin đơn vị: sửa tay trên sheet DSNV có hiệu lực ngay khi mở app; nhận cả tên cột có dấu (Tên đơn vị, Tên tỉnh, Địa chỉ, Số tài khoản, Ngân hàng, Giám đốc, Kế toán)'],
   ['1.14.0', '09/12/2026', 'Thông tin đơn vị theo từng tài khoản: sheet DSNV thêm cột Tentinh, Tendonvi, Diachi, STK, Nganhang, Giamdoc, KeToan; tên đơn vị hiện trên app, đầu báo cáo, chữ ký Kế toán/Giám đốc và các trường {TEN_DON_VI}… trong mẫu phiếu'],
   ['1.13.8', '09/12/2026', 'Cấu hình chung: sửa được đơn vị báo cáo và tiêu đề 2 loại báo cáo quà tặng'],
@@ -402,6 +404,10 @@ let S = { token: null, user: null, ref: null };
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 { const saved = store.get('lpb_s'); if (saved) S = { ...S, ...saved }; }
 let INFO = store.get('lpb_info') || {};
+/* Biểu tượng giới tính trước tên người đăng nhập (cột Gioitinh trong DSNV: Nam / Nữ) */
+const genderIc = (g = S && S.user && S.user.Gioitinh) => { const t = String(g || '').normalize('NFC').trim().toLowerCase();
+  const f = t === 'nữ' || t === 'nu' || t === 'female', m = t === 'nam' || t === 'male'; if (!f && !m) return '';
+  return `<span class="gic ${f ? 'gf' : 'gm'}" title="${f ? 'Nữ' : 'Nam'}" aria-label="${f ? 'Nữ' : 'Nam'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${f ? '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/>' : '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6.5-6.5M15.5 3.5h5v5"/>'}</svg></span>`; };
 const myDv = () => (S && S.user && S.user.dv) || {};   // thông tin đơn vị của tài khoản đang đăng nhập (cột Tentinh, Tendonvi… trong DSNV)
 const appName = () => INFO.tenApp || 'Dịch vụ Tiết kiệm', unitName = () => myDv().Tendonvi || INFO.donVi || 'Bưu điện huyện Thiệu Hoá';
 /* Link Google Drive -> link ảnh hiển thị được */
@@ -795,9 +801,9 @@ function shell_() {
   allowed.filter(v => v.group !== SYS).forEach(v => { if (v.group !== g) { g = v.group; if (g) navH += `<h6>${esc(g)}</h6>`; } navH += `<a ${link(v.id)}>${svg(v.icon)}<span>${esc(v.name)}</span></a>`; });
   if (sysFirst) navH += `<h6>${esc(SYS)}</h6><a ${link(sysFirst.id)} data-sys>${svg('list')}<span>Hệ thống</span></a>`;
   $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>${navH}
-    <div class="navfoot"><div class="me"><span class="av">${esc(initials(S.user.Hoten))}</span><div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
+    <div class="navfoot"><div class="me"><span class="av">${esc(initials(S.user.Hoten))}</span><div><b>${genderIc()}${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
     <a href="#" id="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></div></nav>
-    <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div>
+    <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${genderIc()}${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div>
     <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${svg('list')}<span>Menu</span></a></div></div>`;
   $('#more').onclick = e => { e.preventDefault(); $('#nav').classList.toggle('open'); };
   $('#out').onclick = e => { e.preventDefault(); logout(); };
@@ -822,7 +828,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.14.1';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.14.2';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -962,7 +968,7 @@ R['trang-chu'] = () => {
   const all = VIEWS.filter(v => v.mod && !v.hidden && can(v.mod)), sf = all.find(v => v.group === SYS);
   const allowed = all.filter(v => v.group !== SYS).concat(sf ? [{ ...sf, name: 'Hệ thống', icon: 'list', sysTile: 1 }] : []);
   const dash = can('DASHBOARD');
-  $('#main').innerHTML = `<div class="hero"><div><small>Xin chào,</small><h2>${esc(S.user.Hoten)}</h2><small>${esc(S.user.Phong || '')}${S.user.Phong ? ' · ' : ''}${esc(S.user.role || '')} · hôm nay ${dmy(today())}</small></div>
+  $('#main').innerHTML = `<div class="hero"><div><small>Xin chào,</small><h2>${genderIc()}${esc(S.user.Hoten)}</h2><small>${esc(S.user.Phong || '')}${S.user.Phong ? ' · ' : ''}${esc(S.user.role || '')} · hôm nay ${dmy(today())}</small></div>
     ${dash ? `<label class="per">Kỳ xem số liệu<select id="per"><option value="m">Tháng này</option><option value="q">3 tháng gần nhất</option><option value="y" selected>Năm ${new Date().getFullYear()}</option><option value="a">Toàn bộ</option></select></label>` : ''}</div>
     ${dash ? '<div id="dash"><div class="empty">Đang tải số liệu…</div></div>' : ''}${dash ? '' : '<div class="card empty" style="margin-top:16px">Chọn chức năng ở menu bên trái để bắt đầu.</div>'}`;
   if (dash) return dashInto();
@@ -1780,7 +1786,7 @@ const Demo = LIVE ? null : (() => {
   [['camco','PHẠM VĂN HẢI','Thiệu Đô, Thiệu Hoá'],['camco','LÊ THỊ HOA','Thiệu Trung, Thiệu Hoá'],['huutri','TRỊNH ĐÌNH MINH','Thị trấn Hậu Hiền']].forEach(([k, n, a], i) => { const hid = id(); LH[k].push({ 'Thời gian': ymd(new Date(now - i * 3 * 864e5)) + ' 10:00:00', ID: hid, 'Ngày': ymd(new Date(now - i * 3 * 864e5)), 'Tên Khách hàng': n, 'Địa chỉ Khách hàng': a, 'Tên nhân viên': 'Trần Thị Bình', 'Bộ phận': 'Tổ BC Trung tâm' });
     (k === 'camco' ? T.DM_VAYCAMCO : T.DM_VAYHUUTRI).rows.slice(0, 3 + i * 2).forEach(d => LD[k].push({ ID: id(), IDT: hid, 'Tên dịch vụ': d['Loại hồ sơ'], 'Nhóm dịch vụ': d.Nhóm, 'Hình ảnh': 'demo' })); });
   const demoImg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#e6ecf3"/><rect x="18" y="22" width="124" height="76" rx="6" fill="#fff" stroke="#9fb2c8"/><circle cx="48" cy="58" r="14" fill="#c6d3e2"/><path d="M72 48h54M72 60h46M72 72h34" stroke="#9fb2c8" stroke-width="5"/></svg>');
-  const user = r => { const admin = r.QuyenAppsheet === 'Admin'; const sp = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).filter(m => m !== 'DANH SÁCH NHÂN VIÊN'); return { MNV: r.MNV, Hoten: r.Hoten, Chucvu: r.Chucvu, Phong: r.Phong, admin, role: admin ? 'Admin' : 'Nhân viên', xem: admin ? ALL : sp(r.Quyenxem), them: admin ? ALL : sp(r.Quyenthem), sua: admin ? ALL : sp(r.Quyensua), xoa: admin ? ALL : sp(r.Quyenxoa) }; };
+  const user = r => { const admin = r.QuyenAppsheet === 'Admin'; const sp = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean).filter(m => m !== 'DANH SÁCH NHÂN VIÊN'); return { MNV: r.MNV, Hoten: r.Hoten, Chucvu: r.Chucvu, Phong: r.Phong, Gioitinh: r.Gioitinh, admin, role: admin ? 'Admin' : 'Nhân viên', xem: admin ? ALL : sp(r.Quyenxem), them: admin ? ALL : sp(r.Quyenthem), sua: admin ? ALL : sp(r.Quyensua), xoa: admin ? ALL : sp(r.Quyenxoa) }; };
   let me = null; const DS = store.get('lpb_demo') || {}; let RATES = DS.rates || null, PHIEU = DS.phieu || null, DINFO = DS.info || { logo: '', tenApp: '', donVi: '', theme: 'lpb' };
   const keep = () => { try { store.set('lpb_demo', { rates: RATES, phieu: PHIEU, info: DINFO, logos: DS.logos }); } catch (e) {} };   // bản xem thử: giữ cấu hình, mẫu phiếu, lãi suất sau khi tải lại
   const filt = (rows, f, dk) => rows.filter(r => (!f.from || r[dk] >= f.from) && (!f.to || r[dk] <= f.to));

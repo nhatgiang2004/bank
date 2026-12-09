@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.14.1';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.14.2';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -358,7 +358,7 @@ function refreshDSNV_() {
 function profile_(nv) {
   const isAdmin = String(nv.QuyenAppsheet) === 'Admin', ks = isKS_(nv.QuyenAppsheet);
   return {
-    MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, admin: isAdmin,
+    MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, Gioitinh: String(nv.Gioitinh || '').trim(), admin: isAdmin,
     viewAll: isAdmin || ks, editAll: isAdmin || (ks && KIEMSOAT_SUA_TAT_CA),
     role: isAdmin ? 'Admin' : ks ? 'Kiểm soát' : 'Nhân viên',
     dv: dvOf_(nv),
