@@ -303,8 +303,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.14.8'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.14.9'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.14.9', '09/12/2026', 'Trang chủ mọi tài khoản giống Admin, bỏ các ô chức năng'],
   ['1.14.8', '09/12/2026', 'Trang chủ của mọi tài khoản hiển thị giống Admin (số liệu tổng quan); Nhân viên chỉ thấy số liệu của mình'],
   ['1.14.7', '09/12/2026', 'Trang chủ: tài khoản Kiểm soát luôn có số liệu tổng quan; tài khoản chưa có quyền số liệu thì hiện các ô chức năng thay cho khung trống'],
   ['1.14.6', '09/12/2026', 'Ẩn thông tin tài khoản ở góc trên bên phải (đã có ở cuối menu trái)'],
@@ -669,7 +670,7 @@ function askYes(msg, sub, yes = 'Đồng ý xoá') { return new Promise(res => {
   c.showModal(); c.querySelector('#cfN').focus(); }); }
 function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2500); }
 const fail = e => { const m = (e && e.message) || String(e); toast(m, 1); if (/hết hạn/.test(m)) logout(); };
-const can = (mod, act) => S.user && (S.user[act || 'xem'] || []).includes(mod);
+const can = (mod, act) => !!S.user && ((mod === 'DASHBOARD' && !act) || (S.user[act || 'xem'] || []).includes(mod));   // Trang chủ số liệu: mọi tài khoản
 /* Nhân viên chỉ sửa/xoá bản ghi do mình nhập; Admin sửa tất cả */
 const mine = v => S.user.admin || S.user.editAll || String(v || '').startsWith(S.user.MNV) || String(v || '') === S.user.Hoten;
 
@@ -982,7 +983,7 @@ R['trang-chu'] = () => {
   const dash = can('DASHBOARD');
   $('#main').innerHTML = `<div class="hero"><div><small>Xin chào,</small><h2>${genderIc()}${esc(S.user.Hoten)}</h2><small>${esc(S.user.Phong || '')}${S.user.Phong ? ' · ' : ''}${esc(S.user.role || '')} · hôm nay ${dmy(today())}</small></div>
     ${dash ? `<label class="per">Kỳ xem số liệu<select id="per"><option value="m">Tháng này</option><option value="q">3 tháng gần nhất</option><option value="y" selected>Năm ${new Date().getFullYear()}</option><option value="a">Toàn bộ</option></select></label>` : ''}</div>
-    ${dash ? '<div id="dash"><div class="empty">Đang tải số liệu…</div></div>' : allowed.length ? `<h2 style="margin:22px 0 12px">Chức năng của bạn</h2><div class="tiles">${allowed.map(v => `<a class="tile" ${link(v.id)}><i>${svg(v.icon)}</i><span>${esc(v.name)}<small>${esc(v.sysTile ? 'Nhân viên, danh mục, lãi suất, mẫu phiếu' : DESC[v.id] || '')}</small></span></a>`).join('')}</div>` : '<div class="card empty" style="margin-top:16px">Tài khoản chưa được cấp quyền chức năng nào. Liên hệ Admin để được cấp quyền.</div>'}`;
+    <div id="dash"><div class="empty">Đang tải số liệu…</div></div>`;
   if (dash) return dashInto();
 };
 
