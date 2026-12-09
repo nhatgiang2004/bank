@@ -172,7 +172,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .doc.has{border-style:solid;border-color:var(--ok)}
 .doc .ph{aspect-ratio:4/3;border-radius:8px;background:var(--trk);display:grid;place-items:center;overflow:hidden;color:var(--mute);font-size:12px;cursor:pointer}
 .doc .ph img{width:100%;height:100%;object-fit:cover}
-.grp{grid-column:1/-1;font-weight:600;font-size:13px;margin-top:6px}
+.grp{grid-column:1/-1;font-weight:600;font-size:13px;margin-top:6px}.rtw{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:end}.rtw .rte{grid-column:1/-1}.rtbar{display:flex;gap:4px}.rtbar button{min-width:34px;min-height:30px;padding:2px 8px;font-size:14px;color:var(--ink)}.rte{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--card);color:var(--ink);font-size:14px;line-height:1.5;min-height:40px;outline:none;white-space:pre-wrap;text-align:left}.rte[contenteditable]:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--tint)}.rte.ml{min-height:62px}
 .empty{padding:36px;text-align:center;color:var(--mute)}
 .paper{background:#fff;color:#000;padding:28px 34px;font:15px/1.7 "Times New Roman",serif;border:1px solid var(--line)}
 .paper .c{text-align:center}.paper h4{text-align:center;font-size:1.27em;margin:.9em 0}.paper table{font-size:13px}.paper th,.paper td{border:1px solid #444;padding:4px 6px;color:#000;background:#fff;position:static}
@@ -303,8 +303,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.14.9'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.15.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.15.0', '09/12/2026', 'Cấu hình: đơn vị và tiêu đề báo cáo cho phép chữ đậm, gạch chân (hiện trên báo cáo và bản in)'],
   ['1.14.9', '09/12/2026', 'Trang chủ mọi tài khoản giống Admin, bỏ các ô chức năng'],
   ['1.14.8', '09/12/2026', 'Trang chủ của mọi tài khoản hiển thị giống Admin (số liệu tổng quan); Nhân viên chỉ thấy số liệu của mình'],
   ['1.14.7', '09/12/2026', 'Trang chủ: tài khoản Kiểm soát luôn có số liệu tổng quan; tài khoản chưa có quyền số liệu thì hiện các ô chức năng thay cho khung trống'],
@@ -1326,7 +1327,22 @@ function fitPaper(el, paper) {
 
 /* ---- Báo cáo quà tặng ---- */
 const BC_DEF = { donVi: 'BƯU ĐIỆN TỈNH THANH HOÁ\nBƯU ĐIỆN H. THIỆU HOÁ', ds: 'BÁO CÁO DANH SÁCH KHÁCH HÀNG NHẬN QUÀ TẶNG DỊCH VỤ TKBĐ', th: 'BÁO CÁO TÌNH HÌNH SỬ DỤNG QUÀ TKBĐ' };
-const bcCfg = () => ({ donVi: (myDv().Tentinh || myDv().Tendonvi ? [myDv().Tentinh, myDv().Tendonvi].filter(Boolean).join('\n') : '') || INFO.bcDonVi || BC_DEF.donVi, ds: INFO.bcTieuDeDS || BC_DEF.ds, th: INFO.bcTieuDeTH || BC_DEF.th });
+/* Chữ đậm / gạch chân cho đơn vị và tiêu đề báo cáo: lưu dạng HTML rút gọn (chỉ <b>, <u>, <br>) */
+const isRich = s => /<(b|u|br)\b/i.test(String(s || ''));
+const richClean = html => { const d = document.createElement('div'); d.innerHTML = String(html || ''); let out = '';
+  const walk = (n, b, u) => { for (const c of n.childNodes) {
+    if (c.nodeType === 3) { let t = esc(c.nodeValue.replace(/\u00a0/g, ' ')); if (!t) continue; if (u) t = '<u>' + t + '</u>'; if (b) t = '<b>' + t + '</b>'; out += t; }
+    else if (c.nodeType === 1) { const tg = c.tagName, st = c.style || {}; if (tg === 'BR') { out += '<br>'; continue; }
+      if (/^(DIV|P|LI)$/.test(tg) && out && !out.endsWith('<br>')) out += '<br>';
+      walk(c, b || tg === 'B' || tg === 'STRONG' || /bold|[6-9]00/.test(st.fontWeight || ''), u || tg === 'U' || /underline/.test((st.textDecoration || '') + (st.textDecorationLine || ''))); } } };
+  walk(d, false, false); let r = out, p; do { p = r; r = r.replace(/<\/u><u>/g, '').replace(/<\/b><b>/g, ''); } while (r !== p);
+  return r.replace(/^(<br>)+|(<br>)+$/g, '').trim(); };
+// Chữ cũ (chưa định dạng): đơn vị in đậm từng dòng như trước, tiêu đề in đậm
+const richOf = (s, legacyBold) => isRich(s) ? richClean(s) : String(s || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => legacyBold ? `<b>${esc(l)}</b>` : esc(l)).join('<br>');
+const bcCfg = () => { const cfgDv = richOf(INFO.bcDonVi || BC_DEF.donVi, true), dvL = [myDv().Tentinh, myDv().Tendonvi].filter(Boolean);
+  // Đơn vị lấy từ DSNV: giữ kiểu chữ (đậm/gạch chân) của dòng tương ứng trong Cấu hình
+  const styled = dvL.length ? (() => { const cl = cfgDv.split('<br>'); return dvL.map((t, i) => { const c = cl[Math.min(i, cl.length - 1)] || '<b></b>'; let h = esc(t); if (/<u>/.test(c)) h = `<u>${h}</u>`; if (/<b>/.test(c)) h = `<b>${h}</b>`; return h; }).join('<br>'); })() : cfgDv;
+  return { donVi: styled, ds: richOf(INFO.bcTieuDeDS || BC_DEF.ds, true), th: richOf(INFO.bcTieuDeTH || BC_DEF.th, true) }; };
 R['bao-cao'] = () => {
   $('#main').innerHTML = `<div class="bar"><label>Từ ngày<input type="date" id="f1" value="${today()}"></label><label>Đến ngày<input type="date" id="f2" value="${today()}"></label>
     <label>Loại báo cáo<select id="f3"><option value="ds">Danh sách khách nhận quà</option><option value="th">Tổng hợp sử dụng quà theo ngày</option></select></label>
@@ -1336,8 +1352,8 @@ R['bao-cao'] = () => {
     const from = $('#f1').value, to = $('#f2').value, kind = $('#f3').value;
     try { const rows = await api('reportGifts', from, to);
       const gifts = [...new Set(rows.map(r => r.qua).filter(Boolean))];
-      const bc = bcCfg(), head = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="c">${bc.donVi.split('\n').map(l => l.trim()).filter(Boolean).map(l => `<b>${esc(l)}</b>`).join('<br>')}</div></div>
-        <h4>${esc(kind === 'ds' ? bc.ds : bc.th)}</h4><div class="c">Từ ngày: ${dmy(from)} &nbsp; Đến ngày: ${dmy(to)}</div><br>`;
+      const bc = bcCfg(), head = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="c">${bc.donVi}</div></div>
+        <h4 style="font-weight:400">${kind === 'ds' ? bc.ds : bc.th}</h4><div class="c">Từ ngày: ${dmy(from)} &nbsp; Đến ngày: ${dmy(to)}</div><br>`;
       let body;
       if (kind === 'ds') {
         const tot = gifts.map(g => rows.filter(r => r.qua === g).length);
@@ -1511,9 +1527,10 @@ R['cau-hinh'] = v => {
     <label class="hint">Tên ứng dụng<input id="c_ten" placeholder="Dịch vụ Tiết kiệm" value="${esc(INFO.tenApp || '')}"${ed ? '' : ' readonly'}></label>
     <label class="hint">Tên đơn vị<input id="c_dv" placeholder="Bưu điện huyện Thiệu Hoá" value="${esc(INFO.donVi || '')}"${ed ? '' : ' readonly'}></label>
     <div class="grp" style="margin:4px 0 0">Báo cáo quà tặng</div>
-    <label class="hint">Đơn vị báo cáo (góc trên trái, mỗi dòng một cấp)<textarea id="c_bcdv" rows="2" placeholder="${esc(BC_DEF.donVi)}"${ed ? '' : ' readonly'}>${esc(INFO.bcDonVi || BC_DEF.donVi)}</textarea></label>
-    <label class="hint">Tiêu đề báo cáo danh sách khách nhận quà<input id="c_bcds" placeholder="${esc(BC_DEF.ds)}" value="${esc(INFO.bcTieuDeDS || BC_DEF.ds)}"${ed ? '' : ' readonly'}></label>
-    <label class="hint">Tiêu đề báo cáo tổng hợp sử dụng quà<input id="c_bcth" placeholder="${esc(BC_DEF.th)}" value="${esc(INFO.bcTieuDeTH || BC_DEF.th)}"${ed ? '' : ' readonly'}></label>
+    ${[['c_bcdv', 'Đơn vị báo cáo (góc trên trái, mỗi dòng một cấp)', INFO.bcDonVi || BC_DEF.donVi, 1], ['c_bcds', 'Tiêu đề báo cáo danh sách khách nhận quà', INFO.bcTieuDeDS || BC_DEF.ds], ['c_bcth', 'Tiêu đề báo cáo tổng hợp sử dụng quà', INFO.bcTieuDeTH || BC_DEF.th]].map(([id, lb, val, multi]) =>
+      `<div class="hint rtw"><span>${lb}</span>${ed ? `<span class="rtbar"><button type="button" class="ghost sm" data-cmd="bold" title="Chữ đậm (Ctrl+B)"><b>B</b></button><button type="button" class="ghost sm" data-cmd="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button></span>` : ''}
+      <div class="rte${multi ? ' ml' : ''}" id="${id}" ${ed ? 'contenteditable="true"' : ''} role="textbox" aria-label="${lb}"${multi ? ' aria-multiline="true"' : ''}>${richOf(val, true)}</div></div>`).join('')}
+    ${ed ? '<div class="hint" style="margin-top:-4px">Bôi đen chữ rồi bấm <b>B</b> để in đậm, <u>U</u> để gạch chân (bấm lại để bỏ).</div>' : ''}
     <div class="grp" style="margin:4px 0 0">Bố cục màu</div>
     <div class="themes" role="radiogroup" aria-label="Bố cục màu">${Object.entries(THEMES).map(([id, t]) => `<label class="theme"><input type="radio" name="c_theme" value="${id}"${(INFO.theme || 'lpb') === id ? ' checked' : ''}${ed ? '' : ' disabled'}>
       <span class="sw"><i style="background:${t.nav}"></i><i style="background:${t.brand}"></i><i style="background:${t.acc}"></i></span><span>${esc(t.name)}${t.rec ? ' <span class="tag t-ok">Khuyến nghị</span>' : ''}</span></label>`).join('')}</div>
@@ -1530,9 +1547,13 @@ R['cau-hinh'] = v => {
   document.querySelectorAll('input[name=c_theme]').forEach(r => r.onchange = () => applyTheme(themeSel()));
   if (!ed) return;
   $('#c_file').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logo = await shrinkLogo(f); } catch (er) { return fail(er); } $('#c_logo').value = ''; $('#c_src').textContent = 'Đang dùng ảnh tải lên, bấm Lưu cấu hình để áp dụng'; prev(); };
+  document.querySelectorAll('.rtw').forEach(w => { const box = w.querySelector('.rte');
+    w.querySelectorAll('[data-cmd]').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => { box.focus(); try { document.execCommand('styleWithCSS', false, false); } catch (e) {} document.execCommand(b.dataset.cmd); }; });
+    if (!box.classList.contains('ml')) box.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    box.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, box.classList.contains('ml') ? t : t.replace(/\s*\n\s*/g, ' ')); }); });
   $('#c_clear').onclick = () => { logo = ''; $('#c_logo').value = ''; $('#c_src').textContent = ''; prev(); };
   $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim(), theme: themeSel(),
-      bcDonVi: $('#c_bcdv').value.trim(), bcTieuDeDS: $('#c_bcds').value.trim(), bcTieuDeTH: $('#c_bcth').value.trim() };
+      bcDonVi: richClean($('#c_bcdv').innerHTML), bcTieuDeDS: richClean($('#c_bcds').innerHTML).replace(/<br>/g, ' '), bcTieuDeTH: richClean($('#c_bcth').innerHTML).replace(/<br>/g, ' ') };
     const msg = $('#c_msg'); msg.style.color = ''; msg.textContent = 'Đang lưu…'; $('#c_save').disabled = true;
     try { const r = await api('saveAppInfo', info); if (!r) throw new Error('Máy chủ không xác nhận đã lưu. Kiểm tra Code.gs đã là bản ' + APP_VERSION + ' và đã triển khai Phiên bản mới.');
       setInfo(r); toast('Đã lưu cấu hình'); store.del(refKey()); await boot(); }
