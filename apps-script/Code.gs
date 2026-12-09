@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.14.2';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.14.7';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -358,16 +358,20 @@ function refreshDSNV_() {
 function profile_(nv) {
   const isAdmin = String(nv.QuyenAppsheet) === 'Admin', ks = isKS_(nv.QuyenAppsheet);
   return {
-    MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, Gioitinh: String(nv.Gioitinh || '').trim(), admin: isAdmin,
+    MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, Gioitinh: gtOf_(nv), admin: isAdmin,
     viewAll: isAdmin || ks, editAll: isAdmin || (ks && KIEMSOAT_SUA_TAT_CA),
     role: isAdmin ? 'Admin' : ks ? 'Kiểm soát' : 'Nhân viên',
     dv: dvOf_(nv),
-    xem: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxem)),
+    xem: isAdmin ? ALL_MODULES : withDash_(ks, expandPerm_(splitPerm_(nv.Quyenxem))),
     them: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenthem)),
     sua: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyensua)),
     xoa: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxoa)),
   };
 }
+// Kiểm soát luôn xem được số liệu tổng quan ở Trang chủ
+function withDash_(ks, a) { return ks && a.indexOf('DASHBOARD') < 0 ? a.concat(['DASHBOARD']) : a; }
+// Cột giới tính: "Gioitinh", "Giới tính", "GioiTinh"… đều được
+function gtOf_(nv) { for (const k of Object.keys(nv)) if (keyNorm_(k) === 'gioitinh') { const v = String(nv[k] == null ? '' : nv[k]).trim(); if (v) return v; } return ''; }
 function active_(nv) { return !nv.Trangthai || String(nv.Trangthai).indexOf('Đang làm') >= 0; }
 
 // Token tự ký (HMAC) để phiên đăng nhập dùng được ở nhiều tab và kéo dài tới 30 ngày.
