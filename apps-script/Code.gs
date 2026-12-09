@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.13.8';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.14.0';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -334,12 +334,20 @@ function expandPerm_(list) {
 }
 /** Vai trò Kiểm soát: lưu "Kiểm soát" (vẫn nhận giá trị cũ "kiemsoat") */
 function isKS_(v) { const t = String(v || '').normalize('NFC').trim().toLowerCase(); return t === 'kiểm soát' || t === 'kiemsoat' || t === 'kiem soat'; }
+/** Thông tin đơn vị của từng nhân viên (các cột thêm vào sheet DSNV): hiện trên app, phiếu in và báo cáo của tài khoản đó */
+const DV_COLS = ['Tentinh', 'Tendonvi', 'Diachi', 'STK', 'Nganhang', 'Giamdoc', 'KeToan'];
+function ensureDvCols_() {   // tự thêm các cột còn thiếu vào cuối dòng tiêu đề sheet DSNV
+  const sh = sheet_('DSNV'), last = sh.getLastColumn(), head = sh.getRange(1, 1, 1, last).getValues()[0].map(h => String(h).trim());
+  const miss = DV_COLS.filter(c => head.indexOf(c) < 0); if (!miss.length) return false;
+  sh.getRange(1, last + 1, 1, miss.length).setValues([miss]); SpreadsheetApp.flush(); touch_('DSNV'); return true;
+}
 function profile_(nv) {
   const isAdmin = String(nv.QuyenAppsheet) === 'Admin', ks = isKS_(nv.QuyenAppsheet);
   return {
     MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, admin: isAdmin,
     viewAll: isAdmin || ks, editAll: isAdmin || (ks && KIEMSOAT_SUA_TAT_CA),
     role: isAdmin ? 'Admin' : ks ? 'Kiểm soát' : 'Nhân viên',
+    dv: DV_COLS.reduce((o, c) => { const v = String(nv[c] === undefined || nv[c] === null ? '' : nv[c]).trim(); if (v) o[c] = v; return o; }, {}),
     xem: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxem)),
     them: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenthem)),
     sua: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyensua)),
@@ -444,6 +452,7 @@ function giuAmDuLieu() {
 function caiTangToc() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'giuAmDuLieu').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('giuAmDuLieu').timeBased().everyMinutes(5).create();
+  try { ensureDvCols_(); } catch (e) {}   // thêm sẵn các cột thông tin đơn vị vào DSNV
   giuAmDuLieu();
   return 'Đã bật tải nhanh: dữ liệu được đọc sẵn mỗi 5 phút';
 }
@@ -512,7 +521,7 @@ function saveTable(token, name, rec, originalKey) {
   const cfg = TABLES[name]; if (!cfg) throw new Error('Bảng không hợp lệ');
   auth_(token, cfg.module, originalKey ? 'sua' : 'them');
   if (!rec[cfg.key]) throw new Error('Thiếu ' + cfg.key);
-  if (name === 'DSNV') { if (!rec.MK) delete rec.MK; CacheService.getScriptCache().remove('p_' + (originalKey || rec.MNV)); }
+  if (name === 'DSNV') { if (!rec.MK) delete rec.MK; CacheService.getScriptCache().remove('p_' + (originalKey || rec.MNV)); if (DV_COLS.some(c => rec[c])) ensureDvCols_(); }
   return writeRow_(name, cfg.key, rec, originalKey);
 }
 function deleteTable(token, name, key) {

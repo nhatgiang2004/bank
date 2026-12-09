@@ -302,8 +302,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.8'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.14.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.14.0', '09/12/2026', 'Thông tin đơn vị theo từng tài khoản: sheet DSNV thêm cột Tentinh, Tendonvi, Diachi, STK, Nganhang, Giamdoc, KeToan; tên đơn vị hiện trên app, đầu báo cáo, chữ ký Kế toán/Giám đốc và các trường {TEN_DON_VI}… trong mẫu phiếu'],
   ['1.13.8', '09/12/2026', 'Cấu hình chung: sửa được đơn vị báo cáo và tiêu đề 2 loại báo cáo quà tặng'],
   ['1.13.7', '08/12/2026', 'Khung đăng nhập mới: biểu tượng tài khoản, tiêu đề Đăng nhập hệ thống, ô nhập có biểu tượng, nút mắt hiện/ẩn mật khẩu, nút ĐĂNG NHẬP lớn'],
   ['1.13.6', '08/12/2026', 'Màn đăng nhập gọn hơn: bỏ dòng "Dữ liệu thật qua Google Apps Script · Đổi kết nối" và "Kiểm tra máy chủ"'],
@@ -400,7 +401,8 @@ let S = { token: null, user: null, ref: null };
 const store = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
 { const saved = store.get('lpb_s'); if (saved) S = { ...S, ...saved }; }
 let INFO = store.get('lpb_info') || {};
-const appName = () => INFO.tenApp || 'Dịch vụ Tiết kiệm', unitName = () => INFO.donVi || 'Bưu điện huyện Thiệu Hoá';
+const myDv = () => (S && S.user && S.user.dv) || {};   // thông tin đơn vị của tài khoản đang đăng nhập (cột Tentinh, Tendonvi… trong DSNV)
+const appName = () => INFO.tenApp || 'Dịch vụ Tiết kiệm', unitName = () => myDv().Tendonvi || INFO.donVi || 'Bưu điện huyện Thiệu Hoá';
 /* Link Google Drive -> link ảnh hiển thị được */
 function logoSrc(u) { u = String(u || '').trim(); const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/); return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400` : u; }
 function logoHtml(cls, src) { src = src ?? INFO.logo; return src ? `<img class="logo-img ${cls}" alt="Logo" src="${esc(logoSrc(src))}">` : `<i class="logo-ic ${cls}">${svg('coin')}</i>`; }
@@ -819,7 +821,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.13.8';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.14.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -1056,11 +1058,12 @@ const PHIEU_DEFAULT = {
   noidung: 'Tôi là: {TEN_KH}\nLà chủ sổ tiết kiệm số: {SO_SO}    Phát hành ngày: {NGAY_GUI}\nTại Bưu điện Thiệu Hoá\nSố tiền gửi: {SO_TIEN} đồng – Kỳ hạn: {KY_HAN}\nTôi đồng ý tham gia chương trình khuyến mại {CHUONG_TRINH} của Bưu điện tỉnh Thanh Hoá và nhận quà khuyến mại là: {QUA_TANG}, ngày nhận: ....../{THANG_NAM}.\nTôi cam kết sẽ không tất toán trước hạn. Nếu tất toán trước thời gian cam kết, tôi xin hoàn lại giá trị quà tặng đã nhận theo quy định của chương trình khuyến mại.',
   kyten_trai: '', kyten_phai: 'Xác nhận của khách hàng\n(Ký và ghi rõ họ tên)\n\n\n..........................................',
 };
-const FIELDS = [['TEN_KH','Tên khách hàng'],['SO_SO','Số sổ/thẻ'],['NGAY_GUI','Ngày gửi'],['SO_TIEN','Số tiền gửi'],['SO_TIEN_CHU','Số tiền bằng chữ'],['KY_HAN','Kỳ hạn'],['CHUONG_TRINH','Chương trình'],['QUA_TANG','Quà tặng'],['THANG_NAM','Tháng/năm gửi'],['NGAY_IN','Ngày in'],['NHAN_VIEN','Nhân viên in']];
+const FIELDS = [['TEN_KH','Tên khách hàng'],['SO_SO','Số sổ/thẻ'],['NGAY_GUI','Ngày gửi'],['SO_TIEN','Số tiền gửi'],['SO_TIEN_CHU','Số tiền bằng chữ'],['KY_HAN','Kỳ hạn'],['CHUONG_TRINH','Chương trình'],['QUA_TANG','Quà tặng'],['THANG_NAM','Tháng/năm gửi'],['NGAY_IN','Ngày in'],['NHAN_VIEN','Nhân viên in'],['TEN_TINH','Tên tỉnh'],['TEN_DON_VI','Tên đơn vị'],['DIA_CHI','Địa chỉ đơn vị'],['STK','Số tài khoản'],['NGAN_HANG','Ngân hàng'],['GIAM_DOC','Giám đốc'],['KE_TOAN','Kế toán']];
 const tplOf = () => ({ ...PHIEU_DEFAULT, ...((S.ref && S.ref.phieu) || {}) });
 function fillVals(x) { const d = new Date(String(x['Ngày gửi'] || '').slice(0, 10) + 'T00:00:00');
   return { TEN_KH: x['Tên Khách hàng'], SO_SO: x['Sổ sổ thẻ'], NGAY_GUI: dmy(x['Ngày gửi']), SO_TIEN: money(x['Số tiền gửi']), SO_TIEN_CHU: docSo(x['Số tiền gửi']), KY_HAN: x['Kỳ hạn'],
-    CHUONG_TRINH: x['Tên chương trình'], QUA_TANG: x['Loại quà tặng'], THANG_NAM: isNaN(d) ? '....' : pad(d.getMonth() + 1) + '/' + d.getFullYear(), NGAY_IN: dmy(today()), NHAN_VIEN: S.user.Hoten }; }
+    CHUONG_TRINH: x['Tên chương trình'], QUA_TANG: x['Loại quà tặng'], THANG_NAM: isNaN(d) ? '....' : pad(d.getMonth() + 1) + '/' + d.getFullYear(), NGAY_IN: dmy(today()), NHAN_VIEN: S.user.Hoten,
+    TEN_TINH: myDv().Tentinh || '', TEN_DON_VI: myDv().Tendonvi || unitName(), DIA_CHI: myDv().Diachi || '', STK: myDv().STK || '', NGAN_HANG: myDv().Nganhang || '', GIAM_DOC: myDv().Giamdoc || '', KE_TOAN: myDv().KeToan || '' }; }
 /* Chữ trong mẫu: {TRUONG} được thay bằng dữ liệu (in đậm), **chữ** in đậm, xuống dòng giữ nguyên */
 function tplText(t, vals) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\{([A-Z_]+)\}/g, (m, k) => k in vals ? `<b>${esc(vals[k] ?? '')}</b>` : m).replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length)).replace(/\n/g, '<br>'); }
 function sigBlock(t, vals) { if (!t.trim()) return '<div></div>'; const [first, ...rest] = t.split('\n'); return `<div style="text-align:center"><b>${tplText(first, vals)}</b>${rest.length ? '<br>' + tplText(rest.join('\n'), vals).replace(/^\((.*?)\)/, '<i>($1)</i>') : ''}</div>`; }
@@ -1303,7 +1306,7 @@ function fitPaper(el, paper) {
 
 /* ---- Báo cáo quà tặng ---- */
 const BC_DEF = { donVi: 'BƯU ĐIỆN TỈNH THANH HOÁ\nBƯU ĐIỆN H. THIỆU HOÁ', ds: 'BÁO CÁO DANH SÁCH KHÁCH HÀNG NHẬN QUÀ TẶNG DỊCH VỤ TKBĐ', th: 'BÁO CÁO TÌNH HÌNH SỬ DỤNG QUÀ TKBĐ' };
-const bcCfg = () => ({ donVi: INFO.bcDonVi || BC_DEF.donVi, ds: INFO.bcTieuDeDS || BC_DEF.ds, th: INFO.bcTieuDeTH || BC_DEF.th });
+const bcCfg = () => ({ donVi: (myDv().Tentinh || myDv().Tendonvi ? [myDv().Tentinh, myDv().Tendonvi].filter(Boolean).join('\n') : '') || INFO.bcDonVi || BC_DEF.donVi, ds: INFO.bcTieuDeDS || BC_DEF.ds, th: INFO.bcTieuDeTH || BC_DEF.th });
 R['bao-cao'] = () => {
   $('#main').innerHTML = `<div class="bar"><label>Từ ngày<input type="date" id="f1" value="${today()}"></label><label>Đến ngày<input type="date" id="f2" value="${today()}"></label>
     <label>Loại báo cáo<select id="f3"><option value="ds">Danh sách khách nhận quà</option><option value="th">Tổng hợp sử dụng quà theo ngày</option></select></label>
@@ -1328,7 +1331,8 @@ R['bao-cao'] = () => {
           <tr><td colspan="2"><b>Tổng cộng</b></td>${gifts.map(g => `<td class="n"><b>${rows.filter(r => r.qua === g).length}</b></td>`).join('')}<td class="n"><b>${rows.length}</b></td></tr></tbody></table></div>`;
       }
       ON_DATA = run;
-      lastHtml = `<div class="paper">${head}${body}<div class="sig"><div><b>LẬP BIỂU</b><br><br><br>${esc(S.user.Hoten)}</div></div></div>`;
+      const dv = myDv(), sg = [['LẬP BIỂU', S.user.Hoten], dv.KeToan ? ['KẾ TOÁN', dv.KeToan] : null, dv.Giamdoc ? ['GIÁM ĐỐC', dv.Giamdoc] : null].filter(Boolean);
+      lastHtml = `<div class="paper">${head}${body}<div class="sig" style="justify-content:${sg.length > 1 ? 'space-around' : 'flex-end'}">${sg.map(([t, n]) => `<div><b>${t}</b><br><br><br>${esc(n)}</div>`).join('')}</div></div>`;
       $('#t').innerHTML = rows.length ? `<div class="stats sm"><div class="stat s-purple"><span>Số khách nhận quà</span><b>${money(rows.length)}</b><small>trong khoảng ngày đã chọn</small></div><div class="stat s-green"><span>Tổng tiền gửi</span><b>${short(rows.reduce((s, r) => s + r.tien, 0))}</b><small>của khách nhận quà</small></div><div class="stat s-orange"><span>Số loại quà</span><b>${gifts.length}</b><small>đã trao</small></div></div>${lastHtml}` : '<div class="card empty">Không có khách nhận quà trong khoảng ngày này</div>';
     } catch (e) { fail(e); }
   };
@@ -1459,7 +1463,8 @@ const ROLE_TEXT = `<div class="role"><b>Admin</b> dùng được mọi chức n�
 R['nhan-vien'] = tableView('DSNV', { key:'MNV', wide:1, cols:['MNV','Hoten','Chucvu','Phong','SDT','QuyenAppsheet','Trangthai'], labels:{ Hoten:'Họ tên', Chucvu:'Chức vụ', Phong:'Phòng', SDT:'Điện thoại', QuyenAppsheet:'Vai trò', Trangthai:'Trạng thái' },
   fmt:{ QuyenAppsheet: s => `<span class="tag ${s === 'Admin' ? 't-thu' : isKS(s) ? 't-chi' : 't-x'}">${s === 'Admin' ? 'Admin' : isKS(s) ? 'Kiểm soát' : 'Nhân viên'}</span>` },
   fields:[{k:'MNV',label:'Mã NV',req:1},{k:'Hoten',label:'Họ tên',req:1},{k:'Ngaysinh',label:'Ngày sinh',type:'date'},{k:'Gioitinh',label:'Giới tính',opts:['Nam','Nữ']},{k:'SDT',label:'Điện thoại'},{k:'Email'},
-    {k:'Phong',label:'Phòng'},{k:'Chucvu',label:'Chức vụ'},{k:'QuyenAppsheet',label:'Vai trò',opts:['Admin','Kiểm soát','User'],def:'User'},{k:'MK',label:'Mật khẩu (để trống nếu không đổi)'},{k:'Trangthai',label:'Trạng thái',opts:['1. Đang làm','2. Nghỉ việc'],def:'1. Đang làm'},{k:'Ghichu',label:'Ghi chú'}],
+    {k:'Phong',label:'Phòng'},{k:'Chucvu',label:'Chức vụ'},{k:'QuyenAppsheet',label:'Vai trò',opts:['Admin','Kiểm soát','User'],def:'User'},{k:'MK',label:'Mật khẩu (để trống nếu không đổi)'},{k:'Trangthai',label:'Trạng thái',opts:['1. Đang làm','2. Nghỉ việc'],def:'1. Đang làm'},{k:'Ghichu',label:'Ghi chú'},
+    {k:'Tentinh',label:'Tên tỉnh (đơn vị cấp trên)'},{k:'Tendonvi',label:'Tên đơn vị'},{k:'Diachi',label:'Địa chỉ đơn vị'},{k:'STK',label:'Số tài khoản'},{k:'Nganhang',label:'Ngân hàng'},{k:'Giamdoc',label:'Giám đốc'},{k:'KeToan',label:'Kế toán'}],
   note: 'Vai trò User là Nhân viên. Bấm Sửa để tick quyền từng chức năng.',
   extra: r => `<div class="grp">Phân quyền</div>${ROLE_TEXT}<div class="btns" style="justify-content:flex-start"><button type="button" class="ghost sm" data-tpl="std">Áp dụng mẫu nhân viên</button><button type="button" class="ghost sm" data-tpl="all">Chọn tất cả</button><button type="button" class="ghost sm" data-tpl="none">Bỏ chọn hết</button></div>
     <div id="mxw" style="overflow-x:auto">${matrix(r.MNV ? Object.fromEntries(ACTS.map(([a, col]) => [a, splitP(r[col])])) : TEMPLATE)}</div>`,
