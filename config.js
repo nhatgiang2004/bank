@@ -1,4 +1,4 @@
 // Link web app Apps Script (Triển khai > Quản lý bản triển khai > URL ứng dụng web, kết thúc bằng /exec).
 // Dán link vào giữa hai dấu nháy rồi Commit. Trang GitHub Pages sẽ dùng dữ liệu thật cho mọi người.
 // Để trống thì trang chạy bản xem thử với dữ liệu mẫu.
-window.LPB_API = 'https://script.google.com/macros/s/AKfycbwl3D5FsGEtqspGRVW1uuxzE8I7cn3YcJZORlPRHUFDdMbZvjBcImxwXD2Z295Z-1NO/exec';
+window.LPB_API = 'https://script.google.com/macros/s/AKfycby4axq-PojzQ6SEGFCqj0aADSZQ7GVDlEIQZUwCzh_6Wwr064JA2OAHplfB7At2dWeb/exec';
