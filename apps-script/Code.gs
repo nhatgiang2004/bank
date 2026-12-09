@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.14.7';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.14.8';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -368,8 +368,8 @@ function profile_(nv) {
     xoa: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxoa)),
   };
 }
-// Kiểm soát luôn xem được số liệu tổng quan ở Trang chủ
-function withDash_(ks, a) { return ks && a.indexOf('DASHBOARD') < 0 ? a.concat(['DASHBOARD']) : a; }
+// Mọi tài khoản đều có Trang chủ số liệu như Admin; số liệu vẫn lọc theo quyền (Nhân viên chỉ thấy số của mình)
+function withDash_(ks, a) { return a.indexOf('DASHBOARD') < 0 ? a.concat(['DASHBOARD']) : a; }
 // Cột giới tính: "Gioitinh", "Giới tính", "GioiTinh"… đều được
 function gtOf_(nv) { for (const k of Object.keys(nv)) if (keyNorm_(k) === 'gioitinh') { const v = String(nv[k] == null ? '' : nv[k]).trim(); if (v) return v; } return ''; }
 function active_(nv) { return !nv.Trangthai || String(nv.Trangthai).indexOf('Đang làm') >= 0; }
