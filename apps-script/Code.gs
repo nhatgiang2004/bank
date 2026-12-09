@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.13.5';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.13.8';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -929,13 +929,14 @@ function saveReceiptTemplate(token, tpl) {
 /** Thông tin hiển thị cả trước khi đăng nhập (logo, tên app, đơn vị, phiên bản). Không chứa dữ liệu nhạy cảm. */
 function publicInfo() {
   const c = getConfig_('THONG_TIN_APP') || {};
-  return { logo: c.logo || '', tenApp: c.tenApp || '', donVi: c.donVi || '', theme: c.theme || 'lpb', version: APP_VERSION };
+  return { logo: c.logo || '', tenApp: c.tenApp || '', donVi: c.donVi || '', theme: c.theme || 'lpb', bcDonVi: c.bcDonVi || '', bcTieuDeDS: c.bcTieuDeDS || '', bcTieuDeTH: c.bcTieuDeTH || '', version: APP_VERSION };
 }
 function saveAppInfo(token, info) {
   const p = auth_(token, 'CẤU HÌNH CHUNG', 'sua');
   const logo = String(info.logo || '').trim();
   if (logo && !/^https:\/\//i.test(logo) && !/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/i.test(logo)) throw new Error('Logo phải là link https:// hoặc ảnh tải lên');
   if (logo.length > 45000) throw new Error('Ảnh logo quá lớn, hãy dùng ảnh nhỏ hơn hoặc dán link');
-  setConfig_('THONG_TIN_APP', { logo, tenApp: String(info.tenApp || '').slice(0, 80), donVi: String(info.donVi || '').slice(0, 120), theme: ['lpb', 'navy', 'green', 'red'].indexOf(info.theme) >= 0 ? info.theme : 'lpb' }, p.MNV + ' - ' + p.Hoten);
+  setConfig_('THONG_TIN_APP', { logo, tenApp: String(info.tenApp || '').slice(0, 80), donVi: String(info.donVi || '').slice(0, 120), theme: ['lpb', 'navy', 'green', 'red'].indexOf(info.theme) >= 0 ? info.theme : 'lpb',
+    bcDonVi: String(info.bcDonVi || '').slice(0, 300), bcTieuDeDS: String(info.bcTieuDeDS || '').slice(0, 200), bcTieuDeTH: String(info.bcTieuDeTH || '').slice(0, 200) }, p.MNV + ' - ' + p.Hoten);
   return publicInfo();
 }

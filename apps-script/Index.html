@@ -302,8 +302,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.13.7'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.13.8'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.13.8', '09/12/2026', 'Cấu hình chung: sửa được đơn vị báo cáo và tiêu đề 2 loại báo cáo quà tặng'],
   ['1.13.7', '08/12/2026', 'Khung đăng nhập mới: biểu tượng tài khoản, tiêu đề Đăng nhập hệ thống, ô nhập có biểu tượng, nút mắt hiện/ẩn mật khẩu, nút ĐĂNG NHẬP lớn'],
   ['1.13.6', '08/12/2026', 'Màn đăng nhập gọn hơn: bỏ dòng "Dữ liệu thật qua Google Apps Script · Đổi kết nối" và "Kiểm tra máy chủ"'],
   ['1.13.5', '08/12/2026', 'Vai trò Kiểm soát sửa và xoá được dữ liệu của mọi nhân viên (theo các chức năng được tick quyền Sửa/Xoá)'],
@@ -818,7 +819,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.13.5';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.13.8';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';
@@ -1301,6 +1302,8 @@ function fitPaper(el, paper) {
 }
 
 /* ---- Báo cáo quà tặng ---- */
+const BC_DEF = { donVi: 'BƯU ĐIỆN TỈNH THANH HOÁ\nBƯU ĐIỆN H. THIỆU HOÁ', ds: 'BÁO CÁO DANH SÁCH KHÁCH HÀNG NHẬN QUÀ TẶNG DỊCH VỤ TKBĐ', th: 'BÁO CÁO TÌNH HÌNH SỬ DỤNG QUÀ TKBĐ' };
+const bcCfg = () => ({ donVi: INFO.bcDonVi || BC_DEF.donVi, ds: INFO.bcTieuDeDS || BC_DEF.ds, th: INFO.bcTieuDeTH || BC_DEF.th });
 R['bao-cao'] = () => {
   $('#main').innerHTML = `<div class="bar"><label>Từ ngày<input type="date" id="f1" value="${today()}"></label><label>Đến ngày<input type="date" id="f2" value="${today()}"></label>
     <label>Loại báo cáo<select id="f3"><option value="ds">Danh sách khách nhận quà</option><option value="th">Tổng hợp sử dụng quà theo ngày</option></select></label>
@@ -1310,8 +1313,8 @@ R['bao-cao'] = () => {
     const from = $('#f1').value, to = $('#f2').value, kind = $('#f3').value;
     try { const rows = await api('reportGifts', from, to);
       const gifts = [...new Set(rows.map(r => r.qua).filter(Boolean))];
-      const head = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="c"><b>BƯU ĐIỆN TỈNH THANH HOÁ</b><br><b>BƯU ĐIỆN H. THIỆU HOÁ</b></div></div>
-        <h4>${kind === 'ds' ? 'BÁO CÁO DANH SÁCH KHÁCH HÀNG NHẬN QUÀ TẶNG DỊCH VỤ TKBĐ' : 'BÁO CÁO TÌNH HÌNH SỬ DỤNG QUÀ TKBĐ'}</h4><div class="c">Từ ngày: ${dmy(from)} &nbsp; Đến ngày: ${dmy(to)}</div><br>`;
+      const bc = bcCfg(), head = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="c">${bc.donVi.split('\n').map(l => l.trim()).filter(Boolean).map(l => `<b>${esc(l)}</b>`).join('<br>')}</div></div>
+        <h4>${esc(kind === 'ds' ? bc.ds : bc.th)}</h4><div class="c">Từ ngày: ${dmy(from)} &nbsp; Đến ngày: ${dmy(to)}</div><br>`;
       let body;
       if (kind === 'ds') {
         const tot = gifts.map(g => rows.filter(r => r.qua === g).length);
@@ -1482,6 +1485,10 @@ R['cau-hinh'] = v => {
     ${ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn-file"><span class="b" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Hoặc tải ảnh logo lên</span><input type="file" id="c_file" accept="image/*" hidden></label><button type="button" class="ghost" id="c_clear">Bỏ logo</button><span class="hint" id="c_src">${/^data:/.test(logo) ? 'Đang dùng ảnh tải lên' : ''}</span></div>` : ''}
     <label class="hint">Tên ứng dụng<input id="c_ten" placeholder="Dịch vụ Tiết kiệm" value="${esc(INFO.tenApp || '')}"${ed ? '' : ' readonly'}></label>
     <label class="hint">Tên đơn vị<input id="c_dv" placeholder="Bưu điện huyện Thiệu Hoá" value="${esc(INFO.donVi || '')}"${ed ? '' : ' readonly'}></label>
+    <div class="grp" style="margin:4px 0 0">Báo cáo quà tặng</div>
+    <label class="hint">Đơn vị báo cáo (góc trên trái, mỗi dòng một cấp)<textarea id="c_bcdv" rows="2" placeholder="${esc(BC_DEF.donVi)}"${ed ? '' : ' readonly'}>${esc(INFO.bcDonVi || BC_DEF.donVi)}</textarea></label>
+    <label class="hint">Tiêu đề báo cáo danh sách khách nhận quà<input id="c_bcds" placeholder="${esc(BC_DEF.ds)}" value="${esc(INFO.bcTieuDeDS || BC_DEF.ds)}"${ed ? '' : ' readonly'}></label>
+    <label class="hint">Tiêu đề báo cáo tổng hợp sử dụng quà<input id="c_bcth" placeholder="${esc(BC_DEF.th)}" value="${esc(INFO.bcTieuDeTH || BC_DEF.th)}"${ed ? '' : ' readonly'}></label>
     <div class="grp" style="margin:4px 0 0">Bố cục màu</div>
     <div class="themes" role="radiogroup" aria-label="Bố cục màu">${Object.entries(THEMES).map(([id, t]) => `<label class="theme"><input type="radio" name="c_theme" value="${id}"${(INFO.theme || 'lpb') === id ? ' checked' : ''}${ed ? '' : ' disabled'}>
       <span class="sw"><i style="background:${t.nav}"></i><i style="background:${t.brand}"></i><i style="background:${t.acc}"></i></span><span>${esc(t.name)}${t.rec ? ' <span class="tag t-ok">Khuyến nghị</span>' : ''}</span></label>`).join('')}</div>
@@ -1499,7 +1506,8 @@ R['cau-hinh'] = v => {
   if (!ed) return;
   $('#c_file').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { logo = await shrinkLogo(f); } catch (er) { return fail(er); } $('#c_logo').value = ''; $('#c_src').textContent = 'Đang dùng ảnh tải lên, bấm Lưu cấu hình để áp dụng'; prev(); };
   $('#c_clear').onclick = () => { logo = ''; $('#c_logo').value = ''; $('#c_src').textContent = ''; prev(); };
-  $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim(), theme: themeSel() };
+  $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim(), theme: themeSel(),
+      bcDonVi: $('#c_bcdv').value.trim(), bcTieuDeDS: $('#c_bcds').value.trim(), bcTieuDeTH: $('#c_bcth').value.trim() };
     const msg = $('#c_msg'); msg.style.color = ''; msg.textContent = 'Đang lưu…'; $('#c_save').disabled = true;
     try { const r = await api('saveAppInfo', info); if (!r) throw new Error('Máy chủ không xác nhận đã lưu. Kiểm tra Code.gs đã là bản ' + APP_VERSION + ' và đã triển khai Phiên bản mới.');
       setInfo(r); toast('Đã lưu cấu hình'); store.del(refKey()); await boot(); }
