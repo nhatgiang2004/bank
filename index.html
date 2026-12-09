@@ -302,8 +302,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.14.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.14.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.14.1', '09/12/2026', 'Thông tin đơn vị: sửa tay trên sheet DSNV có hiệu lực ngay khi mở app; nhận cả tên cột có dấu (Tên đơn vị, Tên tỉnh, Địa chỉ, Số tài khoản, Ngân hàng, Giám đốc, Kế toán)'],
   ['1.14.0', '09/12/2026', 'Thông tin đơn vị theo từng tài khoản: sheet DSNV thêm cột Tentinh, Tendonvi, Diachi, STK, Nganhang, Giamdoc, KeToan; tên đơn vị hiện trên app, đầu báo cáo, chữ ký Kế toán/Giám đốc và các trường {TEN_DON_VI}… trong mẫu phiếu'],
   ['1.13.8', '09/12/2026', 'Cấu hình chung: sửa được đơn vị báo cáo và tiêu đề 2 loại báo cáo quà tặng'],
   ['1.13.7', '08/12/2026', 'Khung đăng nhập mới: biểu tượng tài khoản, tiêu đề Đăng nhập hệ thống, ô nhập có biểu tượng, nút mắt hiện/ẩn mật khẩu, nút ĐĂNG NHẬP lớn'],
@@ -821,7 +822,7 @@ function prefetch_() {
 /* ===== Cảnh báo phiên bản mới =====
    - Giao diện: trên GitHub Pages, cứ 10 phút (và mỗi khi quay lại tab) đọc lại trang để so APP_VERSION; có bản mới thì hiện danh sách thay đổi và nút Cập nhật.
    - Máy chủ: Code.gs cũ hơn bản giao diện cần thì báo cho Admin. */
-const SERVER_MIN = '1.14.0';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
+const SERVER_MIN = '1.14.1';   // bản Code.gs thấp nhất mà giao diện này cần; chỉ tăng khi Code.gs thực sự thay đổi
 const verNum = v => String(v || '0').split('.').map(n => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 let NEWVER = null, LATEST_GS = '0';
 const CODE_GS_RAW = 'https://raw.githubusercontent.com/nhatgiang2004/bank/main/apps-script/Code.gs', CODE_GS_PAGE = 'https://github.com/nhatgiang2004/bank/blob/main/apps-script/Code.gs';

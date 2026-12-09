@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.14.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.14.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -338,8 +338,22 @@ function isKS_(v) { const t = String(v || '').normalize('NFC').trim().toLowerCas
 const DV_COLS = ['Tentinh', 'Tendonvi', 'Diachi', 'STK', 'Nganhang', 'Giamdoc', 'KeToan'];
 function ensureDvCols_() {   // tự thêm các cột còn thiếu vào cuối dòng tiêu đề sheet DSNV
   const sh = sheet_('DSNV'), last = sh.getLastColumn(), head = sh.getRange(1, 1, 1, last).getValues()[0].map(h => String(h).trim());
-  const miss = DV_COLS.filter(c => head.indexOf(c) < 0); if (!miss.length) return false;
+  const hn = head.map(keyNorm_), miss = DV_COLS.filter(c => !DV_ALIAS_[c].some(a => hn.indexOf(a) >= 0)); if (!miss.length) return false;
   sh.getRange(1, last + 1, 1, miss.length).setValues([miss]); SpreadsheetApp.flush(); touch_('DSNV'); return true;
+}
+// Khớp tên cột linh hoạt: "Tendonvi", "Tên đơn vị", "TenDonVi", "Ten don vi" đều được
+const keyNorm_ = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+const DV_ALIAS_ = { Tentinh: ['tentinh', 'tinh', 'donvicaptren'], Tendonvi: ['tendonvi', 'donvi'], Diachi: ['diachi', 'diachidonvi'], STK: ['stk', 'sotaikhoan'], Nganhang: ['nganhang'], Giamdoc: ['giamdoc'], KeToan: ['ketoan'] };
+function dvOf_(nv) {
+  const o = {}, keys = Object.keys(nv);
+  DV_COLS.forEach(c => { const al = DV_ALIAS_[c]; for (const k of keys) { if (al.indexOf(keyNorm_(k)) < 0) continue;
+    const v = String(nv[k] === undefined || nv[k] === null ? '' : nv[k]).trim(); if (v) { o[c] = v; break; } } });
+  return o;
+}
+/** DSNV nhỏ: đọc lại từ sheet khi mở app/đăng nhập để sửa tay trên Google Sheet (tên đơn vị, quyền…) có hiệu lực ngay */
+function refreshDSNV_() {
+  try { const fresh = readVals_('DSNV', true); if (JSON.stringify(fresh) === JSON.stringify(values_('DSNV'))) return false;
+    storeVals_('DSNV', fresh); return true; } catch (e) { return false; }
 }
 function profile_(nv) {
   const isAdmin = String(nv.QuyenAppsheet) === 'Admin', ks = isKS_(nv.QuyenAppsheet);
@@ -347,7 +361,7 @@ function profile_(nv) {
     MNV: nv.MNV, Hoten: String(nv.Hoten).trim(), Chucvu: nv.Chucvu, Phong: nv.Phong, admin: isAdmin,
     viewAll: isAdmin || ks, editAll: isAdmin || (ks && KIEMSOAT_SUA_TAT_CA),
     role: isAdmin ? 'Admin' : ks ? 'Kiểm soát' : 'Nhân viên',
-    dv: DV_COLS.reduce((o, c) => { const v = String(nv[c] === undefined || nv[c] === null ? '' : nv[c]).trim(); if (v) o[c] = v; return o; }, {}),
+    dv: dvOf_(nv),
     xem: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenxem)),
     them: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyenthem)),
     sua: isAdmin ? ALL_MODULES : expandPerm_(splitPerm_(nv.Quyensua)),
@@ -372,6 +386,7 @@ function makeToken_(mnv, ms) {
 }
 
 function login(user, pass, remember) {
+  refreshDSNV_();
   const { rows } = readTable_('DSNV', 'MNV');
   const u = String(user || '').trim().toLowerCase(), pw = String(pass || '').trim();
   if (!u || !pw) throw new Error('Nhập mã nhân viên (hoặc email) và mật khẩu');
@@ -491,6 +506,7 @@ function kiemTra() {
 
 // ===== DỮ LIỆU DÙNG CHUNG =====
 function bootstrap(token, noDash) {
+  if (refreshDSNV_()) { try { const u = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(String(token).split('.')[0])).getDataAsString()).u; CacheService.getScriptCache().remove('p_' + u); } catch (e) {} }
   const me = auth_(token);
   const home = readTable_('Home', 'Module').rows.map(r => ({ group: r.Group, module: r.Module, desc: r.Mota }));
   // JSON hoá để chắc chắn không còn kiểu Date (google.script.run sẽ trả về null nếu có Date)
@@ -515,13 +531,18 @@ function safe_(o) { return JSON.parse(JSON.stringify(o)); }
 function listTable(token, name) {
   const cfg = TABLES[name]; if (!cfg) throw new Error('Bảng không hợp lệ');
   auth_(token, cfg.module, 'xem');
-  return readTable_(name, cfg.key, cfg.skip);
+  const t = readTable_(name, cfg.key, cfg.skip);
+  if (name === 'DSNV') t.rows.forEach(r => { const d = dvOf_(r); DV_COLS.forEach(c => { if (!(c in r)) r[c] = d[c] || ''; }); });   // tên cột chuẩn cho form sửa
+  return t;
 }
 function saveTable(token, name, rec, originalKey) {
   const cfg = TABLES[name]; if (!cfg) throw new Error('Bảng không hợp lệ');
   auth_(token, cfg.module, originalKey ? 'sua' : 'them');
   if (!rec[cfg.key]) throw new Error('Thiếu ' + cfg.key);
-  if (name === 'DSNV') { if (!rec.MK) delete rec.MK; CacheService.getScriptCache().remove('p_' + (originalKey || rec.MNV)); if (DV_COLS.some(c => rec[c])) ensureDvCols_(); }
+  if (name === 'DSNV') { if (!rec.MK) delete rec.MK; CacheService.getScriptCache().remove('p_' + (originalKey || rec.MNV)); if (DV_COLS.some(c => rec[c] !== undefined)) { ensureDvCols_();
+      // sheet có thể đặt tên cột khác (vd "Tên đơn vị"): ghi vào đúng cột đang có
+      const hd = values_('DSNV')[0].map(h => String(h).trim());
+      DV_COLS.forEach(c => { if (!(c in rec) || hd.indexOf(c) >= 0) return; const h = hd.find(x => DV_ALIAS_[c].indexOf(keyNorm_(x)) >= 0); if (h) { rec[h] = rec[c]; delete rec[c]; } }); } }
   return writeRow_(name, cfg.key, rec, originalKey);
 }
 function deleteTable(token, name, key) {
