@@ -303,8 +303,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.15.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.15.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.15.1', '09/12/2026', 'Đơn vị báo cáo lấy từ DSNV in hoa theo dòng tương ứng trong Cấu hình'],
   ['1.15.0', '09/12/2026', 'Cấu hình: đơn vị và tiêu đề báo cáo cho phép chữ đậm, gạch chân (hiện trên báo cáo và bản in)'],
   ['1.14.9', '09/12/2026', 'Trang chủ mọi tài khoản giống Admin, bỏ các ô chức năng'],
   ['1.14.8', '09/12/2026', 'Trang chủ của mọi tài khoản hiển thị giống Admin (số liệu tổng quan); Nhân viên chỉ thấy số liệu của mình'],
@@ -1340,8 +1341,10 @@ const richClean = html => { const d = document.createElement('div'); d.innerHTML
 // Chữ cũ (chưa định dạng): đơn vị in đậm từng dòng như trước, tiêu đề in đậm
 const richOf = (s, legacyBold) => isRich(s) ? richClean(s) : String(s || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => legacyBold ? `<b>${esc(l)}</b>` : esc(l)).join('<br>');
 const bcCfg = () => { const cfgDv = richOf(INFO.bcDonVi || BC_DEF.donVi, true), dvL = [myDv().Tentinh, myDv().Tendonvi].filter(Boolean);
-  // Đơn vị lấy từ DSNV: giữ kiểu chữ (đậm/gạch chân) của dòng tương ứng trong Cấu hình
-  const styled = dvL.length ? (() => { const cl = cfgDv.split('<br>'); return dvL.map((t, i) => { const c = cl[Math.min(i, cl.length - 1)] || '<b></b>'; let h = esc(t); if (/<u>/.test(c)) h = `<u>${h}</u>`; if (/<b>/.test(c)) h = `<b>${h}</b>`; return h; }).join('<br>'); })() : cfgDv;
+  // Đơn vị lấy từ DSNV: giữ kiểu chữ (đậm/gạch chân, IN HOA) của dòng tương ứng trong Cấu hình
+  const styled = dvL.length ? (() => { const cl = cfgDv.split('<br>'); return dvL.map((t, i) => { const c = cl[Math.min(i, cl.length - 1)] || '<b></b>';
+    const ct = c.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ''), up = ct && ct === ct.toLocaleUpperCase('vi') && ct !== ct.toLocaleLowerCase('vi');
+    let h = esc(up ? String(t).toLocaleUpperCase('vi') : t); if (/<u>/.test(c)) h = `<u>${h}</u>`; if (/<b>/.test(c)) h = `<b>${h}</b>`; return h; }).join('<br>'); })() : cfgDv;
   return { donVi: styled, ds: richOf(INFO.bcTieuDeDS || BC_DEF.ds, true), th: richOf(INFO.bcTieuDeTH || BC_DEF.th, true) }; };
 R['bao-cao'] = () => {
   $('#main').innerHTML = `<div class="bar"><label>Từ ngày<input type="date" id="f1" value="${today()}"></label><label>Đến ngày<input type="date" id="f2" value="${today()}"></label>
