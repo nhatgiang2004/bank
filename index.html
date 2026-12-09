@@ -53,7 +53,7 @@ nav{background:linear-gradient(180deg,var(--nav) 0%,var(--navDeep,var(--nav)) 10
 nav .logo{color:var(--navInk);border-bottom-color:var(--navHi)}nav .logo small,nav h6{color:var(--navMute)}
 nav a:hover{background:var(--navHi);color:var(--navInk)}nav a.on{background:var(--navOn);color:var(--navInk);font-weight:700}nav a.on::before{background:var(--navBar)}
 .navfoot{border-top-color:var(--navHi)}nav .me b{color:var(--navInk)}nav .me small{color:var(--navMute)}nav .ver{color:var(--navMute)!important}nav .ver:hover{color:var(--navInk)!important}
-nav .av{box-shadow:0 0 0 2px var(--navOn)}
+nav .av{box-shadow:0 0 0 2px var(--navOn)}.av.avimg{background:#fff;overflow:hidden}.av.avimg i{display:none}.av img{width:100%;height:100%;object-fit:cover;display:block}.av i{font-style:normal}
 .app header{background:linear-gradient(100deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;border-bottom:0;box-shadow:0 4px 14px #10182824}
 .app header h1{color:#fff}.app header .who{color:var(--onBrandMute)}.app header .who b{color:#fff}.app header .av{box-shadow:0 0 0 2px #ffffff8c}
 .app #menuBtn{color:#fff}
@@ -303,8 +303,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.14.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.14.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.14.4', '09/12/2026', 'Menu trái: ảnh giới tính nằm trong vòng tròn avatar thay cho chữ cái đầu; nhận giới tính linh hoạt hơn (Nữ/Nu/Nam…)'],
   ['1.14.3', '09/12/2026', 'Biểu tượng giới tính dùng ảnh Nam/Nữ theo mẫu'],
   ['1.14.2', '09/12/2026', 'Biểu tượng giới tính (Nam/Nữ) trước tên người đăng nhập ở Trang chủ, menu và thanh trên cùng'],
   ['1.14.1', '09/12/2026', 'Thông tin đơn vị: sửa tay trên sheet DSNV có hiệu lực ngay khi mở app; nhận cả tên cột có dấu (Tên đơn vị, Tên tỉnh, Địa chỉ, Số tài khoản, Ngân hàng, Giám đốc, Kế toán)'],
@@ -406,9 +407,14 @@ const store = { get: k => { try { return JSON.parse(localStorage.getItem(k) || '
 { const saved = store.get('lpb_s'); if (saved) S = { ...S, ...saved }; }
 let INFO = store.get('lpb_info') || {};
 /* Biểu tượng giới tính trước tên người đăng nhập (cột Gioitinh trong DSNV: Nam / Nữ) */
-const genderIc = (g = S && S.user && S.user.Gioitinh) => { const t = String(g || '').normalize('NFC').trim().toLowerCase();
-  const f = t === 'nữ' || t === 'nu' || t === 'female', m = t === 'nam' || t === 'male'; if (!f && !m) return '';
-  const src = f ? 'https://cdn1.iconfinder.com/data/icons/user-pictures/100/female1-512.png' : 'https://cdn1.iconfinder.com/data/icons/user-pictures/100/male3-512.png';
+const GIC_SRC = { m: 'https://cdn1.iconfinder.com/data/icons/user-pictures/100/male3-512.png', f: 'https://cdn1.iconfinder.com/data/icons/user-pictures/100/female1-512.png' };
+const genderOf = g => { const t = String(g || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim().toLowerCase();
+  return /^(nu|female|f|gai)\b/.test(t) ? 'f' : /^(nam|male|m|trai)\b/.test(t) ? 'm' : ''; };
+/* Ảnh giới tính trong vòng tròn avatar (menu trái); không có giới tính hoặc ảnh lỗi thì hiện chữ cái đầu */
+const genderAv = (u = S.user) => { const k = genderOf(u.Gioitinh), ini = esc(initials(u.Hoten));
+  return k ? `<span class="av avimg" title="${k === 'f' ? 'Nữ' : 'Nam'}"><img src="${GIC_SRC[k]}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('avimg');this.remove()"><i>${ini}</i></span>` : `<span class="av">${ini}</span>`; };
+const genderIc = (g = S && S.user && S.user.Gioitinh) => { const k = genderOf(g); if (!k) return ''; const f = k === 'f';
+  const src = GIC_SRC[k];
   return `<span class="gic img ${f ? 'gf' : 'gm'}" title="${f ? 'Nữ' : 'Nam'}" aria-label="${f ? 'Nữ' : 'Nam'}"><img src="${src}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('img');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${f ? '<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/>' : '<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6.5-6.5M15.5 3.5h5v5"/>'}</svg></span>`; };
 const myDv = () => (S && S.user && S.user.dv) || {};   // thông tin đơn vị của tài khoản đang đăng nhập (cột Tentinh, Tendonvi… trong DSNV)
 const appName = () => INFO.tenApp || 'Dịch vụ Tiết kiệm', unitName = () => myDv().Tendonvi || INFO.donVi || 'Bưu điện huyện Thiệu Hoá';
@@ -803,7 +809,7 @@ function shell_() {
   allowed.filter(v => v.group !== SYS).forEach(v => { if (v.group !== g) { g = v.group; if (g) navH += `<h6>${esc(g)}</h6>`; } navH += `<a ${link(v.id)}>${svg(v.icon)}<span>${esc(v.name)}</span></a>`; });
   if (sysFirst) navH += `<h6>${esc(SYS)}</h6><a ${link(sysFirst.id)} data-sys>${svg('list')}<span>Hệ thống</span></a>`;
   $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>${navH}
-    <div class="navfoot"><div class="me"><span class="av">${esc(initials(S.user.Hoten))}</span><div><b>${genderIc()}${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
+    <div class="navfoot"><div class="me">${genderAv()}<div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
     <a href="#" id="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></div></nav>
     <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1><div class="who"><div><b>${genderIc()}${esc(S.user.Hoten)}</b><br>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}${DEMO() ? ' · bản xem thử' : ''}</div><span class="av">${esc(initials(S.user.Hoten))}</span></div></header><div id="tabs"></div><main id="main"></main></div>
     <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${svg('list')}<span>Menu</span></a></div></div>`;
