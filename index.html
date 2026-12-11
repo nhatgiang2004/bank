@@ -303,8 +303,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.15.2'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.15.3'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.15.3', '11/12/2026', 'Khôi phục khổ Giấy A5 nằm ngang / A5 nằm dọc ở hộp in báo cáo và bảng lãi suất'],
   ['1.15.2', '11/12/2026', 'Thêm khổ in Giấy A4 nằm ngang (phiếu nhận quà và báo cáo)'],
   ['1.15.1', '09/12/2026', 'Đơn vị báo cáo lấy từ DSNV in hoa theo dòng tương ứng trong Cấu hình'],
   ['1.15.0', '09/12/2026', 'Cấu hình: đơn vị và tiêu đề báo cáo cho phép chữ đậm, gạch chân (hiện trên báo cáo và bản in)'],
@@ -1279,7 +1280,7 @@ R['mau-phieu'] = v => {
 function printPreview(title, html, onPrinted, page, auto) {
   const d = $('#dlg'); d.style.width = 'min(900px,96vw)';
   const KEY = 'lpb_paper2_' + title;   // v2: phiếu mặc định in trên tờ A4 dọc   // nhớ khổ giấy đã chọn lần trước trên máy này
-  let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5a4' : 'a4p'); if (page !== 'a5l' && /^a5/.test(paper)) paper = 'a4p';   // báo cáo: chỉ A4 dọc / A4 ngang
+  let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5a4' : 'a4p'); if (page !== 'a5l' && paper === 'a5a4') paper = 'a4p';
   let pg = document.getElementById('pgsz'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgsz'; document.head.appendChild(pg); }
   const apply = () => {
     pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:6mm 3mm}@media print{#printArea .paper{padding:0;line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
@@ -1291,7 +1292,7 @@ function printPreview(title, html, onPrinted, page, auto) {
     $('#pvw').innerHTML = paper === 'a5p' ? `<div class="a5l a5p">${html}</div>` : paper === 'a4l' ? (page === 'a5l' ? `<div class="a5l a4l">${html}</div>` : html) : paper !== 'a4p' ? `<div class="a5l">${html}</div>` : html;
   };
   d.innerHTML = `<form method="dialog" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${esc(title)}</h3>
-    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5a4">Giấy A4 dọc – phiếu A5 ở nửa trên tờ</option><option value="a4p">Giấy A4 dọc – ${page === 'a5l' ? 'phiếu cả tờ' : 'cả tờ'}</option><option value="a4l">Giấy A4 nằm ngang${page === 'a5l' ? ' – phiếu cả tờ' : ''}</option>${page === 'a5l' ? '<option value="a5p">Giấy A5 nằm dọc</option><option value="a5l">Giấy A5 nằm ngang</option>' : ''}</select></label><small class="hint" id="phint" style="width:100%;text-align:right;margin:0"></small></div>
+    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5a4">Giấy A4 dọc – phiếu A5 ở nửa trên tờ</option><option value="a4p">Giấy A4 dọc – ${page === 'a5l' ? 'phiếu cả tờ' : 'cả tờ'}</option><option value="a4l">Giấy A4 nằm ngang${page === 'a5l' ? ' – phiếu cả tờ' : ''}</option><option value="a5p">Giấy A5 nằm dọc</option><option value="a5l">Giấy A5 nằm ngang</option></select></label><small class="hint" id="phint" style="width:100%;text-align:right;margin:0"></small></div>
     <div id="pvw" style="max-height:65vh;overflow:auto;margin-top:10px"></div>
     <div class="btns"><button type="button" class="ghost" id="pc">Đóng</button><button type="button" id="pp">In</button></div></form>`;
   $('#psz').value = paper; apply();
