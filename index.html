@@ -206,7 +206,7 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .mx td,.mx th{padding:6px 8px;text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--brand)}.mx input:not([type]){min-height:36px;padding:6px 8px}
 .mx input:disabled{opacity:.3}.role{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--tint);border:1px solid var(--tint2);font-size:13px}
 .tabbar{display:none}
-.a5l{background:var(--trk);padding:12px;border-radius:10px}.a5l .paper{aspect-ratio:210/148;max-width:794px;margin:0 auto;padding:26px 38px;font-size:15px!important;line-height:1.6;overflow:hidden;box-shadow:var(--sh2)}.a5l .paper h4{margin:8px 0}
+.a5l{background:var(--trk);padding:12px;border-radius:10px}.a5l .paper{aspect-ratio:210/148;max-width:794px;margin:0 auto;padding:26px 38px;font-size:15px!important;line-height:1.6;overflow:hidden;box-shadow:var(--sh2)}.a5l .paper h4{margin:8px 0}.a4l .paper{aspect-ratio:297/210;max-width:860px}
 .spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 /* Thanh lọc gọn một hàng (Quà tặng) */
 .bar.tb{align-items:center;gap:8px;padding:10px 12px}
@@ -303,8 +303,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.15.1'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.15.2'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.15.2', '11/12/2026', 'Thêm khổ in Giấy A4 nằm ngang (phiếu nhận quà và báo cáo)'],
   ['1.15.1', '09/12/2026', 'Đơn vị báo cáo lấy từ DSNV in hoa theo dòng tương ứng trong Cấu hình'],
   ['1.15.0', '09/12/2026', 'Cấu hình: đơn vị và tiêu đề báo cáo cho phép chữ đậm, gạch chân (hiện trên báo cáo và bản in)'],
   ['1.14.9', '09/12/2026', 'Trang chủ mọi tài khoản giống Admin, bỏ các ô chức năng'],
@@ -1278,18 +1279,19 @@ R['mau-phieu'] = v => {
 function printPreview(title, html, onPrinted, page, auto) {
   const d = $('#dlg'); d.style.width = 'min(900px,96vw)';
   const KEY = 'lpb_paper2_' + title;   // v2: phiếu mặc định in trên tờ A4 dọc   // nhớ khổ giấy đã chọn lần trước trên máy này
-  let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5a4' : 'a4p'); if (page !== 'a5l' && /^a5/.test(paper)) paper = 'a4p';
+  let paper = localStorage.getItem(KEY) || (page === 'a5l' ? 'a5a4' : 'a4p'); if (page !== 'a5l' && /^a5/.test(paper)) paper = 'a4p';   // báo cáo: chỉ A4 dọc / A4 ngang
   let pg = document.getElementById('pgsz'); if (!pg) { pg = document.createElement('style'); pg.id = 'pgsz'; document.head.appendChild(pg); }
   const apply = () => {
     pg.textContent = paper === 'a5l' ? '@page{size:A5 landscape;margin:6mm 3mm}@media print{#printArea .paper{padding:0;line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
       : paper === 'a5a4' ? '@page{size:210mm 297mm;margin:0}@media print{#printArea .paper{line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
       : paper === 'a5p' ? '@page{size:148mm 210mm;margin:8mm 7mm 8mm 10mm}@media print{#printArea .paper{padding:0}#printArea .paper h4{margin:.6em 0}}'
+      : paper === 'a4l' ? '@page{size:297mm 210mm;margin:10mm 10mm 10mm 14mm}@media print{#printArea .paper{padding:0;line-height:1.6}#printArea .paper h4{margin:.5em 0}}'
       : '@page{size:210mm 297mm;margin:12mm 5mm}@media print{#printArea .paper{padding:0}}';
-    $('#phint').textContent = `Bản ${APP_VERSION} · hộp thoại in của trình duyệt sẽ tự là ${paper === 'a5l' ? 'A5 nằm ngang (cần giấy A5)' : paper === 'a5p' ? 'A5 nằm dọc (cần giấy A5)' : 'A4 nằm dọc'}`;
-    $('#pvw').innerHTML = paper === 'a5p' ? `<div class="a5l a5p">${html}</div>` : paper !== 'a4p' ? `<div class="a5l">${html}</div>` : html;
+    $('#phint').textContent = `Bản ${APP_VERSION} · hộp thoại in của trình duyệt sẽ tự là ${paper === 'a5l' ? 'A5 nằm ngang (cần giấy A5)' : paper === 'a5p' ? 'A5 nằm dọc (cần giấy A5)' : paper === 'a4l' ? 'A4 nằm ngang' : 'A4 nằm dọc'}`;
+    $('#pvw').innerHTML = paper === 'a5p' ? `<div class="a5l a5p">${html}</div>` : paper === 'a4l' ? (page === 'a5l' ? `<div class="a5l a4l">${html}</div>` : html) : paper !== 'a4p' ? `<div class="a5l">${html}</div>` : html;
   };
   d.innerHTML = `<form method="dialog" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">${esc(title)}</h3>
-    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5a4">Giấy A4 dọc – phiếu A5 ở nửa trên tờ</option><option value="a4p">Giấy A4 dọc – phiếu cả tờ</option><option value="a5p">Giấy A5 nằm dọc</option><option value="a5l">Giấy A5 nằm ngang</option></select></label><small class="hint" id="phint" style="width:100%;text-align:right;margin:0"></small></div>
+    <label style="display:flex;align-items:center;gap:6px;margin:0">Khổ giấy<select id="psz" style="width:auto"><option value="a5a4">Giấy A4 dọc – phiếu A5 ở nửa trên tờ</option><option value="a4p">Giấy A4 dọc – ${page === 'a5l' ? 'phiếu cả tờ' : 'cả tờ'}</option><option value="a4l">Giấy A4 nằm ngang${page === 'a5l' ? ' – phiếu cả tờ' : ''}</option>${page === 'a5l' ? '<option value="a5p">Giấy A5 nằm dọc</option><option value="a5l">Giấy A5 nằm ngang</option>' : ''}</select></label><small class="hint" id="phint" style="width:100%;text-align:right;margin:0"></small></div>
     <div id="pvw" style="max-height:65vh;overflow:auto;margin-top:10px"></div>
     <div class="btns"><button type="button" class="ghost" id="pc">Đóng</button><button type="button" id="pp">In</button></div></form>`;
   $('#psz').value = paper; apply();
@@ -1305,7 +1307,7 @@ function printPreview(title, html, onPrinted, page, auto) {
 
 /* Phiếu in: phóng cỡ chữ cho nội dung lấp đầy vùng in của khổ giấy (A5 ngang 204×134 mm, A4 dọc 200×270 mm) mà vẫn vừa 1 trang; 'a5a4' = phiếu A5 ngang đặt ở nửa trên tờ A4 dọc */
 function fitPaper(el, paper) {
-  if (!el) return; const mm = 96 / 25.4, [w, h, max] = paper === 'a5l' ? [204, 134, 30] : paper === 'a5a4' ? [193, 134, 30] : paper === 'a5p' ? [131, 192, 24] : [200, 270, 24];
+  if (!el) return; const mm = 96 / 25.4, [w, h, max] = paper === 'a5l' ? [204, 134, 30] : paper === 'a4l' ? [273, 188, 40] : paper === 'a5a4' ? [193, 134, 30] : paper === 'a5p' ? [131, 192, 24] : [200, 270, 24];
   el.classList.toggle('pv', paper === 'a5p');   // khổ dọc hẹp: logo xếp trên quốc hiệu
   Object.assign(el.style, { width: w + 'mm', padding: '0', boxSizing: 'border-box', border: '0' });
   const set = f => el.style.setProperty('font-size', f + 'px', 'important'), fits = () => el.scrollHeight <= h * mm;
