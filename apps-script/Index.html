@@ -235,14 +235,21 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
 .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #1018280f;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:600;min-height:52px;justify-content:center}
 .tabbar a svg{width:22px;height:22px}
+.tabbar{background:var(--card)!important;border-top:0!important;border-radius:22px 22px 0 0;box-shadow:0 -8px 28px #10182824!important;padding:8px 6px calc(8px + env(safe-area-inset-bottom))!important}
+.tabbar a{color:#3b4456!important;background:none!important;font-weight:700!important;font-size:11.5px!important;letter-spacing:.01em;gap:5px!important;padding:4px 2px!important;position:relative}
+.tabbar a .di{transition:transform .18s,box-shadow .18s,filter .18s;filter:saturate(.8);opacity:.9}
+.tabbar a.on{color:var(--c-on,#111827)!important}.tabbar a.on .di{transform:translateY(-3px) scale(1.08);filter:none;opacity:1;box-shadow:0 8px 16px -4px var(--c2)}
+.tabbar a.on::after{content:"";position:absolute;bottom:-2px;width:18px;height:3px;border-radius:3px;background:currentColor}
+.di{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--c1),var(--c2));display:grid;place-items:center;flex:none;box-shadow:0 4px 10px -4px var(--c2)}
+.di svg{width:20px!important;height:20px!important;color:#fff!important;stroke-width:2.1}
 #msheet{position:fixed;inset:0;z-index:40}#msheet .ms-bg{position:absolute;inset:0;background:#0c111d80;opacity:0;transition:opacity .2s}#msheet.on .ms-bg{opacity:1}
 #msheet .ms{position:absolute;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease;box-shadow:0 -10px 30px #10182833}#msheet.on .ms{transform:none}
 #msheet .ms-h{display:block;width:40px;height:4px;border-radius:4px;background:var(--line2);margin:4px auto 12px}
 #msheet .ms-me{display:flex;gap:12px;align-items:center;padding:4px 4px 14px;border-bottom:1px solid var(--line)}#msheet .ms-me .av{width:44px;height:44px}#msheet .ms-me b{display:block;font-size:16px}#msheet .ms-me small{color:var(--mute)}
 #msheet .ms-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
 #msheet .ms-g a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;text-align:center;background:var(--bg,#f6f7f9)}
-#msheet .ms-g a i{width:44px;height:44px;border-radius:12px;background:var(--tint);display:grid;place-items:center}#msheet .ms-g a svg{width:22px;height:22px;color:var(--brand)}
-#msheet .ms-l{display:grid;padding-top:6px}#msheet .ms-l a{display:flex;gap:12px;align-items:center;padding:12px 6px;color:var(--ink);text-decoration:none;font-weight:600}#msheet .ms-l a svg{width:22px;height:22px;color:var(--mute)}#msheet .ms-l a.ver{color:var(--mute)!important;font-weight:400;font-size:13px}.tabbar a.on{color:var(--brand);background:var(--tint)}
+#msheet .ms-g a .di{width:46px;height:46px;border-radius:14px}#msheet .ms-g a{font-weight:700}
+#msheet .ms-l{display:grid;padding-top:6px}#msheet .ms-l a{display:flex;gap:12px;align-items:center;padding:12px 6px;color:var(--ink);text-decoration:none;font-weight:600}#msheet .ms-l a .di{width:32px;height:32px;border-radius:10px}#msheet .ms-l a .di svg{width:17px!important;height:17px!important}#msheet .ms-l a.ver{color:var(--mute)!important;font-weight:400;font-size:13px}.tabbar a.on{color:var(--brand);background:var(--tint)}
 .tabbar{background:linear-gradient(180deg,var(--nav),var(--navDeep,var(--nav)));border-top:0;box-shadow:0 -6px 20px #10182826}.tabbar a{color:var(--navMute)}.tabbar a.on{color:var(--navInk);background:var(--navOn)}
 .hero{padding:18px;border-radius:16px;margin-bottom:14px}.hero h2{font-size:21px}.hero .per{min-width:0;width:100%}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border-radius:14px}.bar label{max-width:none}.bar .grow{grid-column:1/-1}
@@ -311,8 +318,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.15.4'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.15.5'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.15.5', '12/12/2026', 'Điện thoại: dock mới nền sáng, chữ đậm, biểu tượng màu'],
   ['1.15.4', '12/12/2026', 'Điện thoại: nút Thêm trên dock mở bảng các chức năng còn lại, tài khoản, đăng xuất'],
   ['1.15.3', '11/12/2026', 'Khôi phục khổ Giấy A5 nằm ngang / A5 nằm dọc ở hộp in báo cáo và bảng lãi suất'],
   ['1.15.2', '11/12/2026', 'Thêm khổ in Giấy A4 nằm ngang (phiếu nhận quà và báo cáo)'],
@@ -813,6 +821,10 @@ async function boot_() {
   try { store.set(refKey(), { ...S.ref, _t: Date.now() }); } catch (e) {}
   shell_();
 }
+/* Màu biểu tượng (chip gradient, biểu tượng trắng) cho dock và bảng Thêm trên điện thoại */
+const DOCK_COL = { 'trang-chu': ['#4f8df7', '#2459d6'], 'phat-sinh': ['#28c486', '#0b8f5a'], 'qua-tang': ['#ff6f91', '#d92e62'], 'vay-cam-co': ['#ffa53d', '#e86b0c'],
+  'vay-huu-tri': ['#a07bf5', '#6b45d8'], 'bao-cao': ['#27c1d6', '#0a879c'], sys: ['#7c8aa5', '#4a5772'], more: ['#56627a', '#2b3448'], acc: ['#4f8df7', '#2459d6'], out: ['#f0607a', '#c62845'] };
+const dIc = (id, icon) => { const c = DOCK_COL[id] || DOCK_COL.sys; return `<i class="di" style="--c1:${c[0]};--c2:${c[1]}">${svg(icon)}</i>`; };
 const DOCK_IDS = ['trang-chu', 'phat-sinh', 'qua-tang', 'vay-cam-co', 'vay-huu-tri', 'bao-cao'];
 const dockPick_ = allowed => DOCK_IDS.map(id => allowed.find(v => v.id === id)).filter(Boolean).slice(0, 4);
 /* Điện thoại: nút "Thêm" ở dock mở bảng các chức năng còn lại (không nằm trên dock) */
@@ -823,8 +835,8 @@ function moreSheet_(allowed) {
   sh = document.createElement('div'); sh.id = 'msheet';
   sh.innerHTML = `<div class="ms-bg"></div><div class="ms" role="dialog" aria-label="Chức năng khác"><i class="ms-h"></i>
     <div class="ms-me">${genderAv()}<div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
-    ${rest.length ? `<div class="ms-g">${rest.map(v => `<a ${link(v.id)}><i>${svg(v.icon)}</i><span>${esc(v.name)}</span></a>`).join('')}</div>` : ''}
-    <div class="ms-l"><a href="#" data-a="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" data-a="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" data-a="ver" class="ver">Phiên bản ${APP_VERSION}</a></div></div>`;
+    ${rest.length ? `<div class="ms-g">${rest.map(v => `<a ${link(v.id)}>${dIc(v.group === SYS ? 'sys' : v.id, v.icon)}<span>${esc(v.name)}</span></a>`).join('')}</div>` : ''}
+    <div class="ms-l"><a href="#" data-a="acc">${dIc('acc', 'users')}<span>Tài khoản của tôi</span></a><a href="#" data-a="out">${dIc('out', 'out')}<span>Đăng xuất</span></a><a href="#" data-a="ver" class="ver">Phiên bản ${APP_VERSION}</a></div></div>`;
   document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
   const close = () => { sh.classList.remove('on'); setTimeout(() => sh.remove(), 200); };
   sh.querySelector('.ms-bg').onclick = close;
@@ -834,7 +846,7 @@ function moreSheet_(allowed) {
 function tabbar_(allowed) {
   const pick = dockPick_(allowed);
   const short = { 'trang-chu': 'Trang chủ', 'phat-sinh': 'Phát sinh', 'qua-tang': 'Quà tặng', 'vay-cam-co': 'Cầm cố', 'vay-huu-tri': 'Hưu trí', 'bao-cao': 'Báo cáo' };
-  return pick.map(v => `<a ${link(v.id)}>${svg(v.icon)}<span>${esc(short[v.id] || v.name)}</span></a>`).join('');
+  return pick.map(v => `<a ${link(v.id)}>${dIc(v.id, v.icon)}<span>${esc(short[v.id] || v.name)}</span></a>`).join('');
 }
 function shell_() {
   clearTimeout(window.__lpbWatch);
@@ -849,7 +861,7 @@ function shell_() {
     <div class="navfoot"><div class="me">${genderAv()}<div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
     <a href="#" id="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></div></nav>
     <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1></header><div id="tabs"></div><main id="main"></main></div>
-    <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${svg('grid')}<span>Thêm</span></a></div></div>`;
+    <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${dIc('more', 'grid')}<span>Thêm</span></a></div></div>`;
   $('#more').onclick = e => { e.preventDefault(); moreSheet_(allowed); };
   $('#out').onclick = e => { e.preventDefault(); logout(); };
   $('#acc').onclick = e => { e.preventDefault(); account(); };
