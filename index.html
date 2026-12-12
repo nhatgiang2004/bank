@@ -318,8 +318,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.15.5'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.15.6'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.15.6', '12/12/2026', 'Điện thoại: Báo cáo quà tặng ra dock, Vay cầm cố vào bảng Thêm'],
   ['1.15.5', '12/12/2026', 'Điện thoại: dock mới nền sáng, chữ đậm, biểu tượng màu'],
   ['1.15.4', '12/12/2026', 'Điện thoại: nút Thêm trên dock mở bảng các chức năng còn lại, tài khoản, đăng xuất'],
   ['1.15.3', '11/12/2026', 'Khôi phục khổ Giấy A5 nằm ngang / A5 nằm dọc ở hộp in báo cáo và bảng lãi suất'],
@@ -825,7 +826,7 @@ async function boot_() {
 const DOCK_COL = { 'trang-chu': ['#4f8df7', '#2459d6'], 'phat-sinh': ['#28c486', '#0b8f5a'], 'qua-tang': ['#ff6f91', '#d92e62'], 'vay-cam-co': ['#ffa53d', '#e86b0c'],
   'vay-huu-tri': ['#a07bf5', '#6b45d8'], 'bao-cao': ['#27c1d6', '#0a879c'], sys: ['#7c8aa5', '#4a5772'], more: ['#56627a', '#2b3448'], acc: ['#4f8df7', '#2459d6'], out: ['#f0607a', '#c62845'] };
 const dIc = (id, icon) => { const c = DOCK_COL[id] || DOCK_COL.sys; return `<i class="di" style="--c1:${c[0]};--c2:${c[1]}">${svg(icon)}</i>`; };
-const DOCK_IDS = ['trang-chu', 'phat-sinh', 'qua-tang', 'vay-cam-co', 'vay-huu-tri', 'bao-cao'];
+const DOCK_IDS = ['trang-chu', 'phat-sinh', 'qua-tang', 'bao-cao', 'vay-cam-co', 'vay-huu-tri'];
 const dockPick_ = allowed => DOCK_IDS.map(id => allowed.find(v => v.id === id)).filter(Boolean).slice(0, 4);
 /* Điện thoại: nút "Thêm" ở dock mở bảng các chức năng còn lại (không nằm trên dock) */
 function moreSheet_(allowed) {
