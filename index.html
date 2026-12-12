@@ -234,7 +234,15 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
 .upd{padding:10px 14px}
 .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #1018280f;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:600;min-height:52px;justify-content:center}
-.tabbar a svg{width:22px;height:22px}.tabbar a.on{color:var(--brand);background:var(--tint)}
+.tabbar a svg{width:22px;height:22px}
+#msheet{position:fixed;inset:0;z-index:40}#msheet .ms-bg{position:absolute;inset:0;background:#0c111d80;opacity:0;transition:opacity .2s}#msheet.on .ms-bg{opacity:1}
+#msheet .ms{position:absolute;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease;box-shadow:0 -10px 30px #10182833}#msheet.on .ms{transform:none}
+#msheet .ms-h{display:block;width:40px;height:4px;border-radius:4px;background:var(--line2);margin:4px auto 12px}
+#msheet .ms-me{display:flex;gap:12px;align-items:center;padding:4px 4px 14px;border-bottom:1px solid var(--line)}#msheet .ms-me .av{width:44px;height:44px}#msheet .ms-me b{display:block;font-size:16px}#msheet .ms-me small{color:var(--mute)}
+#msheet .ms-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+#msheet .ms-g a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;text-align:center;background:var(--bg,#f6f7f9)}
+#msheet .ms-g a i{width:44px;height:44px;border-radius:12px;background:var(--tint);display:grid;place-items:center}#msheet .ms-g a svg{width:22px;height:22px;color:var(--brand)}
+#msheet .ms-l{display:grid;padding-top:6px}#msheet .ms-l a{display:flex;gap:12px;align-items:center;padding:12px 6px;color:var(--ink);text-decoration:none;font-weight:600}#msheet .ms-l a svg{width:22px;height:22px;color:var(--mute)}#msheet .ms-l a.ver{color:var(--mute)!important;font-weight:400;font-size:13px}.tabbar a.on{color:var(--brand);background:var(--tint)}
 .tabbar{background:linear-gradient(180deg,var(--nav),var(--navDeep,var(--nav)));border-top:0;box-shadow:0 -6px 20px #10182826}.tabbar a{color:var(--navMute)}.tabbar a.on{color:var(--navInk);background:var(--navOn)}
 .hero{padding:18px;border-radius:16px;margin-bottom:14px}.hero h2{font-size:21px}.hero .per{min-width:0;width:100%}
 .bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border-radius:14px}.bar label{max-width:none}.bar .grow{grid-column:1/-1}
@@ -303,8 +311,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.15.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.15.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.15.4', '12/12/2026', 'Điện thoại: nút Thêm trên dock mở bảng các chức năng còn lại, tài khoản, đăng xuất'],
   ['1.15.3', '11/12/2026', 'Khôi phục khổ Giấy A5 nằm ngang / A5 nằm dọc ở hộp in báo cáo và bảng lãi suất'],
   ['1.15.2', '11/12/2026', 'Thêm khổ in Giấy A4 nằm ngang (phiếu nhận quà và báo cáo)'],
   ['1.15.1', '09/12/2026', 'Đơn vị báo cáo lấy từ DSNV in hoa theo dòng tương ứng trong Cấu hình'],
@@ -695,6 +704,7 @@ const IC = {
   users:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6"/>',
   flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
   box:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',
+  grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
   rate:'<path d="M5 19L19 5"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>',
 };
@@ -803,8 +813,26 @@ async function boot_() {
   try { store.set(refKey(), { ...S.ref, _t: Date.now() }); } catch (e) {}
   shell_();
 }
+const DOCK_IDS = ['trang-chu', 'phat-sinh', 'qua-tang', 'vay-cam-co', 'vay-huu-tri', 'bao-cao'];
+const dockPick_ = allowed => DOCK_IDS.map(id => allowed.find(v => v.id === id)).filter(Boolean).slice(0, 4);
+/* Điện thoại: nút "Thêm" ở dock mở bảng các chức năng còn lại (không nằm trên dock) */
+function moreSheet_(allowed) {
+  let sh = $('#msheet'); if (sh) { sh.remove(); return; }
+  const inDock = dockPick_(allowed).map(v => v.id), sysFirst = allowed.find(v => v.group === SYS);
+  const rest = allowed.filter(v => v.group !== SYS && !inDock.includes(v.id)).concat(sysFirst ? [{ ...sysFirst, name: 'Hệ thống', icon: 'list' }] : []);
+  sh = document.createElement('div'); sh.id = 'msheet';
+  sh.innerHTML = `<div class="ms-bg"></div><div class="ms" role="dialog" aria-label="Chức năng khác"><i class="ms-h"></i>
+    <div class="ms-me">${genderAv()}<div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
+    ${rest.length ? `<div class="ms-g">${rest.map(v => `<a ${link(v.id)}><i>${svg(v.icon)}</i><span>${esc(v.name)}</span></a>`).join('')}</div>` : ''}
+    <div class="ms-l"><a href="#" data-a="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" data-a="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" data-a="ver" class="ver">Phiên bản ${APP_VERSION}</a></div></div>`;
+  document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
+  const close = () => { sh.classList.remove('on'); setTimeout(() => sh.remove(), 200); };
+  sh.querySelector('.ms-bg').onclick = close;
+  sh.querySelectorAll('.ms-g a').forEach(a => a.addEventListener('click', close));
+  sh.querySelectorAll('[data-a]').forEach(a => a.onclick = e => { e.preventDefault(); close(); ({ acc: account, out: logout, ver: versionDlg })[a.dataset.a](); });
+}
 function tabbar_(allowed) {
-  const pick = ['trang-chu', 'phat-sinh', 'qua-tang', 'vay-cam-co', 'vay-huu-tri', 'bao-cao'].map(id => allowed.find(v => v.id === id)).filter(Boolean).slice(0, 4);
+  const pick = dockPick_(allowed);
   const short = { 'trang-chu': 'Trang chủ', 'phat-sinh': 'Phát sinh', 'qua-tang': 'Quà tặng', 'vay-cam-co': 'Cầm cố', 'vay-huu-tri': 'Hưu trí', 'bao-cao': 'Báo cáo' };
   return pick.map(v => `<a ${link(v.id)}>${svg(v.icon)}<span>${esc(short[v.id] || v.name)}</span></a>`).join('');
 }
@@ -821,8 +849,8 @@ function shell_() {
     <div class="navfoot"><div class="me">${genderAv()}<div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
     <a href="#" id="acc">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver">Phiên bản ${APP_VERSION}</a></div></nav>
     <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1></header><div id="tabs"></div><main id="main"></main></div>
-    <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${svg('list')}<span>Menu</span></a></div></div>`;
-  $('#more').onclick = e => { e.preventDefault(); $('#nav').classList.toggle('open'); };
+    <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${svg('grid')}<span>Thêm</span></a></div></div>`;
+  $('#more').onclick = e => { e.preventDefault(); moreSheet_(allowed); };
   $('#out').onclick = e => { e.preventDefault(); logout(); };
   $('#acc').onclick = e => { e.preventDefault(); account(); };
   $('#ver').onclick = e => { e.preventDefault(); versionDlg(); };
