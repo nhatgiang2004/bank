@@ -164,6 +164,19 @@ dialog h3{margin:0 0 4px;font-size:18px;font-weight:700;padding-bottom:14px;bord
 .split .pwt.eye{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--mute);border:0}.split .pwt.eye svg{width:22px;height:22px}.split .pw input{padding-right:56px}
 .split label.chk{font-size:14.5px;font-weight:500}.split label.chk input{width:20px;height:20px}
 .split button#lb{min-height:56px;border-radius:14px;font-size:16px;font-weight:800;letter-spacing:.08em;border:0;background:linear-gradient(110deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#000));box-shadow:0 10px 24px -10px color-mix(in srgb,var(--brand) 70%,transparent);display:flex;align-items:center;justify-content:center;gap:12px}.split button#lb .arr{width:20px;height:20px}
+/* Đăng nhập dạng khung giữa màn hình, nền ảnh đổi mỗi tuần, màu theo Bố cục màu */
+.split.lg{grid-template-columns:1fr;place-items:center;position:relative;padding:28px 16px;background:var(--nav);overflow:hidden}
+.lgbg{position:fixed;inset:0;background-size:cover;background-position:center}.lgbg::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,color-mix(in srgb,var(--nav) 30%,transparent),color-mix(in srgb,var(--navDeep,var(--nav)) 55%,transparent))}
+.split.lg .form{position:relative;width:min(470px,100%);padding:34px 34px 24px;border-radius:28px;background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 30px 70px -20px #00000080,0 0 0 1px #ffffff40}
+.split.lg form{width:100%}
+.split.lg .lic{width:96px;height:96px;border-radius:26px;background:var(--tint);padding:10px;box-sizing:border-box}
+.split.lg .lic .l-big{width:100%;height:100%;object-fit:contain;border-radius:14px;box-shadow:none;background:none}.split.lg .lic .logo-ic.l-big{display:grid;place-items:center;background:none;color:var(--brand)}.split.lg .lic .logo-ic svg{width:44px;height:44px}
+.split.lg .lapp{display:grid;gap:2px;font-size:14.5px;color:var(--brand);margin-top:2px}.split.lg .lapp small{color:var(--mute);font-size:13px;font-weight:500}
+.split.lg .lhead h1{color:var(--ink);font-size:clamp(26px,3.4vw,32px)}
+.split.lg button#lb{background:linear-gradient(110deg,var(--brand),var(--brand2,var(--brand)) 55%,color-mix(in srgb,var(--brand) 70%,#000))}
+@media(max-width:520px){.split.lg{padding:18px 12px;align-items:center}.split.lg .form{padding:26px 20px 18px;border-radius:24px}.split.lg .lic{width:80px;height:80px}}
+.bgthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.bgthumbs figure{margin:0;display:grid;gap:4px;font-size:12px;color:var(--mute)}.bgthumbs figure>div{aspect-ratio:16/10;border-radius:10px;background:#0001 center/cover no-repeat;border:1px solid var(--line)}.bgthumbs figure.now>div{outline:3px solid var(--brand);outline-offset:1px}.bgthumbs figure.now{color:var(--brand);font-weight:700}
+.bgwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:start}@media(max-width:700px){.bgwrap{grid-template-columns:1fr}}
 .gic{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;margin-right:.35em;vertical-align:-.2em;flex:none}.gic svg{width:.8em;height:.8em}.gic.gm{background:#dbeafe;color:#1d4ed8}.gic.gf{background:#fce7f3;color:#be185d}.gic.img{width:1.6em;height:1.6em;background:none;vertical-align:-.4em}.gic.img svg{display:none}.gic img{width:100%;height:100%;object-fit:contain;display:block}
 .foot{font-size:12px;color:var(--mute);text-align:center}
 @media(max-width:820px){.split{grid-template-columns:1fr}.split .side{padding:28px 22px;gap:14px}.split .pitch p,.split ul{display:none}.split .pitch h2{font-size:22px}.split .side::before{width:300px;height:300px;border-width:36px;right:-120px;top:-120px}.split .side::after{display:none}}
@@ -319,8 +332,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.15.7'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.16.0'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.16.0', '13/12/2026', 'Màn hình đăng nhập dạng khung giữa nền ảnh, logo app ở trên, màu theo Bố cục màu; nền đổi mỗi tuần (link ảnh trong Cấu hình hoặc 6 mẫu dựng sẵn)'],
   ['1.15.7', '12/12/2026', 'Điện thoại: bộ biểu tượng dock mới (Phosphor duotone, màu theo chức năng)'],
   ['1.15.6', '12/12/2026', 'Điện thoại: Báo cáo quà tặng ra dock, Vay cầm cố vào bảng Thêm'],
   ['1.15.5', '12/12/2026', 'Điện thoại: dock mới nền sáng, chữ đậm, biểu tượng màu'],
@@ -460,6 +474,19 @@ const THEMES = {
 function applyTheme(id) { const t = THEMES[id] || THEMES.lpb, st = document.documentElement.style;
   Object.entries(t).forEach(([k, v]) => { if (k !== 'name' && k !== 'rec') st.setProperty('--' + k, v); });
   st.setProperty('--tint', t.brand + '14'); st.setProperty('--tint2', t.brand + '2e'); }
+/* Nền màn hình đăng nhập: mỗi tuần một mẫu. Dùng link ảnh trong Cấu hình (mỗi dòng 1 link); không có link thì dùng 6 mẫu dựng sẵn theo màu giao diện */
+const weekNo = () => Math.floor((Date.now() / 864e5 + 3) / 7);   // số tuần tính từ thứ Hai
+const bgLinks = (i = INFO) => (Array.isArray(i.bgs) ? i.bgs : String(i.bgs || '').split(/\n/)).map(x => String(x).trim()).filter(x => /^https:\/\//i.test(x));
+const BG_BUILTIN = [
+  (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><path d="M0 620 C 300 520 520 760 860 640 S 1400 520 1600 600 V900 H0Z" fill="#fff" opacity=".08"/><path d="M0 720 C 360 640 600 860 980 740 S 1440 660 1600 720 V900 H0Z" fill="#fff" opacity=".1"/><path d="M0 820 C 420 760 700 900 1100 830 S 1500 790 1600 820 V900 H0Z" fill="${c}" opacity=".25"/></svg>`,
+  (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="${a}"/><circle cx="1350" cy="120" r="420" fill="${b}" opacity=".9"/><circle cx="200" cy="860" r="360" fill="${b}" opacity=".7"/><circle cx="1180" cy="760" r="160" fill="${c}" opacity=".35"/><circle cx="420" cy="160" r="90" fill="#fff" opacity=".08"/><circle cx="820" cy="460" r="260" fill="#fff" opacity=".04"/></svg>`,
+  (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><pattern id="d" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="2" fill="#fff" opacity=".14"/></pattern><radialGradient id="r" cx=".2" cy=".1" r="1.1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></radialGradient></defs><rect width="1600" height="900" fill="url(#r)"/><rect width="1600" height="900" fill="url(#d)"/><path d="M1600 0 L900 0 L1600 700Z" fill="${c}" opacity=".18"/></svg>`,
+  (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="${a}"/><g fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2">${Array.from({ length: 14 }, (_, k) => `<path d="M-100 ${120 + k * 60} C 300 ${40 + k * 60} 600 ${260 + k * 60} 900 ${150 + k * 60} S 1500 ${60 + k * 60} 1700 ${170 + k * 60}"/>`).join('')}</g><circle cx="1400" cy="150" r="260" fill="${b}" opacity=".6"/><circle cx="1400" cy="150" r="120" fill="${c}" opacity=".25"/></svg>`,
+  (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><g fill="#fff" opacity=".07"><rect x="-200" y="560" width="900" height="900" rx="160" transform="rotate(-30 250 1010)"/><rect x="1000" y="-500" width="900" height="900" rx="160" transform="rotate(-30 1450 -50)"/></g></svg>`,
+  (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="${b}"/><path d="M0 0 H1600 V380 C1200 520 800 250 0 470Z" fill="${a}"/><path d="M0 470 C800 250 1200 520 1600 380 V420 C1200 560 800 300 0 520Z" fill="${c}" opacity=".5"/><g fill="#fff" opacity=".1">${Array.from({ length: 22 }, (_, k) => `<circle cx="${(k * 337) % 1600}" cy="${560 + (k * 131) % 320}" r="${4 + (k % 4) * 3}"/>`).join('')}</g></svg>`,
+];
+const bgBuiltin = (k, theme) => { const t = THEMES[theme] || THEMES[INFO.theme] || THEMES.lpb; return 'data:image/svg+xml,' + encodeURIComponent(BG_BUILTIN[k % BG_BUILTIN.length](t.navDeep || t.nav, t.brand2 || t.brand, t.acc)); };
+const bgOfWeek = (i = INFO) => { const L = bgLinks(i); return L.length ? logoSrc(L[weekNo() % L.length]).replace(/sz=w400$/, 'sz=w2000') : bgBuiltin(weekNo(), i.theme); };
 function initials(n) { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] : '') + (w.length ? w[w.length - 1][0] : '?')).toUpperCase(); }
 function setInfo(i) { if (!i) return; INFO = i; store.set('lpb_info', i); document.title = appName(); applyTheme(i.theme); setIcons(); }
 /* Icon khi "Thêm vào màn hình chính": dùng logo trong Cấu hình chung (favicon, apple-touch-icon, manifest) */
@@ -744,15 +771,9 @@ const DESC = {'phat-sinh':'Nhập thu/chi tiết kiệm bưu điện','qua-tang'
 
 /* ================= ĐĂNG NHẬP ================= */
 function renderLogin() {
-  $('#root').innerHTML = `<div class="split">
-    <section class="side">
-      <div class="brand">${logoHtml('l-login')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>
-      <div class="pitch"><h2>Quản lý tiết kiệm và dịch vụ vay tại quầy</h2>
-        <p>Theo dõi phát sinh thu chi, quà tặng khách hàng, hồ sơ vay và lãi suất trên một màn hình, đọc ghi trực tiếp Google Sheet.</p></div>
-      <ul><li><i>✓</i>Phát sinh TKBĐ, quà tặng và in phiếu nhận quà</li><li><i>✓</i>Hồ sơ vay cầm cố, vay hưu trí kèm ảnh giấy tờ</li><li><i>✓</i>Báo cáo, dashboard và bảng lãi suất</li></ul>
-    </section>
+  $('#root').innerHTML = `<div class="split lg"><div class="lgbg" style="background-image:url('${esc(bgOfWeek())}')"></div>
     <section class="form"><form id="lf">
-      <div class="lhead"><span class="lic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="7.5" r="3.5"/><path d="M3.5 20c.6-3.6 3.3-6 6.5-6 1.2 0 2.3.3 3.2.9"/><circle cx="18" cy="17.5" r="2"/><path d="M18 13.8v1.2M18 20v1.2M14.3 17.5h1.2M20.5 17.5h1.2M15.4 14.9l.8.8M19.8 19.3l.8.8M15.4 20.1l.8-.8M19.8 15.7l.8-.8"/></svg></span>
+      <div class="lhead"><span class="lic">${logoHtml('l-big')}</span><div class="lapp"><b>${esc(appName())}</b><small>${esc(unitName())}</small></div>
         <h1>Đăng nhập hệ thống</h1><p class="sub">Đăng nhập bằng tài khoản do trung tâm cấp</p></div>
       <label class="f">Tài khoản<span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5"/></svg><input id="lu" autocomplete="username" placeholder="Nhập mã tài khoản được cấp" required></span></label>
       <label class="f">Mật khẩu<span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>${pwField('lp', 'current-password', 1)}</span></label>
@@ -1577,6 +1598,9 @@ R['cau-hinh'] = v => {
     ${ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn-file"><span class="b" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Hoặc tải ảnh logo lên</span><input type="file" id="c_file" accept="image/*" hidden></label><button type="button" class="ghost" id="c_clear">Bỏ logo</button><span class="hint" id="c_src">${/^data:/.test(logo) ? 'Đang dùng ảnh tải lên' : ''}</span></div>` : ''}
     <label class="hint">Tên ứng dụng<input id="c_ten" placeholder="Dịch vụ Tiết kiệm" value="${esc(INFO.tenApp || '')}"${ed ? '' : ' readonly'}></label>
     <label class="hint">Tên đơn vị<input id="c_dv" placeholder="Bưu điện huyện Thiệu Hoá" value="${esc(INFO.donVi || '')}"${ed ? '' : ' readonly'}></label>
+    <div class="grp" style="margin:4px 0 0">Nền màn hình đăng nhập (mỗi tuần một mẫu)</div>
+    <div class="bgwrap"><label class="hint">Link ảnh nền (tuỳ chọn, mỗi dòng 1 link https:// hoặc link Google Drive). Để trống thì dùng 6 mẫu dựng sẵn theo màu giao diện.<textarea id="c_bgs" rows="5" placeholder="https://drive.google.com/file/d/…/view"${ed ? '' : ' readonly'}>${esc(bgLinks().join('\n'))}</textarea></label>
+      <div><div class="hint" id="c_bgh" style="margin-bottom:6px"></div><div class="bgthumbs" id="c_bgt"></div></div></div>
     <div class="grp" style="margin:4px 0 0">Báo cáo quà tặng</div>
     ${[['c_bcdv', 'Đơn vị báo cáo (góc trên trái, mỗi dòng một cấp)', INFO.bcDonVi || BC_DEF.donVi, 1], ['c_bcds', 'Tiêu đề báo cáo danh sách khách nhận quà', INFO.bcTieuDeDS || BC_DEF.ds], ['c_bcth', 'Tiêu đề báo cáo tổng hợp sử dụng quà', INFO.bcTieuDeTH || BC_DEF.th]].map(([id, lb, val, multi]) =>
       `<div class="hint rtw"><span>${lb}</span>${ed ? `<span class="rtbar"><button type="button" class="ghost sm" data-cmd="bold" title="Chữ đậm (Ctrl+B)"><b>B</b></button><button type="button" class="ghost sm" data-cmd="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button></span>` : ''}
@@ -1594,6 +1618,11 @@ R['cau-hinh'] = v => {
     $('#c_prev').innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center">${logoHtml('l-login', lg)}<div><b style="font-size:20px">${esc(tn)}</b><div class="hint">${esc(dv)}</div></div></div>
       <div class="card" style="display:flex;gap:10px;align-items:center;font-weight:700;padding:12px 14px">${logoHtml('l-nav', lg)}<div>${esc(tn)}<small style="display:block;font-weight:400;color:var(--mute);font-size:12px">${esc(dv)}</small></div></div>`; };
   ['#c_logo','#c_ten','#c_dv'].forEach(x => $(x).addEventListener('input', prev)); prev();
+  const bgPrev = () => { const th = (document.querySelector('input[name=c_theme]:checked') || {}).value || INFO.theme, L = bgLinks({ bgs: $('#c_bgs').value }), n = L.length || BG_BUILTIN.length, cur = weekNo() % n;
+    $('#c_bgh').textContent = L.length ? `${L.length} ảnh nền, đổi vào thứ Hai hằng tuần. Khung đậm là ảnh của tuần này.` : 'Chưa có link: dùng 6 mẫu dựng sẵn, đổi vào thứ Hai hằng tuần. Khung đậm là mẫu của tuần này.';
+    $('#c_bgt').innerHTML = Array.from({ length: n }, (_, k) => { const src = L.length ? logoSrc(L[k]) : bgBuiltin(k, th); const wk = (k - cur + n) % n;
+      return `<figure class="${k === cur ? 'now' : ''}"><div style="background-image:url('${esc(src)}')"></div><figcaption>${k === cur ? 'Tuần này' : wk === 1 ? 'Tuần sau' : `Sau ${wk} tuần`}${L.length ? '' : ` · Mẫu ${k + 1}`}</figcaption></figure>`; }).join(''); };
+  $('#c_bgs').addEventListener('input', bgPrev); document.querySelectorAll('input[name=c_theme]').forEach(r => r.addEventListener('change', bgPrev)); bgPrev();
   const themeSel = () => (document.querySelector('input[name=c_theme]:checked') || {}).value || 'lpb';
   document.querySelectorAll('input[name=c_theme]').forEach(r => r.onchange = () => applyTheme(themeSel()));
   if (!ed) return;
@@ -1604,6 +1633,7 @@ R['cau-hinh'] = v => {
     box.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, box.classList.contains('ml') ? t : t.replace(/\s*\n\s*/g, ' ')); }); });
   $('#c_clear').onclick = () => { logo = ''; $('#c_logo').value = ''; $('#c_src').textContent = ''; prev(); };
   $('#c_save').onclick = async () => { const info = { logo: $('#c_logo').value.trim() || (/^data:/.test(logo) ? logo : ''), tenApp: $('#c_ten').value.trim(), donVi: $('#c_dv').value.trim(), theme: themeSel(),
+      bgs: bgLinks({ bgs: $('#c_bgs').value }).slice(0, 20),
       bcDonVi: richClean($('#c_bcdv').innerHTML), bcTieuDeDS: richClean($('#c_bcds').innerHTML).replace(/<br>/g, ' '), bcTieuDeTH: richClean($('#c_bcth').innerHTML).replace(/<br>/g, ' ') };
     const msg = $('#c_msg'); msg.style.color = ''; msg.textContent = 'Đang lưu…'; $('#c_save').disabled = true;
     try { const r = await api('saveAppInfo', info); if (!r) throw new Error('Máy chủ không xác nhận đã lưu. Kiểm tra Code.gs đã là bản ' + APP_VERSION + ' và đã triển khai Phiên bản mới.');
