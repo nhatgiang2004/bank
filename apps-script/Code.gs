@@ -7,7 +7,7 @@
  */
 
 // ===== CẤU HÌNH =====
-const APP_VERSION = '1.16.0';   // phải trùng APP_VERSION trong Index.html
+const APP_VERSION = '1.16.1';   // phải trùng APP_VERSION trong Index.html
 // Mặc định dùng Sheet chứa script (mở từ Tiện ích mở rộng → Apps Script).
 // Nếu tạo script riêng: Cài đặt dự án → Thuộc tính tập lệnh → thêm SPREADSHEET_ID = <mã Sheet>.
 // Không ghi mã Sheet vào code vì repo GitHub để công khai.
@@ -70,10 +70,10 @@ function doGet(e) {
 // Trang https://<tài khoản>.github.io/bank gửi POST {fn, args} tới link /exec này; mọi hàm vẫn tự kiểm tra token và quyền như khi chạy trong Apps Script.
 const API_FNS = ['syncData', 'warm', 'login', 'logout', 'changePassword', 'ping', 'bootstrap', 'listTable', 'saveTable', 'deleteTable', 'listTKBD', 'saveTKBD', 'deleteTKBD',
   'listKM', 'saveKM', 'markPrinted', 'deleteKM', 'reportGifts', 'dashboard', 'listLoans', 'getLoan', 'saveLoan', 'deleteLoan', 'getImage', 'docSo',
-  'getRates', 'saveRates', 'saveRateLogos', 'readRatesImage', 'saveReceiptTemplate', 'publicInfo', 'saveAppInfo'];
+  'getRates', 'saveRates', 'saveRateLogos', 'readRatesImage', 'saveReceiptTemplate', 'publicInfo', 'saveAppInfo', 'uploadBg'];
 const API_MAP_ = () => ({ saveRateLogos, syncData, warm, login, logout, changePassword, ping, bootstrap, listTable, saveTable, deleteTable, listTKBD, saveTKBD, deleteTKBD,
   listKM, saveKM, markPrinted, deleteKM, reportGifts, dashboard, listLoans, getLoan, saveLoan, deleteLoan, getImage, docSo,
-  getRates, saveRates, readRatesImage, saveReceiptTemplate, publicInfo, saveAppInfo });
+  getRates, saveRates, readRatesImage, saveReceiptTemplate, publicInfo, saveAppInfo, uploadBg });
 let API_MODE_ = false;
 function doPost(e) {
   let out; API_MODE_ = true; const t0 = Date.now();
@@ -749,6 +749,16 @@ function deleteLoan(token, kind, id) {
   readTable_(L.detail, 'ID').rows.filter(r => r.IDT === id).forEach(r => deleteRowByKey_(L.detail, 'ID', r.ID));
   return deleteRowByKey_(L.head, 'ID', id);
 }
+/** Ảnh nền đăng nhập tải lên từ máy: lưu vào Drive (thư mục WEBAPP_ANH_NEN), mở quyền xem bằng link để màn hình đăng nhập hiển thị được */
+function uploadBg(token, dataUrl) {
+  auth_(token, 'CẤU HÌNH CHUNG', 'sua');
+  const m = String(dataUrl || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.*)$/); if (!m) throw new Error('Ảnh không hợp lệ');
+  const it = DriveApp.getFoldersByName('WEBAPP_ANH_NEN'), folder = it.hasNext() ? it.next() : DriveApp.createFolder('WEBAPP_ANH_NEN');
+  const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], 'nen_' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd_HHmmss') + '.jpg'));
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
+  catch (e) { throw new Error('Đã lưu ảnh vào Drive nhưng không mở được quyền "Bất kỳ ai có đường liên kết" (tài khoản Google có thể bị chặn chia sẻ). Hãy mở thư mục WEBAPP_ANH_NEN trên Drive để chia sẻ ảnh rồi dán link.'); }
+  return 'https://drive.google.com/file/d/' + f.getId() + '/view';
+}
 function saveImage_(dataUrl, name) {
   const m = dataUrl.match(/^data:([^;]+);base64,(.*)$/);
   const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], name + '.jpg');
@@ -971,7 +981,7 @@ function saveAppInfo(token, info) {
   if (logo && !/^https:\/\//i.test(logo) && !/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/i.test(logo)) throw new Error('Logo phải là link https:// hoặc ảnh tải lên');
   if (logo.length > 45000) throw new Error('Ảnh logo quá lớn, hãy dùng ảnh nhỏ hơn hoặc dán link');
   setConfig_('THONG_TIN_APP', { logo, tenApp: String(info.tenApp || '').slice(0, 80), donVi: String(info.donVi || '').slice(0, 120), theme: ['lpb', 'navy', 'green', 'red'].indexOf(info.theme) >= 0 ? info.theme : 'lpb',
-    bgs: (Array.isArray(info.bgs) ? info.bgs : []).map(x => String(x).trim()).filter(x => /^https:\/\//i.test(x) && x.length <= 600).slice(0, 20),
+    bgs: (Array.isArray(info.bgs) ? info.bgs : []).map(x => String(x).trim().replace(/^http:\/\//i, 'https://')).filter(x => /^https:\/\//i.test(x) && x.length <= 600).slice(0, 20),
     bcDonVi: String(info.bcDonVi || '').slice(0, 1500), bcTieuDeDS: String(info.bcTieuDeDS || '').slice(0, 1000), bcTieuDeTH: String(info.bcTieuDeTH || '').slice(0, 1000) }, p.MNV + ' - ' + p.Hoten);
   return publicInfo();
 }

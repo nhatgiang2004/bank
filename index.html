@@ -332,8 +332,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.16.0'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.16.1'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.16.1', '13/12/2026', 'Ảnh nền đăng nhập: báo lỗi rõ khi Code.gs chưa cập nhật, tự sửa link thiếu https, thêm nút Chọn ảnh nền từ máy (tải lên Google Drive)'],
   ['1.16.0', '13/12/2026', 'Màn hình đăng nhập dạng khung giữa nền ảnh, logo app ở trên, màu theo Bố cục màu; nền đổi mỗi tuần (link ảnh trong Cấu hình hoặc 6 mẫu dựng sẵn)'],
   ['1.15.7', '12/12/2026', 'Điện thoại: bộ biểu tượng dock mới (Phosphor duotone, màu theo chức năng)'],
   ['1.15.6', '12/12/2026', 'Điện thoại: Báo cáo quà tặng ra dock, Vay cầm cố vào bảng Thêm'],
@@ -476,7 +477,8 @@ function applyTheme(id) { const t = THEMES[id] || THEMES.lpb, st = document.docu
   st.setProperty('--tint', t.brand + '14'); st.setProperty('--tint2', t.brand + '2e'); }
 /* Nền màn hình đăng nhập: mỗi tuần một mẫu. Dùng link ảnh trong Cấu hình (mỗi dòng 1 link); không có link thì dùng 6 mẫu dựng sẵn theo màu giao diện */
 const weekNo = () => Math.floor((Date.now() / 864e5 + 3) / 7);   // số tuần tính từ thứ Hai
-const bgLinks = (i = INFO) => (Array.isArray(i.bgs) ? i.bgs : String(i.bgs || '').split(/\n/)).map(x => String(x).trim()).filter(x => /^https:\/\//i.test(x));
+const bgNorm = x => { x = String(x || '').trim(); if (/^http:\/\//i.test(x)) x = 'https://' + x.slice(7); else if (/^(www\.|drive\.google|[\w-]+(\.[\w-]+)+\/)/i.test(x)) x = 'https://' + x; return x; };
+const bgLinks = (i = INFO) => (Array.isArray(i.bgs) ? i.bgs : String(i.bgs || '').split(/\n/)).map(bgNorm).filter(x => /^https:\/\/\S+$/i.test(x));
 const BG_BUILTIN = [
   (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><path d="M0 620 C 300 520 520 760 860 640 S 1400 520 1600 600 V900 H0Z" fill="#fff" opacity=".08"/><path d="M0 720 C 360 640 600 860 980 740 S 1440 660 1600 720 V900 H0Z" fill="#fff" opacity=".1"/><path d="M0 820 C 420 760 700 900 1100 830 S 1500 790 1600 820 V900 H0Z" fill="${c}" opacity=".25"/></svg>`,
   (a, b, c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="${a}"/><circle cx="1350" cy="120" r="420" fill="${b}" opacity=".9"/><circle cx="200" cy="860" r="360" fill="${b}" opacity=".7"/><circle cx="1180" cy="760" r="160" fill="${c}" opacity=".35"/><circle cx="420" cy="160" r="90" fill="#fff" opacity=".08"/><circle cx="820" cy="460" r="260" fill="#fff" opacity=".04"/></svg>`,
@@ -1601,6 +1603,7 @@ R['cau-hinh'] = v => {
     <div class="grp" style="margin:4px 0 0">Nền màn hình đăng nhập (mỗi tuần một mẫu)</div>
     <div class="bgwrap"><label class="hint">Link ảnh nền (tuỳ chọn, mỗi dòng 1 link https:// hoặc link Google Drive). Để trống thì dùng 6 mẫu dựng sẵn theo màu giao diện.<textarea id="c_bgs" rows="5" placeholder="https://drive.google.com/file/d/…/view"${ed ? '' : ' readonly'}>${esc(bgLinks().join('\n'))}</textarea></label>
       <div><div class="hint" id="c_bgh" style="margin-bottom:6px"></div><div class="bgthumbs" id="c_bgt"></div></div></div>
+    ${ed ? '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:-4px"><label class="btn-file"><span class="b" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Chọn ảnh nền từ máy</span><input type="file" id="c_bgf" accept="image/*" multiple hidden></label><span class="hint" id="c_bgm"></span></div>' : ''}
     <div class="grp" style="margin:4px 0 0">Báo cáo quà tặng</div>
     ${[['c_bcdv', 'Đơn vị báo cáo (góc trên trái, mỗi dòng một cấp)', INFO.bcDonVi || BC_DEF.donVi, 1], ['c_bcds', 'Tiêu đề báo cáo danh sách khách nhận quà', INFO.bcTieuDeDS || BC_DEF.ds], ['c_bcth', 'Tiêu đề báo cáo tổng hợp sử dụng quà', INFO.bcTieuDeTH || BC_DEF.th]].map(([id, lb, val, multi]) =>
       `<div class="hint rtw"><span>${lb}</span>${ed ? `<span class="rtbar"><button type="button" class="ghost sm" data-cmd="bold" title="Chữ đậm (Ctrl+B)"><b>B</b></button><button type="button" class="ghost sm" data-cmd="underline" title="Gạch chân (Ctrl+U)"><u>U</u></button></span>` : ''}
@@ -1622,6 +1625,12 @@ R['cau-hinh'] = v => {
     $('#c_bgh').textContent = L.length ? `${L.length} ảnh nền, đổi vào thứ Hai hằng tuần. Khung đậm là ảnh của tuần này.` : 'Chưa có link: dùng 6 mẫu dựng sẵn, đổi vào thứ Hai hằng tuần. Khung đậm là mẫu của tuần này.';
     $('#c_bgt').innerHTML = Array.from({ length: n }, (_, k) => { const src = L.length ? logoSrc(L[k]) : bgBuiltin(k, th); const wk = (k - cur + n) % n;
       return `<figure class="${k === cur ? 'now' : ''}"><div style="background-image:url('${esc(src)}')"></div><figcaption>${k === cur ? 'Tuần này' : wk === 1 ? 'Tuần sau' : `Sau ${wk} tuần`}${L.length ? '' : ` · Mẫu ${k + 1}`}</figcaption></figure>`; }).join(''); };
+  if ($('#c_bgf')) $('#c_bgf').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; const msg = $('#c_bgm');
+    for (const [k, f] of fs.entries()) { msg.textContent = `Đang tải ảnh ${k + 1}/${fs.length} lên Google Drive…`;
+      try { const du = await new Promise((res, rej) => { const img = new Image(); img.onerror = () => rej(new Error('Không đọc được ảnh ' + f.name)); img.onload = () => { const s = Math.min(1, 1920 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', .82)); }; img.src = URL.createObjectURL(f); });
+        const url = await api('uploadBg', du); const ta = $('#c_bgs'); ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + url; bgPrev(); }
+      catch (er) { msg.textContent = ''; return fail(er); } }
+    msg.textContent = `Đã tải ${fs.length} ảnh lên. Bấm Lưu cấu hình để áp dụng.`; };
   $('#c_bgs').addEventListener('input', bgPrev); document.querySelectorAll('input[name=c_theme]').forEach(r => r.addEventListener('change', bgPrev)); bgPrev();
   const themeSel = () => (document.querySelector('input[name=c_theme]:checked') || {}).value || 'lpb';
   document.querySelectorAll('input[name=c_theme]').forEach(r => r.onchange = () => applyTheme(themeSel()));
@@ -1637,6 +1646,8 @@ R['cau-hinh'] = v => {
       bcDonVi: richClean($('#c_bcdv').innerHTML), bcTieuDeDS: richClean($('#c_bcds').innerHTML).replace(/<br>/g, ' '), bcTieuDeTH: richClean($('#c_bcth').innerHTML).replace(/<br>/g, ' ') };
     const msg = $('#c_msg'); msg.style.color = ''; msg.textContent = 'Đang lưu…'; $('#c_save').disabled = true;
     try { const r = await api('saveAppInfo', info); if (!r) throw new Error('Máy chủ không xác nhận đã lưu. Kiểm tra Code.gs đã là bản ' + APP_VERSION + ' và đã triển khai Phiên bản mới.');
+      if (info.bgs.length && !Array.isArray(r.bgs)) throw new Error('Máy chủ đang chạy Code.gs bản ' + (r.version || 'cũ') + ' nên chưa lưu được ảnh nền. Hãy dán Code.gs bản ' + APP_VERSION + ' rồi Triển khai > Quản lý > Phiên bản mới.');
+      const bad = $('#c_bgs').value.split('\n').map(x => x.trim()).filter(x => x && !/^https:\/\/\S+$/i.test(bgNorm(x))); if (bad.length) toast('Bỏ qua ' + bad.length + ' dòng không phải link ảnh: ' + bad.join(', ').slice(0, 120), 1);
       setInfo(r); toast('Đã lưu cấu hình'); store.del(refKey()); await boot(); }
     catch (er) { const m = (er && er.message) || String(er); fail(er); if ($('#c_msg')) { $('#c_msg').style.color = 'var(--bad)'; $('#c_msg').textContent = 'Chưa lưu được: ' + m; } if ($('#c_save')) $('#c_save').disabled = false; } };
 };
@@ -1936,6 +1947,7 @@ const Demo = LIVE ? null : (() => {
     saveReceiptTemplate(_, t) { PHIEU = t; keep(); return true; },
     publicInfo() { return { ...DINFO, version: APP_VERSION }; },
     saveAppInfo(_, i) { DINFO = i; keep(); return { ...i, version: APP_VERSION }; },
+    uploadBg() { return 'https://drive.google.com/file/d/DEMO' + Date.now() + 'abcdefghijk/view'; },
     getRates() { return { ...(RATES || (RATES = JSON.parse(JSON.stringify(RATE_SEED)))), logos: DS.logos || { left: '', right: '' } }; },
     saveRateLogos(_, l) { DS.logos = l; try { store.set('lpb_demo', { ...store.get('lpb_demo'), logos: l }); } catch (e) {} return true; },
     saveRates(_, d) { RATES = d; keep(); return d.rows.length; },
