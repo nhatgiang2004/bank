@@ -36,7 +36,7 @@ nav{background:var(--card);color:var(--ink2);padding:16px 14px;position:sticky;t
 nav .logo{display:flex;gap:11px;align-items:center;padding:6px 8px 18px;margin-bottom:6px;color:var(--ink);font-weight:700;line-height:1.25;font-size:15px;border-bottom:1px solid var(--line)}
 .logo-img{object-fit:contain;background:#fff;border-radius:10px;flex:none}.logo-ic{display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,var(--nav),var(--brand));color:#fff;font-style:normal;flex:none;box-shadow:var(--sh2)}.logo-ic svg{width:58%;height:58%}
 .l-login{width:56px;height:56px}.l-nav{width:40px;height:40px}
-nav .logo small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+nav .logo small{display:block;font-weight:500;color:var(--mute);font-size:12px}nav .logo .ver{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:600;text-decoration:none;padding:1px 8px;border-radius:999px;background:var(--navHi);line-height:1.6}
 nav h6{margin:16px 10px 6px;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 nav a{display:flex;gap:11px;align-items:center;padding:8px 10px;margin:1px 0;border-radius:9px;color:inherit;text-decoration:none;font-size:14px;font-weight:500;position:relative;transition:background .12s,color .12s}
 nav a:hover{background:var(--th);color:var(--ink)}
@@ -341,8 +341,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.16.2'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.16.3'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.16.3', '18/12/2026', 'Số phiên bản hiển thị dưới logo, tên app và đơn vị ở đầu menu trái'],
   ['1.16.2', '18/12/2026', 'Thông tin tài khoản, Tài khoản của tôi, Đăng xuất chuyển lên góc trên bên phải (menu thả xuống); menu trái gọn, không tràn màn hình'],
   ['1.16.1', '13/12/2026', 'Ảnh nền đăng nhập: báo lỗi rõ khi Code.gs chưa cập nhật, tự sửa link thiếu https, thêm nút Chọn ảnh nền từ máy (tải lên Google Drive)'],
   ['1.16.0', '13/12/2026', 'Màn hình đăng nhập dạng khung giữa nền ảnh, logo app ở trên, màu theo Bố cục màu; nền đổi mỗi tuần (link ảnh trong Cấu hình hoặc 6 mẫu dựng sẵn)'],
@@ -895,11 +896,11 @@ function shell_() {
   const sysFirst = allowed.find(v => v.group === SYS);
   allowed.filter(v => v.group !== SYS).forEach(v => { if (v.group !== g) { g = v.group; if (g) navH += `<h6>${esc(g)}</h6>`; } navH += `<a ${link(v.id)}>${svg(v.icon)}<span>${esc(v.name)}</span></a>`; });
   if (sysFirst) navH += `<h6>${esc(SYS)}</h6><a ${link(sysFirst.id)} data-sys>${svg('list')}<span>Hệ thống</span></a>`;
-  $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small></div></div>${navH}</nav>
+  $('#root').innerHTML = `<div class="app"><nav id="nav"><div class="logo">${logoHtml('l-nav')}<div>${esc(appName())}<small>${esc(unitName())}</small><a href="#" class="ver" id="ver" title="Xem các thay đổi">Phiên bản ${APP_VERSION}</a></div></div>${navH}</nav>
     <div><div id="upd"></div><header><button id="menuBtn" aria-label="Menu">☰</button><h1 id="ttl"></h1>
       <div class="who" id="who"><button type="button" class="wbtn" id="wbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="umenu"><div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div>${genderAv()}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <div class="umenu" id="umenu" role="menu" hidden><div class="um-me">${genderAv()}<div><b>${esc(S.user.Hoten)}</b><small>${esc(S.user.MNV || '')} · ${esc(S.user.role || (S.user.admin ? 'Admin' : 'Nhân viên'))}</small></div></div>
-          <a href="#" id="acc" role="menuitem">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out" role="menuitem" class="um-out">${svg('out')}<span>Đăng xuất</span></a><a href="#" class="ver" id="ver" role="menuitem">Phiên bản ${APP_VERSION}</a></div></div></header><div id="tabs"></div><main id="main"></main></div>
+          <a href="#" id="acc" role="menuitem">${svg('users')}<span>Tài khoản của tôi</span></a><a href="#" id="out" role="menuitem" class="um-out">${svg('out')}<span>Đăng xuất</span></a></div></div></header><div id="tabs"></div><main id="main"></main></div>
     <div class="tabbar" role="navigation" aria-label="Điều hướng nhanh">${tabbar_(allowed)}<a href="#" id="more">${dIc('more', 'grid')}<span>Thêm</span></a></div></div>`;
   $('#more').onclick = e => { e.preventDefault(); moreSheet_(allowed); };
   const um = $('#umenu'), wb = $('#wbtn'), umSet = o => { um.hidden = !o; wb.setAttribute('aria-expanded', o); };
