@@ -321,6 +321,16 @@ nav .logo:hover .logo-img,nav .logo:hover .logo-ic{transform:scale(1.08) rotate(
 td.act button:hover svg{transform:scale(1.2)}
 header .wbtn:hover .av{transform:scale(1.08)}
 .tabs a{transition:color .18s,transform .18s}.tabs a:hover{transform:translateY(-1px)}
+/* Khối kết quả: thẻ biểu đồ, khung chào, cột biểu đồ, thanh ngang, dòng bảng */
+#dash .card,.hero,.paper,.lcard,.docs>*{transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+#dash .card:hover,.hero:hover{transform:translateY(-4px) scale(1.012);box-shadow:0 22px 40px -18px #1018284d}
+.paper:hover{box-shadow:0 18px 36px -16px #10182840}
+.docs>*:hover{transform:translateY(-3px) scale(1.03)}
+#fig path[data-t]{transform-box:fill-box;transform-origin:50% 100%;transition:transform .2s cubic-bezier(.34,1.56,.64,1),filter .2s;cursor:pointer}
+#fig path[data-t]:hover{transform:scale(1.25,1.04);filter:brightness(1.12) drop-shadow(0 4px 6px #0003)}
+.hb>*{transition:transform .2s cubic-bezier(.34,1.56,.64,1),color .2s}.hb .tr div{transition:filter .2s,transform .25s cubic-bezier(.34,1.56,.64,1);transform-origin:left center}
+.hb .tr:hover div,.hb .l:hover+.tr div{filter:brightness(1.12);transform:scaleY(1.35)}.hb .l:hover{color:var(--brand);transform:translateX(3px)}
+tbody tr{transition:background .15s,box-shadow .2s}tbody tr:hover{box-shadow:inset 4px 0 0 var(--brand)}
 }
 </style>
 <script>new MutationObserver(()=>{for(const t of document.querySelectorAll('.tbl:not(.hs)'))if(t.querySelector('table.stack'))t.classList.add('hs','cards');for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -359,8 +369,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.16.4'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.16.5'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.16.5', '31/12/2026', 'Hiệu ứng rê chuột cho các khối kết quả: thẻ biểu đồ, khung chào, cột biểu đồ, thanh quà tặng, dòng bảng'],
   ['1.16.4', '31/12/2026', 'Hiệu ứng phóng to nhẹ khi rê chuột vào biểu tượng, mục menu, thẻ số liệu'],
   ['1.16.3', '18/12/2026', 'Số phiên bản hiển thị dưới logo, tên app và đơn vị ở đầu menu trái'],
   ['1.16.2', '18/12/2026', 'Thông tin tài khoản, Tài khoản của tôi, Đăng xuất chuyển lên góc trên bên phải (menu thả xuống); menu trái gọn, không tràn màn hình'],
