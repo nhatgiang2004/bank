@@ -304,6 +304,24 @@ table{font-size:14px}
 .tile::after{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Hiệu ứng phóng to nhẹ khi rê chuột (chỉ máy có chuột; tắt nếu máy bật "Giảm chuyển động") */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+nav a svg,nav a .di,.tabbar a .di,.tile i,.umenu a svg,#msheet .ms-g a .di,td.act button svg,.logo-img,.logo-ic,.wbtn .av{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
+nav a{transition:background .18s,color .18s,transform .22s cubic-bezier(.34,1.56,.64,1)}
+nav a:hover{transform:translateX(4px)}nav a:hover svg{transform:scale(1.22)}
+nav .logo:hover .logo-img,nav .logo:hover .logo-ic{transform:scale(1.08) rotate(-3deg)}
+.tabbar a:hover .di{transform:scale(1.15)}.tabbar a.on:hover .di{transform:scale(1.15)}
+.stat,.card.kpi,.tile,.theme,.bgthumbs figure>div,#msheet .ms-g a{transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .22s}
+.stat:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 16px 28px -10px var(--sc)}
+.tile:hover i{transform:scale(1.15)}
+.theme:hover,.bgthumbs figure>div:hover{transform:scale(1.03)}
+#msheet .ms-g a:hover{transform:translateY(-2px)}#msheet .ms-g a:hover .di{transform:scale(1.12)}
+.umenu a:hover svg{transform:scale(1.2)}
+td.act button:hover svg{transform:scale(1.2)}
+header .wbtn:hover .av{transform:scale(1.08)}
+.tabs a{transition:color .18s,transform .18s}.tabs a:hover{transform:translateY(-1px)}
+}
 </style>
 <script>new MutationObserver(()=>{for(const t of document.querySelectorAll('.tbl:not(.hs)'))if(t.querySelector('table.stack'))t.classList.add('hs','cards');for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -341,8 +359,9 @@ setTimeout(function () {
 {
 /* ================= HẠ TẦNG ================= */
 window.__lpbRan = 1;
-const APP_VERSION = '1.16.3'; window.__lpbVer = APP_VERSION;
+const APP_VERSION = '1.16.4'; window.__lpbVer = APP_VERSION;
 const CHANGELOG = [
+  ['1.16.4', '31/12/2026', 'Hiệu ứng phóng to nhẹ khi rê chuột vào biểu tượng, mục menu, thẻ số liệu'],
   ['1.16.3', '18/12/2026', 'Số phiên bản hiển thị dưới logo, tên app và đơn vị ở đầu menu trái'],
   ['1.16.2', '18/12/2026', 'Thông tin tài khoản, Tài khoản của tôi, Đăng xuất chuyển lên góc trên bên phải (menu thả xuống); menu trái gọn, không tràn màn hình'],
   ['1.16.1', '13/12/2026', 'Ảnh nền đăng nhập: báo lỗi rõ khi Code.gs chưa cập nhật, tự sửa link thiếu https, thêm nút Chọn ảnh nền từ máy (tải lên Google Drive)'],
